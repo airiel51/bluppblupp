@@ -3594,21 +3594,21 @@ class ProfileScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        "$greeting, ${state.userName.split(' ').first} 👋",
+                        "$greeting, ${state.userName.split(' ').first}",
                         style: TextStyle(
                           color: AppTheme.textPrimary,
-                          fontSize: 22,
+                          fontSize: 26,
                           fontWeight: FontWeight.w700,
-                          letterSpacing: -0.6,
+                          letterSpacing: -1.0,
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 3),
                       Text(
                         "Personalized Finance Hub & Net Worth Control",
                         style: TextStyle(
-                          color: AppTheme.textSecondary,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
+                          color: AppTheme.textMuted,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w400,
                         ),
                       ),
                     ],
@@ -3644,6 +3644,12 @@ class ProfileScreen extends StatelessWidget {
               // 1. REVOLUT-INSPIRED USER PROFILE HERO CARD
               InteractiveCard(
                 padding: const EdgeInsets.all(20),
+                radius: AppTheme.radiusLg,
+                decoration: AppTheme.cardDecoration(
+                  radius: AppTheme.radiusLg,
+                  gradient: AppTheme.heroGradient(),
+                  borderColor: AppTheme.accentBorder,
+                ),
                 child: Column(
                   children: [
                     Row(

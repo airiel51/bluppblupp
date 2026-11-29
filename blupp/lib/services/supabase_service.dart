@@ -801,6 +801,95 @@ class SupabaseService {
   }
 
   // ---------------------------------------------------------------------------
+  // MONTHLY SUBSCRIPTIONS / RECURRING BILLS
+  // ---------------------------------------------------------------------------
+  Future<List<RecurringExpense>> fetchRecurringExpenses({String? userId}) async {
+    if (!_isConfigured || client == null) return [];
+    final uid = userId ?? activeUserId;
+
+    try {
+      final response = await client!
+          .from('recurring_expenses')
+          .select()
+          .eq('user_id', uid)
+          .order('day_of_month');
+
+      final List<dynamic> data = response;
+      return data
+          .map((json) => RecurringExpense.fromMap(Map<String, dynamic>.from(json as Map)))
+          .toList();
+    } catch (e) {
+      // The table may not exist on an older database. Never break the sync.
+      debugPrint('[SupabaseService] fetchRecurringExpenses error: $e');
+      return [];
+    }
+  }
+
+  Future<bool> insertRecurringExpense(RecurringExpense bill, {String? userId}) async {
+    if (!_isConfigured || client == null) return false;
+    final uid = userId ?? activeUserId;
+
+    try {
+      await client!.from('recurring_expenses').upsert({
+        'id': bill.id,
+        'user_id': uid,
+        'title': bill.title,
+        'amount': bill.amount,
+        'category_id': bill.categoryId,
+        'bank_account_id': bill.bankAccountId,
+        'day_of_month': bill.dayOfMonth,
+        'start_date': bill.startDate.toIso8601String(),
+        'is_active': bill.isActive,
+        'auto_post': bill.autoPost,
+        'last_paid_month': bill.lastPaidMonth,
+        'last_transaction_id': bill.lastTransactionId,
+        'note': bill.note,
+        'created_at': bill.createdAt.toIso8601String(),
+      });
+      return true;
+    } catch (e) {
+      debugPrint('[SupabaseService] insertRecurringExpense error: $e');
+      return false;
+    }
+  }
+
+  Future<bool> updateRecurringExpense(RecurringExpense bill) async {
+    if (!_isConfigured || client == null) return false;
+
+    try {
+      await client!.from('recurring_expenses').update({
+        'title': bill.title,
+        'amount': bill.amount,
+        'category_id': bill.categoryId,
+        'bank_account_id': bill.bankAccountId,
+        'day_of_month': bill.dayOfMonth,
+        'start_date': bill.startDate.toIso8601String(),
+        'is_active': bill.isActive,
+        'auto_post': bill.autoPost,
+        'last_paid_month': bill.lastPaidMonth,
+        'last_transaction_id': bill.lastTransactionId,
+        'note': bill.note,
+      }).eq('id', bill.id);
+      return true;
+    } catch (e) {
+      debugPrint('[SupabaseService] updateRecurringExpense error: $e');
+      return false;
+    }
+  }
+
+  Future<bool> deleteRecurringExpense(String id) async {
+    if (!_isConfigured || client == null) return false;
+
+    try {
+      await client!.from('recurring_expenses').delete().eq('id', id);
+      return true;
+    } catch (e) {
+      debugPrint('[SupabaseService] deleteRecurringExpense error: $e');
+      return false;
+    }
+  }
+
+  // ---------------------------------------------------------------------------
   // FOMO AI WISHLIST & AVOIDANCES
   // ---------------------------------------------------------------------------
   Future<List<WishlistItem>> fetchWishlist({String? userId}) async {

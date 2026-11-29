@@ -123,3 +123,25 @@ CREATE TABLE IF NOT EXISTS public.fomo_wishlist (
 ALTER TABLE public.fomo_wishlist ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Allow public all access on fomo_wishlist" 
   ON public.fomo_wishlist FOR ALL USING (true) WITH CHECK (true);
+
+-- 8. MONTHLY SUBSCRIPTIONS & RECURRING BILLS
+CREATE TABLE IF NOT EXISTS public.recurring_expenses (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  amount NUMERIC NOT NULL,
+  category_id TEXT NOT NULL,
+  bank_account_id TEXT,
+  day_of_month INT NOT NULL DEFAULT 1,
+  start_date TIMESTAMP WITH TIME ZONE NOT NULL,
+  is_active BOOLEAN DEFAULT true,
+  auto_post BOOLEAN DEFAULT true,
+  last_paid_month TEXT,
+  last_transaction_id TEXT,
+  note TEXT,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+ALTER TABLE public.recurring_expenses ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Allow public all access on recurring_expenses" 
+  ON public.recurring_expenses FOR ALL USING (true) WITH CHECK (true);

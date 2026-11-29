@@ -169,20 +169,14 @@ class _FomoScreenState extends State<FomoScreen> {
         backgroundColor: AppTheme.background,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
-        title: Row(
-          children: [
-            Icon(Icons.auto_awesome_rounded, color: AppTheme.fomoPurple, size: 24),
-            const SizedBox(width: 8),
-            Text(
-              "FOMO Advisor",
-              style: TextStyle(
-                color: AppTheme.textPrimary,
-                fontSize: 24,
-                fontWeight: FontWeight.w600,
-                letterSpacing: -0.5,
-              ),
-            ),
-          ],
+        title: Text(
+          "FOMO Advisor",
+          style: TextStyle(
+            color: AppTheme.textPrimary,
+            fontSize: 26,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.9,
+          ),
         ),
         actions: [
           Padding(
@@ -263,20 +257,21 @@ class _FomoScreenState extends State<FomoScreen> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppTheme.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.surfaceBorder),
+        gradient: AppTheme.heroGradient(accent: AppTheme.fomoPurple),
+        borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+        border: Border.all(color: AppTheme.fomoPurple.withValues(alpha: 0.24)),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: AppTheme.surfaceLight,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppTheme.surfaceBorder),
+              color: AppTheme.fomoPurple.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppTheme.fomoPurple.withValues(alpha: 0.22)),
             ),
-            child: Icon(Icons.psychology_rounded, color: AppTheme.textPrimary, size: 24),
+            child: Icon(Icons.psychology_rounded, color: AppTheme.fomoPurple, size: 24),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -284,20 +279,21 @@ class _FomoScreenState extends State<FomoScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  "AI Impulse Purchase Shield",
+                  "Impulse purchase shield",
                   style: TextStyle(
                     color: AppTheme.textPrimary,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.3,
                   ),
                 ),
                 SizedBox(height: 4),
                 Text(
-                  "Tell AI what you're tempted to buy. We will simulate the impact on your monthly budget and give you honest advice.",
+                  "Tell AI what you're tempted to buy. We simulate the impact on your budget and give honest advice.",
                   style: TextStyle(
                     color: AppTheme.textSecondary,
                     fontSize: 12,
-                    height: 1.35,
+                    height: 1.45,
                   ),
                 ),
               ],
@@ -319,8 +315,9 @@ class _FomoScreenState extends State<FomoScreen> {
             "What do you want to buy?",
             style: TextStyle(
               color: AppTheme.textPrimary,
-              fontSize: 16,
-              fontWeight: FontWeight.w500,
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.3,
             ),
           ),
           const SizedBox(height: 14),

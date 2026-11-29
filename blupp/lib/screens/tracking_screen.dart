@@ -8,6 +8,8 @@ import '../widgets/ai_quick_log_sheet.dart';
 import '../widgets/ai_receipt_scanner_sheet.dart';
 import '../widgets/category_budget_sheet.dart';
 import '../widgets/add_transaction_modal.dart';
+import '../widgets/blupp_ui.dart';
+import 'subscriptions_screen.dart';
 
 class TrackingScreen extends StatefulWidget {
   final FinanceState state;
@@ -49,14 +51,14 @@ class _TrackingScreenState extends State<TrackingScreen>
           "Expenses",
           style: TextStyle(
             color: AppTheme.textPrimary,
-            fontSize: 24,
-            fontWeight: FontWeight.w600,
-            letterSpacing: -0.5,
+            fontSize: 26,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.9,
           ),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.bolt_rounded, color: Color(0xFF10B981)),
+            icon: Icon(Icons.bolt_rounded, color: AppTheme.accentInk),
             tooltip: "AI Quick-Log",
             onPressed: () {
               showModalBottomSheet(
@@ -68,7 +70,7 @@ class _TrackingScreenState extends State<TrackingScreen>
             },
           ),
           IconButton(
-            icon: const Icon(Icons.document_scanner_rounded, color: Color(0xFF00E5FF)),
+            icon: const Icon(Icons.document_scanner_rounded, color: AppTheme.accentLavender),
             tooltip: "Scan Receipt/QR",
             onPressed: () {
               showModalBottomSheet(
@@ -90,38 +92,25 @@ class _TrackingScreenState extends State<TrackingScreen>
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
             child: Container(
-              height: 44,
+              height: 46,
+              padding: const EdgeInsets.all(3),
               decoration: BoxDecoration(
-                color: AppTheme.isDark ? AppTheme.surface : const Color(0xFFF1F5F9),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppTheme.surfaceBorder),
+                color: AppTheme.surfaceLight,
+                borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+                border: Border.all(color: AppTheme.surfaceBorder.withValues(alpha: 0.7)),
               ),
               child: TabBar(
                 controller: _tabController,
                 indicatorSize: TabBarIndicatorSize.tab,
                 indicator: BoxDecoration(
-                  borderRadius: BorderRadius.circular(10),
-                  color: AppTheme.isDark ? AppTheme.surfaceLight : Colors.white,
-                  boxShadow: AppTheme.isDark
-                      ? null
-                      : [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.06),
-                            blurRadius: 4,
-                            offset: const Offset(0, 1),
-                          ),
-                        ],
-                  border: Border.all(
-                    color: AppTheme.isDark
-                        ? AppTheme.surfaceBorder.withValues(alpha: 0.5)
-                        : Colors.black.withValues(alpha: 0.06),
-                  ),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+                  color: AppTheme.accentLime,
                 ),
                 dividerColor: Colors.transparent,
-                labelColor: AppTheme.textPrimary,
+                labelColor: AppTheme.textOnAccent,
                 unselectedLabelColor: AppTheme.textMuted,
                 labelPadding: EdgeInsets.zero,
-                labelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
+                labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
                 unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 12),
                 tabs: const [
                   Tab(
@@ -131,7 +120,7 @@ class _TrackingScreenState extends State<TrackingScreen>
                         mainAxisAlignment: MainAxisAlignment.center,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.arrow_downward_rounded, size: 14, color: AppTheme.expenseCoral),
+                          Icon(Icons.arrow_downward_rounded, size: 14),
                           SizedBox(width: 4),
                           Text("Expenses"),
                         ],
@@ -145,7 +134,7 @@ class _TrackingScreenState extends State<TrackingScreen>
                         mainAxisAlignment: MainAxisAlignment.center,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.arrow_upward_rounded, size: 14, color: AppTheme.incomeMint),
+                          Icon(Icons.arrow_upward_rounded, size: 14),
                           SizedBox(width: 4),
                           Text("Income"),
                         ],
@@ -159,7 +148,7 @@ class _TrackingScreenState extends State<TrackingScreen>
                         mainAxisAlignment: MainAxisAlignment.center,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.swap_horiz_rounded, size: 14, color: Color(0xFF38BDF8)),
+                          Icon(Icons.swap_horiz_rounded, size: 14),
                           SizedBox(width: 4),
                           Text("Transfers"),
                         ],
@@ -189,6 +178,74 @@ class _TrackingScreenState extends State<TrackingScreen>
           style: TextStyle(fontWeight: FontWeight.w500, fontSize: 14),
         ),
         onPressed: () => _showAddTransactionModal(context),
+      ),
+    );
+  }
+
+  Widget _buildSubscriptionsSummary(BuildContext context) {
+    final state = widget.state;
+    final active = state.activeRecurringExpenses.length;
+    final total = state.monthlyRecurringTotal;
+    final due = state.recurringDueThisMonth.length;
+    final paid = state.recurringPaidCountThisMonth;
+    final progress = active == 0 ? 0.0 : paid / active;
+
+    return BluppCard(
+      onTap: () => SubscriptionsScreen.show(context, state),
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          BluppIconTile(icon: Icons.event_repeat_rounded, size: 42),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Monthly subscriptions',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: AppTheme.textPrimary,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: -0.2,
+                        ),
+                      ),
+                    ),
+                    BluppPill(
+                      label: active == 0
+                          ? 'Add'
+                          : (due > 0 ? '$due due' : 'All paid'),
+                      color: active == 0
+                          ? AppTheme.primaryTeal
+                          : (due > 0 ? AppTheme.warningAmber : AppTheme.primaryTeal),
+                      icon: active == 0 ? Icons.add_rounded : null,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  active == 0
+                      ? 'Track rent, phone and streaming bills in one place'
+                      : '${AppTheme.formatCurrency(total)} / month · $paid of $active paid',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: AppTheme.textMuted, fontSize: 11.5),
+                ),
+                if (active > 0) ...[
+                  const SizedBox(height: 9),
+                  BluppProgressBar(value: progress, height: 4),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          Icon(Icons.chevron_right_rounded, size: 20, color: AppTheme.textMuted),
+        ],
       ),
     );
   }
@@ -267,6 +324,8 @@ class _TrackingScreenState extends State<TrackingScreen>
             .animate()
             .fadeIn(duration: 250.ms)
             .slideY(begin: 0.04, end: 0),
+        const SizedBox(height: 12),
+        _buildSubscriptionsSummary(context),
         const SizedBox(height: 16),
 
         // Budget & Spend Summary Card (Adapts seamlessly per category)

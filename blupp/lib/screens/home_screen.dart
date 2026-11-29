@@ -15,6 +15,8 @@ import '../widgets/blupp_mobile_menu.dart';
 import '../widgets/blupp_scroll_progress.dart';
 import '../widgets/blupp_bank_wallet.dart';
 import '../widgets/add_transaction_modal.dart';
+import '../widgets/blupp_ui.dart';
+import 'subscriptions_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final FinanceState state;
@@ -250,18 +252,19 @@ class _HomeScreenState extends State<HomeScreen> {
               cursor: SystemMouseCursors.click,
               child: InkWell(
                 onTap: () => BluppSearchDialog.show(context, state: state, onNavigateTab: onNavigateTab),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(999),
                 child: Container(
-                  padding: const EdgeInsets.all(8),
+                  width: 38,
+                  height: 38,
                   decoration: BoxDecoration(
                     color: AppTheme.surfaceLight,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppTheme.surfaceBorder.withValues(alpha: 0.5)),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppTheme.surfaceBorder.withValues(alpha: 0.6)),
                   ),
                   child: Icon(
                     Icons.search_rounded,
                     color: AppTheme.textSecondary,
-                    size: 17,
+                    size: 18,
                   ),
                 ),
               ),
@@ -273,18 +276,19 @@ class _HomeScreenState extends State<HomeScreen> {
               cursor: SystemMouseCursors.click,
               child: InkWell(
                 onTap: state.toggleThemeMode,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(999),
                 child: Container(
-                  padding: const EdgeInsets.all(8),
+                  width: 38,
+                  height: 38,
                   decoration: BoxDecoration(
                     color: AppTheme.surfaceLight,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppTheme.surfaceBorder.withValues(alpha: 0.5)),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppTheme.surfaceBorder.withValues(alpha: 0.6)),
                   ),
                   child: Icon(
                     AppTheme.isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
-                    color: AppTheme.isDark ? const Color(0xFFFBBF24) : AppTheme.primaryTeal,
-                    size: 17,
+                    color: AppTheme.isDark ? AppTheme.accentLime : AppTheme.textPrimary,
+                    size: 18,
                   ),
                 ),
               ),
@@ -299,24 +303,25 @@ class _HomeScreenState extends State<HomeScreen> {
                   message: state.isFullScreenLayout ? "Switch to Standard View" : "Switch to Full Screen View",
                   child: InkWell(
                     onTap: () => setState(() => state.toggleFullScreenLayout()),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(999),
                     child: Container(
-                      padding: const EdgeInsets.all(8),
+                      width: 38,
+                      height: 38,
                       decoration: BoxDecoration(
                         color: state.isFullScreenLayout
-                            ? AppTheme.primaryTeal.withValues(alpha: 0.15)
+                            ? AppTheme.accentLime.withValues(alpha: 0.16)
                             : AppTheme.surfaceLight,
-                        borderRadius: BorderRadius.circular(10),
+                        shape: BoxShape.circle,
                         border: Border.all(
                           color: state.isFullScreenLayout
-                              ? AppTheme.primaryTeal.withValues(alpha: 0.5)
-                              : AppTheme.surfaceBorder.withValues(alpha: 0.5),
+                              ? AppTheme.accentLime.withValues(alpha: 0.5)
+                              : AppTheme.surfaceBorder.withValues(alpha: 0.6),
                         ),
                       ),
                       child: Icon(
                         state.isFullScreenLayout ? Icons.fullscreen_rounded : Icons.crop_free_rounded,
-                        color: state.isFullScreenLayout ? AppTheme.primaryTeal : AppTheme.textSecondary,
-                        size: 17,
+                        color: state.isFullScreenLayout ? AppTheme.accentInk : AppTheme.textSecondary,
+                        size: 18,
                       ),
                     ),
                   ),
@@ -329,18 +334,19 @@ class _HomeScreenState extends State<HomeScreen> {
                 cursor: SystemMouseCursors.click,
                 child: InkWell(
                   onTap: () => BluppMobileMenu.show(context, state: state, currentTabIndex: 0, onNavigateTab: onNavigateTab),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(999),
                   child: Container(
-                    padding: const EdgeInsets.all(8),
+                    width: 38,
+                    height: 38,
                     decoration: BoxDecoration(
                       color: AppTheme.surfaceLight,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppTheme.surfaceBorder.withValues(alpha: 0.5)),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppTheme.surfaceBorder.withValues(alpha: 0.6)),
                     ),
                     child: Icon(
                       Icons.menu_rounded,
                       color: AppTheme.textSecondary,
-                      size: 17,
+                      size: 18,
                     ),
                   ),
                 ),
@@ -363,30 +369,32 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     );
                   },
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(999),
                   child: Container(
-                    padding: const EdgeInsets.all(8),
+                    width: 38,
+                    height: 38,
                     decoration: BoxDecoration(
                       color: AppTheme.surfaceLight,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppTheme.surfaceBorder.withValues(alpha: 0.5)),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppTheme.surfaceBorder.withValues(alpha: 0.6)),
                     ),
                     child: Icon(
                       Icons.notifications_none_rounded,
                       color: AppTheme.textSecondary,
-                      size: 17,
+                      size: 18,
                     ),
                   ),
                 ),
                 Positioned(
-                  top: 5,
-                  right: 5,
+                  top: 3,
+                  right: 3,
                   child: Container(
-                    width: 6,
-                    height: 6,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFEF4444),
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: AppTheme.expenseCoral,
                       shape: BoxShape.circle,
+                      border: Border.all(color: AppTheme.background, width: 1.5),
                     ),
                   ),
                 ),
@@ -418,9 +426,12 @@ class _HomeScreenState extends State<HomeScreen> {
     final investments = state.totalInvestmentsAndSavings;
     final totalLoans = state.totalLoans;
 
-    return InteractiveCard(
+    return BluppCard(
       onTap: state.toggleNetWorthVisibility,
       padding: const EdgeInsets.all(20),
+      gradient: AppTheme.heroGradient(),
+      borderColor: AppTheme.accentBorder,
+      radius: AppTheme.radiusLg,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -435,9 +446,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         "TOTAL NET WORTH",
                         style: TextStyle(
                           color: AppTheme.textSecondary,
-                          fontSize: 11,
+                          fontSize: 10.5,
                           fontWeight: FontWeight.w600,
-                          letterSpacing: 0.5,
+                          letterSpacing: 0.9,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -499,20 +510,20 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           const SizedBox(height: 10),
 
-          // Bold Highlight Amount (Hidden by default, prominent when revealed)
+          // Bold Highlight Amount (dimmed decimals matching bluppui.jpeg)
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Expanded(
-                child: Text(
-                  state.isNetWorthHidden ? "••••••••••" : AppTheme.formatCurrency(netWorth),
-                  style: TextStyle(
-                    color: AppTheme.textPrimary,
-                    fontSize: 32,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: state.isNetWorthHidden ? 3.0 : -1.0,
-                  ),
-                ),
+                child: state.isNetWorthHidden
+                    ? Text(
+                        "••••••••••",
+                        style: AppTheme.numeric(size: 38).copyWith(letterSpacing: 3.0),
+                      )
+                    : BluppAmountText(
+                        formatted: AppTheme.formatCurrency(netWorth),
+                        size: 38,
+                      ),
               ),
               IconButton(
                 icon: Icon(
@@ -529,11 +540,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
           // Asset vs Liability breakdown
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
             decoration: BoxDecoration(
-              color: AppTheme.surfaceLight,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppTheme.surfaceBorder.withValues(alpha: 0.5)),
+              color: AppTheme.isDark
+                  ? AppTheme.surface.withValues(alpha: 0.55)
+                  : Colors.white.withValues(alpha: 0.72),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppTheme.surfaceBorder.withValues(alpha: 0.6)),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -647,159 +660,150 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // AI Feature Launch Dock
+  // AI Feature Launch Dock (locked to lime + lavender + obsidian pills)
   Widget _buildAiFeatureDock(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: AppTheme.surfaceLight,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.surfaceBorder),
-      ),
-      child: Row(
-        children: [
-          // 1. Natural Language Quick-Logger
-          Expanded(
-            child: InkWell(
-              onTap: () {
-                showModalBottomSheet(
-                  context: context,
-                  isScrollControlled: true,
-                  backgroundColor: Colors.transparent,
-                  builder: (_) => AiQuickLogSheet(state: state),
-                );
-              },
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF10B981).withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.3)),
-                ),
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.bolt_rounded, size: 15, color: Color(0xFF10B981)),
-                    SizedBox(width: 4),
-                    Flexible(
-                      child: Text(
-                        "Quick-Log",
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: Color(0xFF10B981),
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                        ),
+    return Row(
+      children: [
+        // 1. Natural Language Quick-Logger (Primary acid-lime pill)
+        Expanded(
+          child: InkWell(
+            onTap: () {
+              showModalBottomSheet(
+                context: context,
+                isScrollControlled: true,
+                backgroundColor: Colors.transparent,
+                builder: (_) => AiQuickLogSheet(state: state),
+              );
+            },
+            borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+              decoration: BoxDecoration(
+                color: AppTheme.accentLime,
+                borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+              ),
+              child: const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.bolt_rounded, size: 15, color: Color(0xFF0B0B0D)),
+                  SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      "Quick-Log",
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Color(0xFF0B0B0D),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
-          const SizedBox(width: 6),
+        ),
+        const SizedBox(width: 8),
 
-          // 2. 1-Tap Paste Bank SMS / Notification (Web PWA & Mobile)
-          Expanded(
-            child: InkWell(
-              onTap: () async {
-                final parsed = await IosShortcutService.instance.pasteFromClipboard(state);
-                if (parsed != null && context.mounted) {
-                  ShortcutTransactionSheet.show(
-                    context: context,
-                    parsed: parsed,
-                    rawText: "Copied: ${parsed.title} (RM ${parsed.amount.toStringAsFixed(2)})",
-                    state: state,
-                    sourceLabel: 'Pasted Bank Notification',
-                  );
-                } else if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: const Text("📋 Copy a bank SMS, DuitNow alert, or receipt first!"),
-                      backgroundColor: AppTheme.surfaceLight,
-                      behavior: SnackBarBehavior.floating,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                  );
-                }
-              },
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF8B5CF6).withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFF8B5CF6).withValues(alpha: 0.3)),
-                ),
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.content_paste_rounded, size: 14, color: Color(0xFF8B5CF6)),
-                    SizedBox(width: 4),
-                    Flexible(
-                      child: Text(
-                        "Paste SMS",
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: Color(0xFF8B5CF6),
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 6),
-
-          // 3. Vision AI Receipt Scanner
-          Expanded(
-            child: InkWell(
-              onTap: () {
-                showModalBottomSheet(
+        // 2. 1-Tap Paste Bank SMS / Notification
+        Expanded(
+          child: InkWell(
+            onTap: () async {
+              final parsed = await IosShortcutService.instance.pasteFromClipboard(state);
+              if (parsed != null && context.mounted) {
+                ShortcutTransactionSheet.show(
                   context: context,
-                  isScrollControlled: true,
-                  backgroundColor: Colors.transparent,
-                  builder: (_) => AiReceiptScannerSheet(state: state),
+                  parsed: parsed,
+                  rawText: "Copied: ${parsed.title} (RM ${parsed.amount.toStringAsFixed(2)})",
+                  state: state,
+                  sourceLabel: 'Pasted Bank Notification',
                 );
-              },
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF00E5FF).withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFF00E5FF).withValues(alpha: 0.3)),
-                ),
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.document_scanner_rounded, size: 14, color: Color(0xFF00E5FF)),
-                    SizedBox(width: 4),
-                    Flexible(
-                      child: Text(
-                        "Scan Receipt",
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: Color(0xFF00E5FF),
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                        ),
+              } else if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: const Text("Copy a bank SMS, DuitNow alert, or receipt first."),
+                    backgroundColor: AppTheme.surfaceLight,
+                    behavior: SnackBarBehavior.floating,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                );
+              }
+            },
+            borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+              decoration: BoxDecoration(
+                color: AppTheme.surfaceLight,
+                borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+                border: Border.all(color: AppTheme.surfaceBorder),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.content_paste_rounded, size: 14, color: AppTheme.accentLavender),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      "Paste SMS",
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: AppTheme.textPrimary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
-        ],
-      ),
+        ),
+        const SizedBox(width: 8),
+
+        // 3. Vision AI Receipt Scanner
+        Expanded(
+          child: InkWell(
+            onTap: () {
+              showModalBottomSheet(
+                context: context,
+                isScrollControlled: true,
+                backgroundColor: Colors.transparent,
+                builder: (_) => AiReceiptScannerSheet(state: state),
+              );
+            },
+            borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+              decoration: BoxDecoration(
+                color: AppTheme.surfaceLight,
+                borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+                border: Border.all(color: AppTheme.surfaceBorder),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.document_scanner_rounded, size: 14, color: AppTheme.accentInk),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      "Scan Receipt",
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: AppTheme.textPrimary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -809,13 +813,13 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         Expanded(
           child: _buildActionBtn(
-            icon: Icons.add_circle_outline_rounded,
-            label: "Track Expense",
+            icon: Icons.add_rounded,
+            label: "Track",
             color: AppTheme.expenseCoral,
             onTap: () => onNavigateTab(1),
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 8),
         Expanded(
           child: _buildActionBtn(
             icon: Icons.psychology_rounded,
@@ -824,13 +828,22 @@ class _HomeScreenState extends State<HomeScreen> {
             onTap: () => onNavigateTab(3),
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 8),
         Expanded(
           child: _buildActionBtn(
-            icon: Icons.calendar_month_rounded,
-            label: "Plan Expenses",
+            icon: Icons.event_note_rounded,
+            label: "Plan",
             color: AppTheme.warningAmber,
             onTap: () => onNavigateTab(4),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _buildActionBtn(
+            icon: Icons.event_repeat_rounded,
+            label: "Subs",
+            color: AppTheme.primaryTeal,
+            onTap: () => SubscriptionsScreen.show(context, state),
           ),
         ),
       ],
@@ -843,26 +856,25 @@ class _HomeScreenState extends State<HomeScreen> {
     required Color color,
     required VoidCallback onTap,
   }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        decoration: BoxDecoration(
-          color: AppTheme.surfaceLight,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: AppTheme.surfaceBorder.withValues(alpha: 0.5)),
-        ),
+    return Semantics(
+      button: true,
+      label: label,
+      child: BluppCard(
+        onTap: onTap,
+        padding: const EdgeInsets.symmetric(vertical: 13),
+        radius: AppTheme.radiusLg,
         child: Column(
           children: [
-            Icon(icon, color: AppTheme.textSecondary, size: 18),
-            const SizedBox(height: 6),
+            BluppIconTile(icon: icon, color: color, size: 38, iconSize: 18),
+            const SizedBox(height: 8),
             Text(
               label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: AppTheme.textSecondary,
-                fontSize: 11,
-                fontWeight: FontWeight.w500,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ],

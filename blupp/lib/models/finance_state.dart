@@ -193,6 +193,125 @@ class PlannedExpense {
   });
 }
 
+String subscriptionMonthKey(DateTime date) =>
+    '${date.year}-${date.month.toString().padLeft(2, '0')}';
+
+/// A monthly recurring bill (rent, phone, streaming, gym, insurance…).
+/// Each month a bill is either due or paid; marking it paid logs a real
+/// expense transaction so budgets and analytics stay accurate.
+class RecurringExpense {
+  final String id;
+  final String title;
+  double amount;
+  final String categoryId;
+  final String bankAccountId;
+  final int dayOfMonth;
+  final DateTime startDate;
+  bool isActive;
+  bool autoPost;
+  String? lastPaidMonth;
+  /// The expense transaction created the last time this bill was marked paid.
+  String? lastTransactionId;
+  final String? note;
+  final DateTime createdAt;
+
+  RecurringExpense({
+    required this.id,
+    required this.title,
+    required this.amount,
+    required this.categoryId,
+    required this.bankAccountId,
+    required this.dayOfMonth,
+    required this.startDate,
+    this.isActive = true,
+    this.autoPost = true,
+    this.lastPaidMonth,
+    this.lastTransactionId,
+    this.note,
+    DateTime? createdAt,
+  }) : createdAt = createdAt ?? DateTime.now();
+
+  /// Due date for [month], clamped to the last day (e.g. 31 → 28 Feb).
+  DateTime dueDateFor(DateTime month) {
+    final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
+    final day = dayOfMonth.clamp(1, daysInMonth);
+    return DateTime(month.year, month.month, day);
+  }
+
+  bool isPaidFor(DateTime month) => lastPaidMonth == subscriptionMonthKey(month);
+
+  bool get startedByThisMonth {
+    final now = DateTime.now();
+    final start = DateTime(startDate.year, startDate.month, startDate.day);
+    return !start.isAfter(DateTime(now.year, now.month, now.day));
+  }
+
+  RecurringExpense copyWith({
+    String? title,
+    double? amount,
+    String? categoryId,
+    String? bankAccountId,
+    int? dayOfMonth,
+    DateTime? startDate,
+    bool? isActive,
+    bool? autoPost,
+    String? lastPaidMonth,
+    String? lastTransactionId,
+    String? note,
+    bool clearPayment = false,
+  }) {
+    return RecurringExpense(
+      id: id,
+      title: title ?? this.title,
+      amount: amount ?? this.amount,
+      categoryId: categoryId ?? this.categoryId,
+      bankAccountId: bankAccountId ?? this.bankAccountId,
+      dayOfMonth: dayOfMonth ?? this.dayOfMonth,
+      startDate: startDate ?? this.startDate,
+      isActive: isActive ?? this.isActive,
+      autoPost: autoPost ?? this.autoPost,
+      lastPaidMonth: clearPayment ? null : (lastPaidMonth ?? this.lastPaidMonth),
+      lastTransactionId: clearPayment ? null : (lastTransactionId ?? this.lastTransactionId),
+      note: note ?? this.note,
+      createdAt: createdAt,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'title': title,
+        'amount': amount,
+        'category_id': categoryId,
+        'bank_account_id': bankAccountId,
+        'day_of_month': dayOfMonth,
+        'start_date': startDate.toIso8601String(),
+        'is_active': isActive,
+        'auto_post': autoPost,
+        'last_paid_month': lastPaidMonth,
+        'last_transaction_id': lastTransactionId,
+        'note': note,
+        'created_at': createdAt.toIso8601String(),
+      };
+
+  factory RecurringExpense.fromMap(Map<String, dynamic> map) {
+    return RecurringExpense(
+      id: map['id']?.toString() ?? '',
+      title: map['title']?.toString() ?? 'Subscription',
+      amount: (map['amount'] as num?)?.toDouble() ?? 0.0,
+      categoryId: map['category_id']?.toString() ?? 'utilities',
+      bankAccountId: map['bank_account_id']?.toString() ?? '',
+      dayOfMonth: (map['day_of_month'] as num?)?.toInt() ?? 1,
+      startDate: DateTime.tryParse(map['start_date']?.toString() ?? '') ?? DateTime.now(),
+      isActive: map['is_active'] as bool? ?? true,
+      autoPost: map['auto_post'] as bool? ?? true,
+      lastPaidMonth: map['last_paid_month']?.toString(),
+      lastTransactionId: map['last_transaction_id']?.toString(),
+      note: map['note']?.toString(),
+      createdAt: DateTime.tryParse(map['created_at']?.toString() ?? ''),
+    );
+  }
+}
+
 class WishlistItem {
   final String id;
   final String title;
@@ -1341,6 +1460,9 @@ class FinanceState extends ChangeNotifier {
   // Planned Expenses (for Calendar Planner) - empty for clean slate
   final List<PlannedExpense> _plannedExpenses = [];
 
+  // Monthly recurring bills / subscriptions - empty for clean slate
+  final List<RecurringExpense> _recurringExpenses = [];
+
   // FOMO Wishlist & Avoided Purchases - empty for clean slate
   final List<WishlistItem> _fomoWishlist = [];
 
@@ -1354,6 +1476,7 @@ class FinanceState extends ChangeNotifier {
     _loans.clear();
     _transactions.clear();
     _plannedExpenses.clear();
+    _recurringExpenses.clear();
     _fomoWishlist.clear();
     _totalFomoSaved = 0.00;
     _monthlySpendingBudget = 0.00;
@@ -1612,6 +1735,48 @@ class FinanceState extends ChangeNotifier {
       ),
     ]);
 
+    _recurringExpenses.clear();
+    final nowForSubs = DateTime.now();
+    final paidMonth = subscriptionMonthKey(nowForSubs);
+    RecurringExpense demoSub(String id, String title, double amount, String category, int day,
+        {bool paid = false, String? note}) {
+      return RecurringExpense(
+        id: id,
+        title: title,
+        amount: amount,
+        categoryId: category,
+        bankAccountId: 'mb_1',
+        dayOfMonth: day,
+        startDate: DateTime(nowForSubs.year - 1, 3, 1),
+        lastPaidMonth: paid ? paidMonth : null,
+        lastTransactionId: paid ? 'tx_sub_$id' : null,
+        note: note,
+      );
+    }
+    _recurringExpenses.addAll([
+      demoSub('sub_netflix', 'Netflix Premium', 45.90, 'entertainment', 5,
+          paid: true, note: '4K family plan'),
+      demoSub('sub_spotify', 'Spotify Family', 21.90, 'entertainment', 12),
+      demoSub('sub_rent', 'Apartment Rent', 950.00, 'utilities', 1),
+      demoSub('sub_gym', 'Fitness First Membership', 129.00, 'health', 20),
+      demoSub('sub_icloud', 'iCloud+ 2TB', 11.90, 'other_exp', 28),
+    ]);
+    // Keep the logged expense consistent with the paid demo bill.
+    final netflixDue = _recurringExpenses.first.dueDateFor(nowForSubs);
+    if (!_transactions.any((t) => t.id == 'tx_sub_sub_netflix')) {
+      _transactions.add(TransactionItem(
+        id: 'tx_sub_sub_netflix',
+        title: 'Netflix Premium',
+        amount: 45.90,
+        type: TransactionType.expense,
+        categoryId: 'entertainment',
+        date: netflixDue,
+        bankAccountId: 'mb_1',
+        note: 'Monthly subscription · 4K family plan',
+      ));
+    }
+    _transactions.sort((a, b) => b.date.compareTo(a.date));
+
     _fomoWishlist.clear();
     _fomoWishlist.addAll([
       WishlistItem(
@@ -1647,9 +1812,56 @@ class FinanceState extends ChangeNotifier {
   List<CategoryItem> get categories => List.unmodifiable(_categories);
   List<TransactionItem> get transactions => List.unmodifiable(_transactions);
   List<PlannedExpense> get plannedExpenses => List.unmodifiable(_plannedExpenses);
+  List<RecurringExpense> get recurringExpenses => List.unmodifiable(_recurringExpenses);
+  List<RecurringExpense> get activeRecurringExpenses =>
+      _recurringExpenses.where((r) => r.isActive).toList();
   List<WishlistItem> get fomoWishlist => List.unmodifiable(_fomoWishlist);
   double get totalFomoSaved => _totalFomoSaved;
   double get monthlySpendingBudget => _monthlySpendingBudget;
+
+  // ─── Monthly subscriptions ────────────────────────────────────────
+  RecurringExpense? getRecurringById(String id) {
+    for (final r in _recurringExpenses) {
+      if (r.id == id) return r;
+    }
+    return null;
+  }
+
+  double get monthlyRecurringTotal =>
+      activeRecurringExpenses.fold(0.0, (sum, r) => sum + r.amount);
+
+  /// Active bills whose due date has arrived this month and are still unpaid.
+  List<RecurringExpense> get recurringDueThisMonth {
+    final now = DateTime.now();
+    return activeRecurringExpenses
+        .where((r) => r.startedByThisMonth && !r.isPaidFor(now) && !r.dueDateFor(now).isAfter(DateTime(now.year, now.month, now.day)))
+        .toList()
+      ..sort((a, b) => a.dueDateFor(now).compareTo(b.dueDateFor(now)));
+  }
+
+  double get recurringDueTotal =>
+      recurringDueThisMonth.fold(0.0, (sum, r) => sum + r.amount);
+
+  int get recurringPaidCountThisMonth {
+    final now = DateTime.now();
+    return activeRecurringExpenses.where((r) => r.isPaidFor(now)).length;
+  }
+
+  double get recurringPaidTotalThisMonth {
+    final now = DateTime.now();
+    return activeRecurringExpenses
+        .where((r) => r.isPaidFor(now))
+        .fold(0.0, (sum, r) => sum + r.amount);
+  }
+
+  RecurringExpense? get nextRecurringDue {
+    final now = DateTime.now();
+    final unpaid = activeRecurringExpenses
+        .where((r) => !r.isPaidFor(now))
+        .toList()
+      ..sort((a, b) => a.dueDateFor(now).compareTo(b.dueDateFor(now)));
+    return unpaid.isEmpty ? null : unpaid.first;
+  }
 
   // Total Bank Balances
   double get totalBankBalance {
@@ -2045,7 +2257,7 @@ class FinanceState extends ChangeNotifier {
     notifyListeners();
 
     try {
-      // Execute all 7 Supabase table queries concurrently in parallel with Future.wait
+      // Execute all Supabase table queries concurrently in parallel with Future.wait
       final results = await Future.wait([
         SupabaseService.instance.fetchUserProfile(),
         SupabaseService.instance.fetchBankAccounts(),
@@ -2054,6 +2266,7 @@ class FinanceState extends ChangeNotifier {
         SupabaseService.instance.fetchLoans(),
         SupabaseService.instance.fetchPlannedExpenses(),
         SupabaseService.instance.fetchWishlist(),
+        SupabaseService.instance.fetchRecurringExpenses(),
       ]);
 
       final profile = results[0] as Map<String, dynamic>?;
@@ -2063,6 +2276,7 @@ class FinanceState extends ChangeNotifier {
       final supaLoans = results[4] as List<LoanItem>;
       final supaPlans = results[5] as List<PlannedExpense>;
       final supaWishlist = results[6] as List<WishlistItem>;
+      final supaRecurring = results[7] as List<RecurringExpense>;
 
       // 1. Process User Profile & Settings
       if (profile != null) {
@@ -2153,6 +2367,11 @@ class FinanceState extends ChangeNotifier {
       _fomoWishlist.clear();
       _fomoWishlist.addAll(supaWishlist);
       _totalFomoSaved = _fomoWishlist.where((w) => w.avoided).fold(0.0, (sum, w) => sum + w.cost);
+
+      // 8. Populate monthly subscriptions, then post any due auto-pay bills
+      _recurringExpenses.clear();
+      _recurringExpenses.addAll(supaRecurring);
+      runSubscriptionAutomation();
     } catch (e) {
       debugPrint('[FinanceState] Error syncing with Supabase: $e');
     } finally {
@@ -2752,6 +2971,103 @@ class FinanceState extends ChangeNotifier {
     _plannedExpenses.removeWhere((p) => p.id == id);
     SupabaseService.instance.deletePlannedExpense(id);
     notifyListeners();
+  }
+
+  // ─── Monthly subscription actions ─────────────────────────────────
+
+  void addRecurringExpense(RecurringExpense bill) {
+    _recurringExpenses.add(bill);
+    _recurringExpenses.sort((a, b) => a.dayOfMonth.compareTo(b.dayOfMonth));
+    SupabaseService.instance.insertRecurringExpense(bill);
+    notifyListeners();
+  }
+
+  void updateRecurringExpense(RecurringExpense bill) {
+    final index = _recurringExpenses.indexWhere((r) => r.id == bill.id);
+    if (index == -1) return;
+    _recurringExpenses[index] = bill;
+    _recurringExpenses.sort((a, b) => a.dayOfMonth.compareTo(b.dayOfMonth));
+    SupabaseService.instance.updateRecurringExpense(bill);
+    notifyListeners();
+  }
+
+  void deleteRecurringExpense(String id) {
+    _recurringExpenses.removeWhere((r) => r.id == id);
+    SupabaseService.instance.deleteRecurringExpense(id);
+    notifyListeners();
+  }
+
+  void setRecurringExpenseActive(String id, bool isActive) {
+    final bill = getRecurringById(id);
+    if (bill == null) return;
+    final updated = bill.copyWith(isActive: isActive);
+    updateRecurringExpense(updated);
+  }
+
+  /// Logs this month's bill as a real expense and marks it paid.
+  void markRecurringPaid(String id, {DateTime? paidOn, bool silent = false}) {
+    final bill = getRecurringById(id);
+    if (bill == null) return;
+    final month = paidOn ?? DateTime.now();
+    if (bill.isPaidFor(DateTime(month.year, month.month, 1))) return;
+
+    final resolvedBankId = getBankById(bill.bankAccountId)?.id ??
+        (_bankAccounts.isNotEmpty ? _bankAccounts.first.id : '');
+    final txId = 'tx_sub_${bill.id}_${subscriptionMonthKey(month)}_${DateTime.now().millisecondsSinceEpoch}';
+    final noteParts = ['Monthly subscription'];
+    if (bill.note != null && bill.note!.trim().isNotEmpty) noteParts.add(bill.note!.trim());
+
+    addTransaction(TransactionItem(
+      id: txId,
+      title: bill.title,
+      amount: bill.amount,
+      type: TransactionType.expense,
+      categoryId: bill.categoryId,
+      date: paidOn ?? DateTime.now(),
+      bankAccountId: resolvedBankId,
+      note: noteParts.join(' · '),
+    ));
+
+    final updated = bill.copyWith(
+      lastPaidMonth: subscriptionMonthKey(month),
+      lastTransactionId: txId,
+    );
+    final index = _recurringExpenses.indexWhere((r) => r.id == id);
+    if (index != -1) _recurringExpenses[index] = updated;
+    SupabaseService.instance.updateRecurringExpense(updated);
+    if (!silent) notifyListeners();
+  }
+
+  /// Reverses a payment: removes the generated expense and reopens the bill.
+  void markRecurringUnpaid(String id) {
+    final bill = getRecurringById(id);
+    if (bill == null || bill.lastTransactionId == null) return;
+    deleteTransaction(bill.lastTransactionId!);
+    final updated = bill.copyWith(clearPayment: true);
+    final index = _recurringExpenses.indexWhere((r) => r.id == id);
+    if (index != -1) _recurringExpenses[index] = updated;
+    SupabaseService.instance.updateRecurringExpense(updated);
+    notifyListeners();
+  }
+
+  /// Posts any due, auto-pay bills for the current month. Called after sync
+  /// and on manual refresh; demo mode never auto-posts.
+  void runSubscriptionAutomation() {
+    if (_isDemoAccount || _recurringExpenses.isEmpty) return;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final dueBills = _recurringExpenses
+        .where((r) =>
+            r.isActive &&
+            r.autoPost &&
+            !r.isPaidFor(now) &&
+            r.startedByThisMonth &&
+            !r.dueDateFor(now).isAfter(today))
+        .toList();
+    for (final bill in dueBills) {
+      markRecurringPaid(bill.id, paidOn: bill.dueDateFor(now), silent: true);
+    }
+    if (dueBills.isNotEmpty) notifyListeners();
   }
 
   // Record FOMO avoidance (Saying NO to impulse buy!)

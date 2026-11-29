@@ -265,7 +265,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> with WidgetsB
             ),
           ),
 
-          // Floating glass navbar (responsive for mobile, iOS, and Web)
+          // Floating obsidian pill navbar (responsive for mobile, iOS, and Web)
           Positioned(
             left: 16,
             right: 16,
@@ -275,36 +275,37 @@ class _MainNavigationShellState extends State<MainNavigationShell> with WidgetsB
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 500),
                 child: Container(
-                  height: 56,
+                  height: 62,
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(28),
+                    borderRadius: BorderRadius.circular(32),
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black.withValues(
-                          alpha: AppTheme.isDark ? 0.35 : 0.10,
+                          alpha: AppTheme.isDark ? 0.45 : 0.10,
                         ),
-                        blurRadius: 16,
+                        blurRadius: 20,
                         spreadRadius: 0,
-                        offset: const Offset(0, 6),
+                        offset: const Offset(0, 8),
                       ),
                     ],
                   ),
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(28),
+                    borderRadius: BorderRadius.circular(32),
                     child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                      filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
                       child: Container(
-                        height: 56,
+                        height: 62,
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
                         decoration: BoxDecoration(
                           color: AppTheme.isDark
-                              ? const Color(0xE609090B)
-                              : const Color(0xE6FFFFFF),
-                          borderRadius: BorderRadius.circular(28),
+                              ? const Color(0xF0141418)
+                              : const Color(0xF2FFFFFF),
+                          borderRadius: BorderRadius.circular(32),
                           border: Border.all(
                             color: AppTheme.isDark
-                                ? Colors.white.withValues(alpha: 0.10)
+                                ? Colors.white.withValues(alpha: 0.08)
                                 : Colors.black.withValues(alpha: 0.08),
-                            width: 0.8,
+                            width: 1.0,
                           ),
                         ),
                         child: Row(
@@ -374,37 +375,23 @@ class _MainNavigationShellState extends State<MainNavigationShell> with WidgetsB
             key: ValueKey('nav_tab_$label'),
             behavior: HitTestBehavior.opaque,
             onTap: () => _navigateToTab(index),
-            child: SizedBox(
-              height: 48,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  AnimatedScale(
-                    scale: isSelected ? 1.12 : 1.0,
-                    duration: const Duration(milliseconds: 150),
-                    child: Icon(
-                      isSelected ? activeIcon : icon,
-                      size: 24,
-                      color: isSelected
-                          ? AppTheme.textPrimary
-                          : (AppTheme.isDark ? AppTheme.textMuted : const Color(0xFF64748B)),
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  AnimatedOpacity(
-                    opacity: isSelected ? 1.0 : 0.0,
-                    duration: const Duration(milliseconds: 150),
-                    child: Container(
-                      width: 4,
-                      height: 4,
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AppTheme.primaryTeal,
-                      ),
-                    ),
-                  ),
-                ],
+            child: Center(
+              child: AnimatedContainer(
+                duration: AppTheme.motionFast,
+                curve: AppTheme.easeOut,
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: isSelected ? AppTheme.accentLime : Colors.transparent,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  isSelected ? activeIcon : icon,
+                  size: 22,
+                  color: isSelected
+                      ? AppTheme.textOnAccent
+                      : (AppTheme.isDark ? AppTheme.textMuted : const Color(0xFF64748B)),
+                ),
               ),
             ),
           ),
@@ -424,45 +411,23 @@ class _MainNavigationShellState extends State<MainNavigationShell> with WidgetsB
             key: const ValueKey('nav_tab_Profile'),
             behavior: HitTestBehavior.opaque,
             onTap: () => _navigateToTab(index),
-            child: SizedBox(
-              height: 48,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  AnimatedScale(
-                    scale: isSelected ? 1.08 : 1.0,
-                    duration: const Duration(milliseconds: 150),
-                    child: Container(
-                      padding: const EdgeInsets.all(1.5),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: isSelected ? AppTheme.textPrimary : Colors.transparent,
-                          width: 1.5,
-                        ),
-                      ),
-                      child: BluppAvatar(
-                        state: widget.state,
-                        size: 24,
-                        showEditBadge: false,
-                      ),
-                    ),
+            child: Center(
+              child: AnimatedContainer(
+                duration: AppTheme.motionFast,
+                curve: AppTheme.easeOut,
+                padding: const EdgeInsets.all(2.5),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: isSelected ? AppTheme.accentLime : Colors.transparent,
+                    width: 2.0,
                   ),
-                  const SizedBox(height: 3),
-                  AnimatedOpacity(
-                    opacity: isSelected ? 1.0 : 0.0,
-                    duration: const Duration(milliseconds: 150),
-                    child: Container(
-                      width: 4,
-                      height: 4,
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AppTheme.primaryTeal,
-                      ),
-                    ),
-                  ),
-                ],
+                ),
+                child: BluppAvatar(
+                  state: widget.state,
+                  size: 26,
+                  showEditBadge: false,
+                ),
               ),
             ),
           ),

@@ -5,6 +5,7 @@ import '../theme/app_theme.dart';
 import '../widgets/blupp_states.dart';
 import '../widgets/blupp_forms.dart';
 import '../widgets/add_transaction_modal.dart';
+import 'subscriptions_screen.dart';
 
 class CalendarScreen extends StatefulWidget {
   final FinanceState state;
@@ -31,21 +32,23 @@ class _CalendarScreenState extends State<CalendarScreen> {
         backgroundColor: AppTheme.background,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
-        title: Row(
-          children: [
-            Icon(Icons.calendar_month_rounded, color: AppTheme.warningAmber, size: 24),
-            SizedBox(width: 8),
-            Text(
-              "Expense Planner",
-              style: TextStyle(
-                color: AppTheme.textPrimary,
-                fontSize: 24,
-                fontWeight: FontWeight.w600,
-                letterSpacing: -0.5,
-              ),
-            ),
-          ],
+        title: Text(
+          "Expense Planner",
+          style: TextStyle(
+            color: AppTheme.textPrimary,
+            fontSize: 26,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.9,
+          ),
         ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.event_repeat_rounded, size: 21),
+            tooltip: "Monthly subscriptions",
+            onPressed: () => SubscriptionsScreen.show(context, widget.state),
+          ),
+          const SizedBox(width: 6),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
@@ -67,13 +70,13 @@ class _CalendarScreenState extends State<CalendarScreen> {
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: AppTheme.textPrimary,
-        foregroundColor: AppTheme.background,
+        backgroundColor: AppTheme.primaryTeal,
+        foregroundColor: AppTheme.textOnAccent,
         elevation: 0,
         icon: const Icon(Icons.add_task_rounded, size: 20),
         label: const Text(
           "Plan Expense",
-          style: TextStyle(fontWeight: FontWeight.w500, fontSize: 14),
+          style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
         ),
         onPressed: () => _showAddPlannedExpenseModal(context),
       ),
@@ -84,9 +87,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppTheme.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.surfaceBorder),
+        gradient: AppTheme.heroGradient(accent: AppTheme.warningAmber),
+        borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+        border: Border.all(color: AppTheme.warningAmber.withValues(alpha: 0.24)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -98,22 +101,23 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 child: Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(6),
+                      padding: const EdgeInsets.all(7),
                       decoration: BoxDecoration(
-                        color: AppTheme.warningAmber.withValues(alpha: 0.2),
-                        shape: BoxShape.circle,
+                        color: AppTheme.warningAmber.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: AppTheme.warningAmber.withValues(alpha: 0.22)),
                       ),
                       child: Icon(Icons.trending_flat_rounded, color: AppTheme.warningAmber, size: 16),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 9),
                     Expanded(
                       child: Text(
-                        "NEXT WEEK PLANNED SPENDING",
+                        "NEXT WEEK",
                         style: TextStyle(
                           color: AppTheme.textSecondary,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                          letterSpacing: 0.2,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.9,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -124,36 +128,35 @@ class _CalendarScreenState extends State<CalendarScreen> {
               ),
               const SizedBox(width: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppTheme.warningAmber.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(8),
+                  color: AppTheme.warningAmber.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+                  border: Border.all(color: AppTheme.warningAmber.withValues(alpha: 0.22)),
                 ),
                 child: const Text(
-                  "Next 7 Days",
+                  "7 days",
                   style: TextStyle(
                     color: AppTheme.warningAmber,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w500,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Text(
             AppTheme.formatCurrency(nextWeekTotal),
-            style: TextStyle(color: AppTheme.textPrimary,
-              fontSize: 22,
-              fontWeight: FontWeight.w600,
-            ),
+            style: AppTheme.numeric(size: 32, letterSpacing: -1.2),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Text(
             "Forecasted commitments for the coming week to keep your budget safe.",
             style: TextStyle(
               color: AppTheme.textSecondary.withValues(alpha: 0.9),
               fontSize: 12,
+              height: 1.4,
             ),
           ),
         ],
@@ -182,8 +185,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 "${months[month - 1]} $year",
                 style: TextStyle(
                   color: AppTheme.textPrimary,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.3,
                 ),
               ),
               Row(

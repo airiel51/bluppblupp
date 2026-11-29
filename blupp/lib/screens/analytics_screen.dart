@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../models/finance_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/blupp_ui.dart';
 import '../widgets/category_budget_sheet.dart';
 
 class AnalyticsScreen extends StatefulWidget {
@@ -17,13 +18,14 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
     with SingleTickerProviderStateMixin {
   late AnimationController _chartAnimController;
   late Animation<double> _chartProgressAnim;
+  int _selectedFilter = 0; // 0: All, 1: Income, 2: Outcome, 3: Budget
 
   @override
   void initState() {
     super.initState();
     _chartAnimController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1200),
+      duration: const Duration(milliseconds: 900),
     );
     _chartProgressAnim = CurvedAnimation(
       parent: _chartAnimController,
@@ -38,12 +40,42 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
     super.dispose();
   }
 
+  List<_MonthlyFlowPoint> _buildSixMonthFlow() {
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    final now = DateTime.now();
+    final points = <_MonthlyFlowPoint>[];
+    for (int offset = 5; offset >= 0; offset--) {
+      final date = DateTime(now.year, now.month - offset, 1);
+      double income = 0;
+      double outcome = 0;
+      for (final tx in widget.state.transactions) {
+        if (widget.state.isTransferOrTopUp(tx)) continue;
+        if (tx.date.year == date.year && tx.date.month == date.month) {
+          if (tx.type == TransactionType.income) {
+            income += tx.amount;
+          } else {
+            outcome += tx.amount;
+          }
+        }
+      }
+      points.add(_MonthlyFlowPoint(
+        label: months[date.month - 1],
+        income: income,
+        outcome: outcome,
+        isCurrent: offset == 0,
+      ));
+    }
+    return points;
+  }
+
   @override
   Widget build(BuildContext context) {
     final breakdown = widget.state.categoryExpenseBreakdown;
     final totalExpense = widget.state.totalExpensesThisMonth;
+    final totalIncome = widget.state.totalIncomeThisMonth;
     final spendingBalanceLeft = widget.state.spendingBalanceLeft;
     final budget = widget.state.monthlySpendingBudget;
+    final flowPoints = _buildSixMonthFlow();
 
     final now = DateTime.now();
     final daysInMonth = DateTime(now.year, now.month + 1, 0).day;
@@ -60,22 +92,55 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
           "Analytics",
           style: TextStyle(
             color: AppTheme.textPrimary,
-            fontSize: 24,
-            fontWeight: FontWeight.w600,
-            letterSpacing: -0.5,
+            fontSize: 26,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.9,
           ),
         ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: IconButton(
+              onPressed: () => CategoryBudgetSheet.show(context, state: widget.state),
+              icon: Icon(Icons.tune_rounded, color: AppTheme.textSecondary, size: 20),
+              tooltip: 'Category Budgets',
+            ),
+          ),
+        ],
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildSpendingBalanceHero(spendingBalanceLeft, budget, totalExpense, dailyAllowance, remainingDays),
-            const SizedBox(height: 24),
+            BluppSegmentedTabs(
+              labels: const ['All', 'Income', 'Outcome', 'Budget'],
+              selectedIndex: _selectedFilter,
+              onChanged: (i) {
+                setState(() => _selectedFilter = i);
+                _chartAnimController.forward(from: 0);
+              },
+            ),
+            const SizedBox(height: 20),
+
+            _buildHeroBalanceAndWave(
+              balanceLeft: spendingBalanceLeft,
+              totalIncome: totalIncome,
+              totalExpense: totalExpense,
+              budget: budget,
+              remainingDays: remainingDays,
+              flowPoints: flowPoints,
+            ),
+            const SizedBox(height: 18),
+
+            _buildIncomeOutcomeGrid(totalIncome, totalExpense),
+            const SizedBox(height: 14),
+
+            _buildLavenderInsightBanner(context, dailyAllowance, remainingDays, budget, totalExpense),
+            const SizedBox(height: 20),
 
             _buildSpendingEquation(budget, totalExpense, spendingBalanceLeft),
-            const SizedBox(height: 28),
+            const SizedBox(height: 24),
 
             _buildCategoryBreakdownSection(breakdown, totalExpense),
             const SizedBox(height: 30),
@@ -85,143 +150,232 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
     );
   }
 
-  Widget _buildSpendingBalanceHero(
-    double balanceLeft,
-    double budget,
-    double totalExpense,
-    double dailyAllowance,
-    int remainingDays,
-  ) {
-    return Container(
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        color: AppTheme.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.surfaceBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  Widget _buildHeroBalanceAndWave({
+    required double balanceLeft,
+    required double totalIncome,
+    required double totalExpense,
+    required double budget,
+    required int remainingDays,
+    required List<_MonthlyFlowPoint> flowPoints,
+  }) {
+    final String heroLabel;
+    final double heroAmount;
+    switch (_selectedFilter) {
+      case 1:
+        heroLabel = 'TOTAL INCOME THIS MONTH';
+        heroAmount = totalIncome;
+        break;
+      case 2:
+        heroLabel = 'TOTAL OUTCOME THIS MONTH';
+        heroAmount = totalExpense;
+        break;
+      case 3:
+        heroLabel = 'MONTHLY SPENDING TARGET';
+        heroAmount = budget;
+        break;
+      default:
+        heroLabel = 'TOTAL SPENDING BALANCE LEFT';
+        heroAmount = balanceLeft;
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Text(
+                heroLabel,
+                style: TextStyle(
+                  color: AppTheme.textSecondary,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.6,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            BluppPill(
+              label: "$remainingDays days left",
+              color: AppTheme.accentInk,
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        BluppAmountText(
+          formatted: AppTheme.formatCurrency(heroAmount),
+          size: 36,
+        ),
+        const SizedBox(height: 18),
+        Container(
+          padding: const EdgeInsets.fromLTRB(12, 20, 12, 14),
+          decoration: AppTheme.cardDecoration(radius: AppTheme.radiusLg),
+          child: Column(
             children: [
-              Expanded(
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        color: AppTheme.primaryTeal.withValues(alpha: 0.2),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.account_balance_wallet_rounded, color: AppTheme.primaryTeal,
-                        size: 16,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        "TOTAL SPENDING BALANCE LEFT",
-                        style: TextStyle(
-                          color: AppTheme.textSecondary,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                          letterSpacing: 0.2,
+              SizedBox(
+                height: 136,
+                width: double.infinity,
+                child: AnimatedBuilder(
+                  animation: _chartProgressAnim,
+                  builder: (context, _) {
+                    return CustomPaint(
+                      painter: _WaveCashflowPainter(
+                        points: flowPoints,
+                        progress: _chartProgressAnim.value,
+                        showIncome: _selectedFilter == 0 || _selectedFilter == 1 || _selectedFilter == 3,
+                        showOutcome: _selectedFilter == 0 || _selectedFilter == 2 || _selectedFilter == 3,
+                        highlightLabel: AppTheme.formatCurrency(
+                          _selectedFilter == 2 ? totalExpense : totalIncome,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
-                    ),
-                  ],
+                    );
+                  },
                 ),
               ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: AppTheme.primaryTeal.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  "$remainingDays days left",
-                  style: TextStyle(color: AppTheme.primaryTeal,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
+              const SizedBox(height: 10),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: flowPoints.map((p) {
+                  return Text(
+                    p.label,
+                    style: TextStyle(
+                      color: p.isCurrent ? AppTheme.accentInk : AppTheme.textMuted,
+                      fontSize: 11.5,
+                      fontWeight: p.isCurrent ? FontWeight.w700 : FontWeight.w500,
+                    ),
+                  );
+                }).toList(),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+        ),
+      ],
+    );
+  }
 
-          Text(
-            AppTheme.formatCurrency(balanceLeft),
-            style: TextStyle(color: AppTheme.textPrimary,
-              fontSize: 24,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -0.5,
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: AppTheme.surface.withValues(alpha: 0.9),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppTheme.surfaceBorder),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  Widget _buildIncomeOutcomeGrid(double totalIncome, double totalExpense) {
+    return Row(
+      children: [
+        Expanded(
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: AppTheme.cardDecoration(radius: AppTheme.radiusLg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Icon(Icons.bolt_rounded, color: AppTheme.warningAmber, size: 18),
-                    const SizedBox(width: 8),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          "Safe Daily Allowance",
-                          style: TextStyle(
-                            color: AppTheme.textMuted,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        Text(
-                          "${AppTheme.formatCurrency(dailyAllowance)} / day",
-                          style: TextStyle(color: AppTheme.textPrimary,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: dailyAllowance > 40
-                        ? AppTheme.primaryTeal.withValues(alpha: 0.2)
-                        : AppTheme.expenseCoral.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(8),
+                  width: 38,
+                  height: 38,
+                  decoration: const BoxDecoration(
+                    color: AppTheme.accentLime,
+                    shape: BoxShape.circle,
                   ),
-                  child: Text(
-                    dailyAllowance > 40 ? "On Track 👍" : "Tight Budget ⚠️",
-                    style: TextStyle(
-                      color: dailyAllowance > 40 ? AppTheme.primaryTeal : AppTheme.expenseCoral,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
+                  child: const Icon(Icons.south_west_rounded, size: 18, color: Color(0xFF0B0B0D)),
+                ),
+                const SizedBox(height: 14),
+                BluppAmountText(
+                  formatted: AppTheme.formatCurrency(totalIncome),
+                  size: 20,
+                  weight: FontWeight.w700,
+                  letterSpacing: -0.5,
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  'Total Income',
+                  style: TextStyle(color: AppTheme.textMuted, fontSize: 12, fontWeight: FontWeight.w500),
                 ),
               ],
             ),
           ),
-        ],
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: AppTheme.cardDecoration(radius: AppTheme.radiusLg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: const BoxDecoration(
+                    color: AppTheme.accentLavender,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.north_east_rounded, size: 18, color: Color(0xFF0B0B0D)),
+                ),
+                const SizedBox(height: 14),
+                BluppAmountText(
+                  formatted: AppTheme.formatCurrency(totalExpense),
+                  size: 20,
+                  weight: FontWeight.w700,
+                  letterSpacing: -0.5,
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  'Total Outcome',
+                  style: TextStyle(color: AppTheme.textMuted, fontSize: 12, fontWeight: FontWeight.w500),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLavenderInsightBanner(
+    BuildContext context,
+    double dailyAllowance,
+    int remainingDays,
+    double budget,
+    double totalExpense,
+  ) {
+    final pctUsed = budget > 0 ? ((totalExpense / budget) * 100).clamp(0.0, 999.0) : 0.0;
+    final onTrack = dailyAllowance > 40;
+    return InkWell(
+      onTap: () => CategoryBudgetSheet.show(context, state: widget.state),
+      borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+        decoration: BoxDecoration(
+          color: AppTheme.accentLavender,
+          borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    "${AppTheme.formatCurrency(dailyAllowance)} / day",
+                    style: AppTheme.numeric(
+                      size: 18,
+                      weight: FontWeight.w800,
+                      color: const Color(0xFF0B0B0D),
+                      letterSpacing: -0.4,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    "Safe daily allowance · ${pctUsed.toStringAsFixed(0)}% of budget used (${onTrack ? 'On track' : 'Tight budget'})",
+                    style: const TextStyle(
+                      color: Color(0xCC0B0B0D),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            const Icon(Icons.chevron_right_rounded, color: Color(0xFF0B0B0D), size: 22),
+          ],
+        ),
       ),
     );
   }
@@ -294,8 +448,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
               "Category Breakdown",
               style: TextStyle(
                 color: AppTheme.textPrimary,
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.4,
               ),
             ),
             Row(
@@ -415,8 +570,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
                           Container(
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              color: category.color.withValues(alpha: 0.18),
+                              color: category.color.withValues(alpha: 0.16),
                               borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: category.color.withValues(alpha: 0.20)),
                             ),
                             child: Icon(category.icon, color: category.color, size: 20),
                           ),
@@ -437,7 +593,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
                                 Text(
                                   catBudget > 0
                                       ? (isOverbudget
-                                          ? "⚠️ Over budget by ${AppTheme.formatCurrency(amount - catBudget)}"
+                                          ? "Over budget by ${AppTheme.formatCurrency(amount - catBudget)}"
                                           : "Budget: ${AppTheme.formatCurrency(catBudget)} (${AppTheme.formatCurrency(catBudget - amount)} left)")
                                       : "${(pct * 100).toStringAsFixed(1)}% of total expenses",
                                   style: TextStyle(
@@ -549,5 +705,141 @@ class DonutChartPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant DonutChartPainter oldDelegate) {
     return oldDelegate.progress != progress || oldDelegate.total != total;
+  }
+}
+
+class _MonthlyFlowPoint {
+  final String label;
+  final double income;
+  final double outcome;
+  final bool isCurrent;
+
+  const _MonthlyFlowPoint({
+    required this.label,
+    required this.income,
+    required this.outcome,
+    required this.isCurrent,
+  });
+}
+
+/// Smooth dual-line wave chart (acid lime Income + soft lavender Outcome)
+/// matching bluppui.jpeg Analytics chart.
+class _WaveCashflowPainter extends CustomPainter {
+  final List<_MonthlyFlowPoint> points;
+  final double progress;
+  final bool showIncome;
+  final bool showOutcome;
+  final String highlightLabel;
+
+  _WaveCashflowPainter({
+    required this.points,
+    required this.progress,
+    required this.showIncome,
+    required this.showOutcome,
+    required this.highlightLabel,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (points.length < 2) return;
+    final maxVal = points.fold<double>(
+      1.0,
+      (m, p) => math.max(m, math.max(p.income, p.outcome)),
+    );
+    final topPad = 28.0;
+    final bottomPad = 12.0;
+    final chartH = size.height - topPad - bottomPad;
+    final stepX = size.width / (points.length - 1);
+
+    List<Offset> toOffsets(double Function(_MonthlyFlowPoint) pick) {
+      return List.generate(points.length, (i) {
+        final normalized = (pick(points[i]) / maxVal).clamp(0.0, 1.0);
+        final y = topPad + chartH * (1.0 - normalized * 0.85 * progress);
+        return Offset(i * stepX, y);
+      });
+    }
+
+    Path smoothPath(List<Offset> pts) {
+      final path = Path()..moveTo(pts.first.dx, pts.first.dy);
+      for (int i = 0; i < pts.length - 1; i++) {
+        final p0 = pts[i];
+        final p1 = pts[i + 1];
+        final midX = (p0.dx + p1.dx) / 2;
+        path.cubicTo(midX, p0.dy, midX, p1.dy, p1.dx, p1.dy);
+      }
+      return path;
+    }
+
+    if (showOutcome) {
+      final outcomePts = toOffsets((p) => p.outcome);
+      final path = smoothPath(outcomePts);
+      final paint = Paint()
+        ..color = AppTheme.accentLavender
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.4
+        ..strokeCap = StrokeCap.round;
+      canvas.drawPath(path, paint);
+    }
+
+    if (showIncome) {
+      final incomePts = toOffsets((p) => p.income);
+      final path = smoothPath(incomePts);
+
+      // Subtle lime vertical glow under active point
+      final activePt = incomePts.last;
+      final glowRect = Rect.fromLTWH(activePt.dx - 14, activePt.dy, 28, size.height - activePt.dy);
+      final glowPaint = Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            AppTheme.accentLime.withValues(alpha: 0.28),
+            AppTheme.accentLime.withValues(alpha: 0.0),
+          ],
+        ).createShader(glowRect);
+      canvas.drawRect(glowRect, glowPaint);
+
+      final linePaint = Paint()
+        ..color = AppTheme.accentLime
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.6
+        ..strokeCap = StrokeCap.round;
+      canvas.drawPath(path, linePaint);
+
+      // Glowing dot on current month
+      canvas.drawCircle(activePt, 7, Paint()..color = AppTheme.accentLime.withValues(alpha: 0.28));
+      canvas.drawCircle(activePt, 4, Paint()..color = Colors.white);
+
+      // Lime callout pill
+      final tp = TextPainter(
+        text: TextSpan(
+          text: highlightLabel,
+          style: const TextStyle(
+            color: Color(0xFF0B0B0D),
+            fontSize: 10.5,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final pillW = tp.width + 16;
+      final pillH = 22.0;
+      final pillLeft = (activePt.dx - pillW / 2).clamp(0.0, size.width - pillW);
+      final pillTop = (activePt.dy - pillH - 10).clamp(0.0, size.height - pillH);
+      final rrect = RRect.fromRectAndRadius(
+        Rect.fromLTWH(pillLeft, pillTop, pillW, pillH),
+        const Radius.circular(999),
+      );
+      canvas.drawRRect(rrect, Paint()..color = AppTheme.accentLime);
+      tp.paint(canvas, Offset(pillLeft + 8, pillTop + (pillH - tp.height) / 2));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _WaveCashflowPainter oldDelegate) {
+    return oldDelegate.progress != progress ||
+        oldDelegate.showIncome != showIncome ||
+        oldDelegate.showOutcome != showOutcome ||
+        oldDelegate.highlightLabel != highlightLabel;
   }
 }
