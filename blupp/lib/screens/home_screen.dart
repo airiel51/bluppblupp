@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../models/finance_state.dart';
 import '../theme/app_theme.dart';
@@ -33,6 +34,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final ScrollController _scrollController = ScrollController();
+  final GlobalKey _themeToggleKey = GlobalKey();
 
   FinanceState get state => widget.state;
   Function(int) get onNavigateTab => widget.onNavigateTab;
@@ -225,10 +227,11 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(width: 8),
             _headerCircleBtn(
+              key: _themeToggleKey,
               icon: AppTheme.isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
               iconColor: AppTheme.isDark ? AppTheme.accentLime : AppTheme.textPrimary,
               tooltip: 'Toggle theme',
-              onTap: state.toggleThemeMode,
+              onTap: () => _toggleThemeWithReveal(context),
             ),
             if (!isCompact) ...[
               const SizedBox(width: 8),
@@ -291,7 +294,32 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  void _toggleThemeWithReveal(BuildContext context) {
+    final box = _themeToggleKey.currentContext?.findRenderObject() as RenderBox?;
+    final origin = box != null
+        ? box.localToGlobal(box.size.center(Offset.zero))
+        : Offset(MediaQuery.sizeOf(context).width - 80, 48);
+    final nextIsDark = !AppTheme.isDark;
+    final targetBg = nextIsDark ? const Color(0xFF0B0B0D) : const Color(0xFFF4F4F6);
+
+    state.toggleThemeMode();
+
+    if (MediaQuery.disableAnimationsOf(context)) return;
+
+    final overlay = Overlay.of(context, rootOverlay: true);
+    late OverlayEntry entry;
+    entry = OverlayEntry(
+      builder: (_) => _ThemeRadialWave(
+        origin: origin,
+        color: targetBg,
+        onDone: () => entry.remove(),
+      ),
+    );
+    overlay.insert(entry);
+  }
+
   Widget _headerCircleBtn({
+    Key? key,
     required IconData icon,
     required VoidCallback onTap,
     String? tooltip,
@@ -300,6 +328,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final btn = MouseRegion(
       cursor: SystemMouseCursors.click,
       child: InkWell(
+        key: key,
         onTap: onTap,
         borderRadius: BorderRadius.circular(999),
         child: Container(
@@ -4530,4 +4559,91 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
+}
+
+class _ThemeRadialWave extends StatefulWidget {
+  final Offset origin;
+  final Color color;
+  final VoidCallback onDone;
+
+  const _ThemeRadialWave({
+    required this.origin,
+    required this.color,
+    required this.onDone,
+  });
+
+  @override
+  State<_ThemeRadialWave> createState() => _ThemeRadialWaveState();
+}
+
+class _ThemeRadialWaveState extends State<_ThemeRadialWave>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 420),
+    )
+      ..addStatusListener((status) {
+        if (status == AnimationStatus.completed) widget.onDone();
+      })
+      ..forward();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final dx = math.max(widget.origin.dx, size.width - widget.origin.dx);
+    final dy = math.max(widget.origin.dy, size.height - widget.origin.dy);
+    final maxRadius = math.sqrt(dx * dx + dy * dy);
+
+    return IgnorePointer(
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) {
+          final t = AppTheme.easeOut.transform(_controller.value);
+          final radius = maxRadius * t;
+          final opacity = (1.0 - t).clamp(0.0, 1.0) * 0.65;
+          return CustomPaint(
+            size: size,
+            painter: _RadialWavePainter(
+              origin: widget.origin,
+              radius: radius,
+              color: widget.color.withValues(alpha: opacity),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _RadialWavePainter extends CustomPainter {
+  final Offset origin;
+  final double radius;
+  final Color color;
+
+  _RadialWavePainter({
+    required this.origin,
+    required this.radius,
+    required this.color,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawCircle(origin, radius, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(covariant _RadialWavePainter oldDelegate) =>
+      oldDelegate.radius != radius || oldDelegate.color != color;
 }

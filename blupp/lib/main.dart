@@ -30,9 +30,24 @@ void main() async {
       statusBarIconBrightness: Brightness.light,   // Android: light icons
     ),
   );
-  await SupabaseService.instance.init();
-  await GeminiService.instance.init();
+  // Load Gemini preferences in background; never block first frame.
+  GeminiService.instance.init();
+  // Bound Supabase init so slow networks cannot stall launch.
+  await SupabaseService.instance.init().timeout(
+    const Duration(milliseconds: 2200),
+    onTimeout: () {},
+  );
   runApp(const BluppApp());
+}
+
+/// Native iOS rubber-band scroll physics across all platforms.
+class _IosScrollBehavior extends MaterialScrollBehavior {
+  const _IosScrollBehavior();
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) {
+    return const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
+  }
 }
 
 class BluppApp extends StatefulWidget {
@@ -98,6 +113,7 @@ class _BluppAppState extends State<BluppApp> {
         return MaterialApp(
           title: 'Blupp AI Finance — Smart Personal Wealth & Expense Tracking',
           debugShowCheckedModeBanner: false,
+          scrollBehavior: const _IosScrollBehavior(),
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,
           themeMode: _financeState.themeMode,
@@ -105,7 +121,11 @@ class _BluppAppState extends State<BluppApp> {
             builder: (_) => const BluppNotFoundScreen(),
           ),
           home: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 320),
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 220),
+            switchInCurve: AppTheme.easeOut,
+            switchOutCurve: AppTheme.easeOut,
             child: _isSplashVisible
                 ? SplashScreen(
                     key: const ValueKey('splash_screen'),
@@ -206,6 +226,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> with WidgetsB
 
   void _navigateToTab(int index) {
     if (_currentTabIndex == index && _loadedTabs.contains(index)) return;
+    HapticFeedback.selectionClick();
     setState(() {
       _currentTabIndex = index;
       _loadedTabs.add(index);

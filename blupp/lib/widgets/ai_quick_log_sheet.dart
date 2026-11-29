@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../models/finance_state.dart';
 import '../services/ai_nlp_service.dart';
 import '../services/universal_speech/universal_speech.dart';
@@ -204,6 +205,43 @@ class _AiQuickLogSheetState extends State<AiQuickLogSheet> {
                     ],
                   ),
                 ),
+                Tooltip(
+                  message: 'Log from WhatsApp',
+                  child: InkWell(
+                    onTap: () async {
+                      final raw = _promptController.text.trim();
+                      final sample = raw.isNotEmpty ? raw : 'Lunch RM 15.50 Maybank';
+                      final logUrl = Uri.https('bluppblupp.vercel.app', '/', {'log': sample});
+                      final msg = 'Log to Blupp: $sample\n$logUrl';
+                      final waUri = Uri.https('wa.me', '/', {'text': msg});
+                      await launchUrl(waUri, mode: LaunchMode.externalApplication);
+                    },
+                    borderRadius: BorderRadius.circular(999),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: AppTheme.accentLime.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.chat_rounded, size: 14, color: AppTheme.accentInk),
+                          const SizedBox(width: 4),
+                          Text(
+                            'WhatsApp',
+                            style: TextStyle(
+                              color: AppTheme.accentInk,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
                 IconButton(
                   icon: Icon(Icons.close_rounded, color: AppTheme.textMuted),
                   onPressed: () => Navigator.pop(context),

@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../models/finance_state.dart';
 import '../theme/app_theme.dart';
@@ -12,21 +13,7 @@ class SubscriptionsScreen extends StatelessWidget {
 
   static Future<void> show(BuildContext context, FinanceState state) {
     return Navigator.of(context).push(
-      PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 260),
-        reverseTransitionDuration: const Duration(milliseconds: 200),
-        pageBuilder: (_, _, _) => SubscriptionsScreen(state: state),
-        transitionsBuilder: (_, animation, _, child) {
-          final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
-          return FadeTransition(
-            opacity: curved,
-            child: SlideTransition(
-              position: Tween<Offset>(begin: const Offset(0, 0.04), end: Offset.zero).animate(curved),
-              child: child,
-            ),
-          );
-        },
-      ),
+      CupertinoPageRoute(builder: (_) => SubscriptionsScreen(state: state)),
     );
   }
 

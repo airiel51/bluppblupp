@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -144,13 +145,17 @@ class AppTheme {
   }
 
   // ─── Typography (Inter, tight display tracking, tabular figures) ──
+  // Cache resolved font family once to avoid GoogleFonts lookup overhead on every build.
+  static final String? _interFamily = GoogleFonts.inter().fontFamily;
+
   static TextStyle numeric({
     double size = 32,
     FontWeight weight = FontWeight.w800,
     Color? color,
     double letterSpacing = -1.0,
   }) {
-    return GoogleFonts.inter(
+    return TextStyle(
+      fontFamily: _interFamily,
       fontSize: size,
       fontWeight: weight,
       letterSpacing: letterSpacing,
@@ -279,7 +284,18 @@ class AppTheme {
       canvasColor: scaffold,
       textTheme: textTheme,
       colorScheme: scheme,
-      splashFactory: InkSparkle.splashFactory,
+      splashFactory: NoSplash.splashFactory,
+      highlightColor: Colors.white.withValues(alpha: brightness == Brightness.dark ? 0.05 : 0.04),
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.windows: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.linux: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.fuchsia: CupertinoPageTransitionsBuilder(),
+        },
+      ),
       visualDensity: VisualDensity.standard,
       dividerColor: surfaceBorder,
       dividerTheme: DividerThemeData(

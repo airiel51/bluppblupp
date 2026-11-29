@@ -27,18 +27,16 @@ class InteractiveCard extends StatefulWidget {
 
 class _InteractiveCardState extends State<InteractiveCard> {
   bool _isPressed = false;
-  bool _isHovered = false;
 
   @override
   Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     return MouseRegion(
       cursor: widget.onTap != null ? SystemMouseCursors.click : SystemMouseCursors.basic,
-      onEnter: (_) => setState(() => _isHovered = true),
-      onExit: (_) => setState(() => _isHovered = false),
       child: AnimatedScale(
-        scale: _isPressed ? 0.98 : (_isHovered && widget.onTap != null ? 1.006 : 1.0),
-        duration: const Duration(milliseconds: 120),
-        curve: Curves.easeOutCubic,
+        scale: (_isPressed && !reduceMotion && widget.onTap != null) ? 0.97 : 1.0,
+        duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 110),
+        curve: AppTheme.easeOut,
         child: Container(
           margin: widget.margin,
           decoration: widget.decoration ?? AppTheme.cardDecoration(radius: widget.radius),
@@ -48,7 +46,7 @@ class _InteractiveCardState extends State<InteractiveCard> {
             child: InkWell(
               borderRadius: BorderRadius.circular(widget.radius),
               onHighlightChanged: (highlighted) {
-                setState(() => _isPressed = highlighted);
+                if (highlighted != _isPressed) setState(() => _isPressed = highlighted);
               },
               onTap: widget.onTap,
               child: Padding(

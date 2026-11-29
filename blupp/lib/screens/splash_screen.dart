@@ -24,7 +24,7 @@ class SplashScreen extends StatefulWidget {
     super.key,
     required this.state,
     required this.onFinish,
-    this.duration = const Duration(milliseconds: 1100),
+    this.duration = const Duration(milliseconds: 550),
     this.autoNavigate = true,
   });
 
@@ -47,7 +47,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
   IconData _currentIcon = Icons.shield_outlined;
 
   final List<_BubbleParticle> _bubbles = List.generate(
-    14,
+    5,
     (index) => _BubbleParticle.random(index),
   );
 
@@ -58,7 +58,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
     // 1. Entry Animation (Logo & Title entrance)
     _entryController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 700),
+      duration: const Duration(milliseconds: 420),
     );
 
     _fadeIn = CurvedAnimation(
