@@ -153,10 +153,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
 
-            // Scroll Progress Bar at the very top (requirement: scroll progress bars)
-            BluppScrollProgressBar(scrollController: _scrollController),
-
-            // Floating Back-to-Top Button (requirement: top button)
+            // Floating Back-to-Top Button (only rebuilds when threshold flips)
             Positioned(
               right: 18,
               bottom: 88,
@@ -709,12 +706,14 @@ class _HomeScreenState extends State<HomeScreen> {
         if (state.isRefreshing)
           BluppSkeleton.bankCardsList()
         else
-          BluppBankWallet(
-            state: state,
-            onManageBank: (bank) => _showManageBankSheet(context, bank),
-            onAddMoney: (bank) => _showAddMoneyDialog(context, bank),
-            onMinusMoney: (bank) => _showMinusBankMoneyDialog(context, bank),
-            onAddNewCard: () => _showAddBankDialog(context),
+          RepaintBoundary(
+            child: BluppBankWallet(
+              state: state,
+              onManageBank: (bank) => _showManageBankSheet(context, bank),
+              onAddMoney: (bank) => _showAddMoneyDialog(context, bank),
+              onMinusMoney: (bank) => _showMinusBankMoneyDialog(context, bank),
+              onAddNewCard: () => _showAddBankDialog(context),
+            ),
           ),
       ],
     );

@@ -260,32 +260,38 @@ class _MainNavigationShellState extends State<MainNavigationShell> with WidgetsB
         extendBody: true,
         body: Stack(
           children: [
-          // High-performance lazy-loaded tab content via IndexedStack
+          // High-performance lazy-loaded tab content with smooth GPU-composited fade + scale
           Padding(
             padding: EdgeInsets.only(bottom: navbarHeight),
-            child: IndexedStack(
-              index: _currentTabIndex,
-              children: [
-                HomeScreen(
-                  state: widget.state,
-                  onNavigateTab: _navigateToTab,
-                ),
-                _loadedTabs.contains(1)
-                    ? TrackingScreen(state: widget.state)
-                    : const SizedBox.shrink(),
-                _loadedTabs.contains(2)
-                    ? AnalyticsScreen(state: widget.state)
-                    : const SizedBox.shrink(),
-                _loadedTabs.contains(3)
-                    ? FomoScreen(state: widget.state)
-                    : const SizedBox.shrink(),
-                _loadedTabs.contains(4)
-                    ? CalendarScreen(state: widget.state)
-                    : const SizedBox.shrink(),
-                _loadedTabs.contains(5)
-                    ? ProfileScreen(state: widget.state)
-                    : const SizedBox.shrink(),
-              ],
+            child: AnimatedSwitcher(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : AppTheme.motionBase,
+              switchInCurve: AppTheme.easeOut,
+              switchOutCurve: AppTheme.easeOut,
+              transitionBuilder: (child, animation) {
+                return FadeTransition(
+                  opacity: animation,
+                  child: ScaleTransition(
+                    scale: Tween<double>(begin: 0.97, end: 1.0).animate(animation),
+                    child: child,
+                  ),
+                );
+              },
+              child: KeyedSubtree(
+                key: ValueKey(_currentTabIndex),
+                child: switch (_currentTabIndex) {
+                  0 => HomeScreen(
+                      state: widget.state,
+                      onNavigateTab: _navigateToTab,
+                    ),
+                  1 => TrackingScreen(state: widget.state),
+                  2 => AnalyticsScreen(state: widget.state),
+                  3 => FomoScreen(state: widget.state),
+                  4 => CalendarScreen(state: widget.state),
+                  _ => ProfileScreen(state: widget.state),
+                },
+              ),
             ),
           ),
 
