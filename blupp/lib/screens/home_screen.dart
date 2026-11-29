@@ -258,7 +258,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   onTap: () {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: const Text("All financial alerts and sync notifications are up to date."),
+                        content: const Text("You're all caught up."),
                         backgroundColor: AppTheme.surfaceLight,
                         behavior: SnackBarBehavior.floating,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -616,7 +616,7 @@ class _HomeScreenState extends State<HomeScreen> {
               } else if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: const Text("Copy a bank SMS, DuitNow alert, or receipt first."),
+                    content: const Text("Copy a bank SMS or receipt first."),
                     backgroundColor: AppTheme.surfaceLight,
                     behavior: SnackBarBehavior.floating,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

@@ -176,7 +176,7 @@ class _SubsBodyState extends State<_SubsBody> {
         else ...[
           BluppSectionHeader(
             title: _filter == 0 ? 'This month' : 'Filtered bills',
-            subtitle: 'Tap a bill to edit it. Check the circle to log or undo payment.',
+            subtitle: 'Tap to edit, or check to mark paid.',
           ),
           ...filtered.asMap().entries.map((entry) {
             final bill = entry.value;

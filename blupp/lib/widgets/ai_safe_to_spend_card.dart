@@ -49,7 +49,7 @@ class AiSafeToSpendCard extends StatelessWidget {
                             children: [
                               Flexible(
                                 child: Text(
-                                  "AI Safe-to-Spend Diagnostics",
+                                  "Daily Spend Limit",
                                   style: TextStyle(
                                     color: AppTheme.textPrimary,
                                     fontSize: 16,
@@ -74,7 +74,7 @@ class AiSafeToSpendCard extends StatelessWidget {
                             ],
                           ),
                           Text(
-                            "Dynamic monthly runway & daily burn simulation",
+                            "Daily budget & pace",
                             style: TextStyle(color: AppTheme.textSecondary, fontSize: 12),
                           ),
                         ],

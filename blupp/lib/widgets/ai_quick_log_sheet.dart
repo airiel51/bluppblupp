@@ -199,7 +199,7 @@ class _AiQuickLogSheetState extends State<AiQuickLogSheet> {
                         ],
                       ),
                       Text(
-                        "Type or speak in plain English or Malay slang",
+                        "Type or speak naturally",
                         style: TextStyle(color: AppTheme.textSecondary, fontSize: 12),
                       ),
                     ],
