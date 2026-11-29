@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'models/finance_state.dart';
@@ -53,6 +52,7 @@ class BluppApp extends StatefulWidget {
 class _BluppAppState extends State<BluppApp> {
   late final FinanceState _financeState;
   late bool _isSplashVisible;
+  bool? _lastIsDark;
 
   @override
   void initState() {
@@ -84,13 +84,16 @@ class _BluppAppState extends State<BluppApp> {
       listenable: _financeState,
       builder: (context, child) {
         final isDark = _financeState.themeMode == ThemeMode.dark;
-        SystemChrome.setSystemUIOverlayStyle(
-          SystemUiOverlayStyle(
-            statusBarColor: Colors.transparent,
-            statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
-            statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
-          ),
-        );
+        if (_lastIsDark != isDark) {
+          _lastIsDark = isDark;
+          SystemChrome.setSystemUIOverlayStyle(
+            SystemUiOverlayStyle(
+              statusBarColor: Colors.transparent,
+              statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+              statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+            ),
+          );
+        }
 
         return MaterialApp(
           title: 'Blupp AI Finance — Smart Personal Wealth & Expense Tracking',
@@ -289,62 +292,56 @@ class _MainNavigationShellState extends State<MainNavigationShell> with WidgetsB
                       ),
                     ],
                   ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(32),
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-                      child: Container(
-                        height: 62,
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                        decoration: BoxDecoration(
-                          color: AppTheme.isDark
-                              ? const Color(0xF0141418)
-                              : const Color(0xF2FFFFFF),
-                          borderRadius: BorderRadius.circular(32),
-                          border: Border.all(
-                            color: AppTheme.isDark
-                                ? Colors.white.withValues(alpha: 0.08)
-                                : Colors.black.withValues(alpha: 0.08),
-                            width: 1.0,
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceAround,
-                          children: [
-                            _buildNavItem(
-                              index: 0,
-                              icon: Icons.home_outlined,
-                              activeIcon: Icons.home_rounded,
-                              label: 'Home',
-                            ),
-                            _buildNavItem(
-                              index: 1,
-                              icon: Icons.receipt_long_outlined,
-                              activeIcon: Icons.receipt_long_rounded,
-                              label: 'Expenses',
-                            ),
-                            _buildNavItem(
-                              index: 2,
-                              icon: Icons.insights_outlined,
-                              activeIcon: Icons.insights_rounded,
-                              label: 'Analytics',
-                            ),
-                            _buildNavItem(
-                              index: 3,
-                              icon: Icons.auto_awesome_outlined,
-                              activeIcon: Icons.auto_awesome_rounded,
-                              label: 'FOMO AI',
-                            ),
-                            _buildNavItem(
-                              index: 4,
-                              icon: Icons.calendar_today_outlined,
-                              activeIcon: Icons.calendar_month_rounded,
-                              label: 'Calendar',
-                            ),
-                            _buildProfileNavItem(index: 5),
-                          ],
-                        ),
+                  child: Container(
+                    height: 62,
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    decoration: BoxDecoration(
+                      color: AppTheme.isDark
+                          ? const Color(0xF5141418)
+                          : const Color(0xF8FFFFFF),
+                      borderRadius: BorderRadius.circular(32),
+                      border: Border.all(
+                        color: AppTheme.isDark
+                            ? Colors.white.withValues(alpha: 0.08)
+                            : Colors.black.withValues(alpha: 0.08),
+                        width: 1.0,
                       ),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        _buildNavItem(
+                          index: 0,
+                          icon: Icons.home_outlined,
+                          activeIcon: Icons.home_rounded,
+                          label: 'Home',
+                        ),
+                        _buildNavItem(
+                          index: 1,
+                          icon: Icons.receipt_long_outlined,
+                          activeIcon: Icons.receipt_long_rounded,
+                          label: 'Expenses',
+                        ),
+                        _buildNavItem(
+                          index: 2,
+                          icon: Icons.insights_outlined,
+                          activeIcon: Icons.insights_rounded,
+                          label: 'Analytics',
+                        ),
+                        _buildNavItem(
+                          index: 3,
+                          icon: Icons.auto_awesome_outlined,
+                          activeIcon: Icons.auto_awesome_rounded,
+                          label: 'FOMO AI',
+                        ),
+                        _buildNavItem(
+                          index: 4,
+                          icon: Icons.calendar_today_outlined,
+                          activeIcon: Icons.calendar_month_rounded,
+                          label: 'Calendar',
+                        ),
+                        _buildProfileNavItem(index: 5),
+                      ],
                     ),
                   ),
                 ),

@@ -280,164 +280,104 @@ class AiSafeToSpendCard extends StatelessWidget {
 
     return InkWell(
       onTap: () => _showDiagnosticsSheet(context),
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(AppTheme.radiusLg),
       child: Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: AppTheme.surfaceLight,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: radar.zoneColor.withValues(alpha: 0.3)),
-          boxShadow: [
-            BoxShadow(
-              color: radar.zoneColor.withValues(alpha: 0.08),
-              blurRadius: 18,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+        decoration: AppTheme.cardDecoration(radius: AppTheme.radiusLg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Top Row
             Row(
               children: [
-                Expanded(
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: radar.zoneColor,
-                          boxShadow: [
-                            BoxShadow(
-                              color: radar.zoneColor.withValues(alpha: 0.6),
-                              blurRadius: 6,
-                              spreadRadius: 1,
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          "AI SAFE-TO-SPEND RADAR",
-                          style: TextStyle(
-                            color: AppTheme.textSecondary,
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.4,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
+                Container(
+                  width: 7,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: radar.zoneColor,
                   ),
                 ),
                 const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
-                  decoration: BoxDecoration(
-                    color: radar.zoneColor.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: radar.zoneColor.withValues(alpha: 0.4)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(radar.zoneIcon, size: 12, color: radar.zoneColor),
-                      const SizedBox(width: 4),
-                      Text(
-                        radar.statusHeadline,
-                        style: TextStyle(
-                          color: radar.zoneColor,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                        ),
-                        maxLines: 1,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 12),
-
-            // Middle Hero Metric
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Text(
-                  AppTheme.formatCurrency(radar.safeDailyAllowance),
-                  style: TextStyle(
-                    color: AppTheme.textPrimary,
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.5,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  "/ day today",
-                  style: TextStyle(
-                    color: AppTheme.textSecondary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 8),
-
-            // Progress Bar (Spent Today vs Allowance)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: progress,
-                minHeight: 6,
-                backgroundColor: AppTheme.background,
-                valueColor: AlwaysStoppedAnimation<Color>(radar.zoneColor),
-              ),
-            ),
-
-            const SizedBox(height: 10),
-
-            // Sub-metrics Row
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
                 Expanded(
                   child: Text(
-                    "Spent today: ${AppTheme.formatCurrency(radar.spentToday)}",
-                    style: TextStyle(color: AppTheme.textMuted, fontSize: 11),
+                    "Safe to spend today",
+                    style: TextStyle(
+                      color: AppTheme.textSecondary,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w500,
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                const SizedBox(width: 8),
-                Row(
-                  children: [
-                    Text(
-                      radar.safeBufferRemainingToday >= 0
-                          ? "${AppTheme.formatCurrency(radar.safeBufferRemainingToday)} safe buffer"
-                          : "Over by ${AppTheme.formatCurrency(radar.safeBufferRemainingToday.abs())}",
-                      style: TextStyle(
-                        color: radar.zoneColor,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                      ),
+                Text(
+                  radar.statusHeadline,
+                  style: TextStyle(
+                    color: radar.zoneColor,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Icon(Icons.chevron_right_rounded, size: 16, color: AppTheme.textMuted),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Text(
+                          AppTheme.formatCurrency(radar.safeDailyAllowance),
+                          style: AppTheme.numeric(size: 24, weight: FontWeight.w700, letterSpacing: -0.6),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          "/ day",
+                          style: TextStyle(
+                            color: AppTheme.textMuted,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 4),
-                    Icon(Icons.arrow_forward_ios_rounded, size: 10, color: AppTheme.textMuted),
-                  ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Text(
+                    radar.safeBufferRemainingToday >= 0
+                        ? "${AppTheme.formatCurrency(radar.safeBufferRemainingToday)} left"
+                        : "Over ${AppTheme.formatCurrency(radar.safeBufferRemainingToday.abs())}",
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: AppTheme.textSecondary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
                 ),
               ],
+            ),
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(999),
+              child: LinearProgressIndicator(
+                value: progress,
+                minHeight: 4,
+                backgroundColor: AppTheme.surfaceLight,
+                valueColor: AlwaysStoppedAnimation<Color>(radar.zoneColor),
+              ),
             ),
           ],
         ),

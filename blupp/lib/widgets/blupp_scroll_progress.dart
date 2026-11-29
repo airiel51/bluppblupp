@@ -25,24 +25,20 @@ class BluppScrollProgressBar extends StatelessWidget {
           top: 0,
           left: 0,
           right: 0,
-          child: Container(
-            height: 3,
-            color: Colors.transparent,
-            alignment: Alignment.centerLeft,
-            child: FractionallySizedBox(
-              widthFactor: progress,
-              child: Container(
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [AppTheme.primaryTeal, AppTheme.secondaryCyan],
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppTheme.primaryTealGlow,
-                      blurRadius: 4,
-                      spreadRadius: 1,
+          child: RepaintBoundary(
+            child: SizedBox(
+              height: 3,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: FractionallySizedBox(
+                  widthFactor: progress,
+                  child: Container(
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [AppTheme.primaryTeal, AppTheme.secondaryCyan],
+                      ),
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -54,7 +50,7 @@ class BluppScrollProgressBar extends StatelessWidget {
 }
 
 /// Floating Back-to-Top Button that fades in when user scrolls down
-class BluppBackToTopButton extends StatelessWidget {
+class BluppBackToTopButton extends StatefulWidget {
   final ScrollController scrollController;
   final double threshold;
 
@@ -64,9 +60,45 @@ class BluppBackToTopButton extends StatelessWidget {
     this.threshold = 240.0,
   });
 
+  @override
+  State<BluppBackToTopButton> createState() => _BluppBackToTopButtonState();
+}
+
+class _BluppBackToTopButtonState extends State<BluppBackToTopButton> {
+  bool _show = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void didUpdateWidget(covariant BluppBackToTopButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.scrollController != widget.scrollController) {
+      oldWidget.scrollController.removeListener(_onScroll);
+      widget.scrollController.addListener(_onScroll);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.scrollController.removeListener(_onScroll);
+    super.dispose();
+  }
+
+  void _onScroll() {
+    final next = widget.scrollController.hasClients &&
+        widget.scrollController.offset > widget.threshold;
+    if (next != _show && mounted) {
+      setState(() => _show = next);
+    }
+  }
+
   void _scrollToTop() {
-    if (scrollController.hasClients) {
-      scrollController.animateTo(
+    if (widget.scrollController.hasClients) {
+      widget.scrollController.animateTo(
         0,
         duration: const Duration(milliseconds: 400),
         curve: Curves.easeOutCubic,
@@ -76,55 +108,48 @@ class BluppBackToTopButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: scrollController,
-      builder: (context, child) {
-        final bool show = scrollController.hasClients && scrollController.offset > threshold;
-
-        return IgnorePointer(
-          ignoring: !show,
-          child: AnimatedScale(
-            scale: show ? 1.0 : 0.0,
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeOutBack,
-            child: AnimatedOpacity(
-              opacity: show ? 1.0 : 0.0,
-              duration: const Duration(milliseconds: 180),
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: _scrollToTop,
-                borderRadius: BorderRadius.circular(22),
-                child: Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: AppTheme.surface,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: AppTheme.surfaceBorder,
-                      width: 1,
+    return IgnorePointer(
+      ignoring: !_show,
+      child: AnimatedScale(
+        scale: _show ? 1.0 : 0.0,
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOutBack,
+        child: AnimatedOpacity(
+          opacity: _show ? 1.0 : 0.0,
+          duration: const Duration(milliseconds: 180),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: _scrollToTop,
+              borderRadius: BorderRadius.circular(22),
+              child: Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: AppTheme.surface,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: AppTheme.surfaceBorder,
+                    width: 1,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: AppTheme.isDark ? 0.35 : 0.12),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
                     ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: AppTheme.isDark ? 0.35 : 0.12),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Icon(
-                    Icons.keyboard_arrow_up_rounded,
-                    size: 24,
-                    color: AppTheme.primaryTeal,
-                  ),
+                  ],
+                ),
+                child: Icon(
+                  Icons.keyboard_arrow_up_rounded,
+                  size: 24,
+                  color: AppTheme.primaryTeal,
                 ),
               ),
             ),
           ),
         ),
-      );
-      },
+      ),
     );
   }
 }

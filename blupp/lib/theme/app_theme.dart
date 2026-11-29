@@ -78,7 +78,7 @@ class AppTheme {
   static Color get textMuted => isDark ? const Color(0xFF6E6E79) : const Color(0xFF8E8E98);
   static Color get textOnAccent => const Color(0xFF0B0B0D);
 
-  // ─── Cards ────────────────────────────────────────────────────────
+  // ─── Cards (tonal surface contrast, borderless by default) ───────
   static BoxDecoration cardDecoration({
     Color? borderColor,
     Gradient? gradient,
@@ -89,17 +89,16 @@ class AppTheme {
       color: gradient == null ? (color ?? surface) : null,
       gradient: gradient,
       borderRadius: BorderRadius.circular(radius),
-      border: Border.all(
-        color: borderColor ?? surfaceBorder.withValues(alpha: isDark ? 0.9 : 1.0),
-        width: 1.0,
-      ),
+      border: borderColor != null
+          ? Border.all(color: borderColor, width: 1.0)
+          : (isDark ? null : Border.all(color: surfaceBorder.withValues(alpha: 0.7), width: 0.8)),
       boxShadow: isDark
           ? null
           : [
               BoxShadow(
-                color: const Color(0xFF111113).withValues(alpha: 0.04),
-                blurRadius: 18,
-                offset: const Offset(0, 6),
+                color: const Color(0xFF111113).withValues(alpha: 0.03),
+                blurRadius: 14,
+                offset: const Offset(0, 4),
               ),
             ],
     );
@@ -489,14 +488,14 @@ class AppTheme {
     );
   }
 
-  static ThemeData get darkTheme => _baseTheme(
+  static final ThemeData darkTheme = _baseTheme(
         brightness: Brightness.dark,
         scaffold: const Color(0xFF0B0B0D),
         surfaceColor: const Color(0xFF16161A),
         onSurface: const Color(0xFFFAFAFA),
       );
 
-  static ThemeData get lightTheme => _baseTheme(
+  static final ThemeData lightTheme = _baseTheme(
         brightness: Brightness.light,
         scaffold: const Color(0xFFF4F4F6),
         surfaceColor: const Color(0xFFFFFFFF),

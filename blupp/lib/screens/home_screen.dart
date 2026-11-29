@@ -3,7 +3,6 @@ import '../models/finance_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/blupp_states.dart';
 import '../widgets/blupp_forms.dart';
-import '../widgets/blupp_logo.dart';
 import '../widgets/blupp_avatar.dart';
 import '../widgets/ai_safe_to_spend_card.dart';
 import '../widgets/ai_quick_log_sheet.dart';
@@ -91,35 +90,33 @@ class _HomeScreenState extends State<HomeScreen> {
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              // Left Column: Net Worth Hero, Safe to Spend, Quick Actions, and Activity Feed
+                              // Left Column: Net Worth Hero, Action Strip, Safe to Spend, Recent Activity
                               Expanded(
                                 flex: 6,
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     _buildNetWorthHeroCard(context),
-                                    const SizedBox(height: 16),
+                                    const SizedBox(height: 18),
+                                    _buildActionStrip(context),
+                                    const SizedBox(height: 20),
                                     AiSafeToSpendCard(state: state),
-                                    const SizedBox(height: 16),
-                                    _buildQuickActions(context),
-                                    const SizedBox(height: 24),
+                                    const SizedBox(height: 28),
                                     _buildRecentTransactionsSection(context),
                                   ],
                                 ),
                               ),
                               const SizedBox(width: 28),
-                              // Right Column: Bank Accounts Wallet, AI Intelligence Dock, Investments, Loans
+                              // Right Column: Bank Accounts Wallet, Investments, Loans
                               Expanded(
                                 flex: 6,
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     _buildBankAccountsSection(context),
-                                    const SizedBox(height: 20),
-                                    _buildAiFeatureDock(context),
-                                    const SizedBox(height: 24),
+                                    const SizedBox(height: 28),
                                     _buildInvestmentsSection(context),
-                                    const SizedBox(height: 24),
+                                    const SizedBox(height: 28),
                                     _buildLoansSection(context),
                                   ],
                                 ),
@@ -127,25 +124,23 @@ class _HomeScreenState extends State<HomeScreen> {
                             ],
                           )
                         else
-                          // Mobile & Standard Single-Column Stack
+                          // Mobile iOS Single-Column Stack (open canvas -> actions -> cards -> grouped lists)
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               _buildNetWorthHeroCard(context),
-                              const SizedBox(height: 16),
+                              const SizedBox(height: 18),
+                              _buildActionStrip(context),
+                              const SizedBox(height: 20),
                               AiSafeToSpendCard(state: state),
-                              const SizedBox(height: 14),
-                              _buildAiFeatureDock(context),
-                              const SizedBox(height: 16),
-                              _buildQuickActions(context),
-                              const SizedBox(height: 24),
+                              const SizedBox(height: 28),
                               _buildBankAccountsSection(context),
+                              const SizedBox(height: 28),
+                              _buildRecentTransactionsSection(context),
                               const SizedBox(height: 28),
                               _buildInvestmentsSection(context),
                               const SizedBox(height: 28),
                               _buildLoansSection(context),
-                              const SizedBox(height: 28),
-                              _buildRecentTransactionsSection(context),
                             ],
                           ),
                         const SizedBox(height: 60),
@@ -174,191 +169,89 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildHeader(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
     final isCompact = screenWidth < 680;
+    final hour = DateTime.now().hour;
+    final greeting = hour < 12 ? 'Good Morning,' : (hour < 17 ? 'Good Afternoon,' : 'Good Evening,');
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Expanded(
-          child: Row(
-            children: [
-              // Clickable Logo (requirement: clickable logo)
-              MouseRegion(
-                cursor: SystemMouseCursors.click,
-                child: GestureDetector(
-                  onTap: () {
-                    _scrollToTop();
-                    state.refreshData();
-                  },
-                  child: Container(
-                    width: 42,
-                    height: 42,
-                    padding: const EdgeInsets.all(7),
-                    decoration: BoxDecoration(
-                      color: AppTheme.isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: AppTheme.isDark
-                            ? Colors.white.withValues(alpha: 0.10)
-                            : Colors.black.withValues(alpha: 0.08),
-                      ),
+          child: MouseRegion(
+            cursor: SystemMouseCursors.click,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                _scrollToTop();
+                state.refreshData();
+              },
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    greeting,
+                    style: TextStyle(
+                      color: AppTheme.textMuted,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w500,
                     ),
-                    child: BluppLogo(
-                      size: 26,
-                      iconOnly: true,
-                      isDark: AppTheme.isDark,
-                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      "Hello ${state.userName.isNotEmpty ? state.userName : 'DailyFlutterUI'}",
-                      style: TextStyle(
-                        color: AppTheme.textPrimary,
-                        fontSize: isCompact ? 18 : 22,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.5,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                  const SizedBox(height: 2),
+                  Text(
+                    state.userName.isNotEmpty ? state.userName : 'DailyFlutterUI',
+                    style: TextStyle(
+                      color: AppTheme.textPrimary,
+                      fontSize: isCompact ? 20 : 22,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.5,
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      "Let's save your money.",
-                      style: TextStyle(
-                        color: AppTheme.textMuted,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w400,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
         const SizedBox(width: 8),
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Site Search button (requirement: site search)
-            MouseRegion(
-              cursor: SystemMouseCursors.click,
-              child: InkWell(
-                onTap: () => BluppSearchDialog.show(context, state: state, onNavigateTab: onNavigateTab),
-                borderRadius: BorderRadius.circular(999),
-                child: Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: AppTheme.surfaceLight,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AppTheme.surfaceBorder.withValues(alpha: 0.6)),
-                  ),
-                  child: Icon(
-                    Icons.search_rounded,
-                    color: AppTheme.textSecondary,
-                    size: 18,
-                  ),
-                ),
-              ),
+            _headerCircleBtn(
+              icon: Icons.search_rounded,
+              tooltip: 'Search',
+              onTap: () => BluppSearchDialog.show(context, state: state, onNavigateTab: onNavigateTab),
             ),
-            const SizedBox(width: 6),
-
-            // 1-tap Dark Mode Toggle (requirement: dark mode toggle)
-            MouseRegion(
-              cursor: SystemMouseCursors.click,
-              child: InkWell(
-                onTap: state.toggleThemeMode,
-                borderRadius: BorderRadius.circular(999),
-                child: Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: AppTheme.surfaceLight,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AppTheme.surfaceBorder.withValues(alpha: 0.6)),
-                  ),
-                  child: Icon(
-                    AppTheme.isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
-                    color: AppTheme.isDark ? AppTheme.accentLime : AppTheme.textPrimary,
-                    size: 18,
-                  ),
-                ),
-              ),
+            const SizedBox(width: 8),
+            _headerCircleBtn(
+              icon: AppTheme.isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+              iconColor: AppTheme.isDark ? AppTheme.accentLime : AppTheme.textPrimary,
+              tooltip: 'Toggle theme',
+              onTap: state.toggleThemeMode,
             ),
-            const SizedBox(width: 6),
-
             if (!isCompact) ...[
-              // Screen Width / Layout Customization Toggle (Desktop only)
-              MouseRegion(
-                cursor: SystemMouseCursors.click,
-                child: Tooltip(
-                  message: state.isFullScreenLayout ? "Switch to Standard View" : "Switch to Full Screen View",
-                  child: InkWell(
-                    onTap: () => setState(() => state.toggleFullScreenLayout()),
-                    borderRadius: BorderRadius.circular(999),
-                    child: Container(
-                      width: 38,
-                      height: 38,
-                      decoration: BoxDecoration(
-                        color: state.isFullScreenLayout
-                            ? AppTheme.accentLime.withValues(alpha: 0.16)
-                            : AppTheme.surfaceLight,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: state.isFullScreenLayout
-                              ? AppTheme.accentLime.withValues(alpha: 0.5)
-                              : AppTheme.surfaceBorder.withValues(alpha: 0.6),
-                        ),
-                      ),
-                      child: Icon(
-                        state.isFullScreenLayout ? Icons.fullscreen_rounded : Icons.crop_free_rounded,
-                        color: state.isFullScreenLayout ? AppTheme.accentInk : AppTheme.textSecondary,
-                        size: 18,
-                      ),
-                    ),
-                  ),
-                ),
+              const SizedBox(width: 8),
+              _headerCircleBtn(
+                icon: state.isFullScreenLayout ? Icons.fullscreen_rounded : Icons.crop_free_rounded,
+                iconColor: state.isFullScreenLayout ? AppTheme.accentInk : AppTheme.textSecondary,
+                tooltip: state.isFullScreenLayout ? 'Standard view' : 'Full screen view',
+                onTap: () => setState(() => state.toggleFullScreenLayout()),
               ),
-              const SizedBox(width: 6),
-
-              // Mobile Menu / Quick Drawer trigger
-              MouseRegion(
-                cursor: SystemMouseCursors.click,
-                child: InkWell(
-                  onTap: () => BluppMobileMenu.show(context, state: state, currentTabIndex: 0, onNavigateTab: onNavigateTab),
-                  borderRadius: BorderRadius.circular(999),
-                  child: Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: AppTheme.surfaceLight,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: AppTheme.surfaceBorder.withValues(alpha: 0.6)),
-                    ),
-                    child: Icon(
-                      Icons.menu_rounded,
-                      color: AppTheme.textSecondary,
-                      size: 18,
-                    ),
-                  ),
-                ),
+              const SizedBox(width: 8),
+              _headerCircleBtn(
+                icon: Icons.menu_rounded,
+                tooltip: 'Menu',
+                onTap: () => BluppMobileMenu.show(context, state: state, currentTabIndex: 0, onNavigateTab: onNavigateTab),
               ),
-              const SizedBox(width: 6),
             ],
-
-            // Notification Bell with Red Dot badge
+            const SizedBox(width: 8),
             Stack(
               clipBehavior: Clip.none,
               children: [
-                InkWell(
+                _headerCircleBtn(
+                  icon: Icons.notifications_none_rounded,
+                  tooltip: 'Notifications',
                   onTap: () {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
@@ -369,25 +262,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     );
                   },
-                  borderRadius: BorderRadius.circular(999),
-                  child: Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: AppTheme.surfaceLight,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: AppTheme.surfaceBorder.withValues(alpha: 0.6)),
-                    ),
-                    child: Icon(
-                      Icons.notifications_none_rounded,
-                      color: AppTheme.textSecondary,
-                      size: 18,
-                    ),
-                  ),
                 ),
                 Positioned(
-                  top: 3,
-                  right: 3,
+                  top: 2,
+                  right: 2,
                   child: Container(
                     width: 8,
                     height: 8,
@@ -400,11 +278,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ],
             ),
-            const SizedBox(width: 6),
-
+            const SizedBox(width: 8),
             BluppAvatar(
               state: state,
-              size: isCompact ? 36 : 40,
+              size: isCompact ? 38 : 40,
               showEditBadge: false,
               onTap: () => onNavigateTab(5),
             ),
@@ -414,7 +291,32 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // 1. TOTAL NET WORTH HERO CARD
+  Widget _headerCircleBtn({
+    required IconData icon,
+    required VoidCallback onTap,
+    String? tooltip,
+    Color? iconColor,
+  }) {
+    final btn = MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            color: AppTheme.surfaceLight,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(icon, color: iconColor ?? AppTheme.textSecondary, size: 18),
+        ),
+      ),
+    );
+    return tooltip != null ? Tooltip(message: tooltip, child: btn) : btn;
+  }
+
+  // 1. TOTAL NET WORTH — open-canvas iOS hero (matches bluppui.jpeg, zero nested boxes)
   Widget _buildNetWorthHeroCard(BuildContext context) {
     if (state.isRefreshing) {
       return BluppSkeleton.netWorthHero();
@@ -426,205 +328,127 @@ class _HomeScreenState extends State<HomeScreen> {
     final investments = state.totalInvestmentsAndSavings;
     final totalLoans = state.totalLoans;
 
-    return BluppCard(
-      onTap: state.toggleNetWorthVisibility,
-      padding: const EdgeInsets.all(20),
-      gradient: AppTheme.heroGradient(),
-      borderColor: AppTheme.accentBorder,
-      radius: AppTheme.radiusLg,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        "TOTAL NET WORTH",
-                        style: TextStyle(
-                          color: AppTheme.textSecondary,
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.9,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: AppTheme.surfaceLight,
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: AppTheme.surfaceBorder),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          state.isNetWorthHidden ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                          size: 11,
-                          color: state.isNetWorthHidden ? AppTheme.textMuted : AppTheme.primaryTeal,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          state.isNetWorthHidden ? "Hidden" : "Visible",
-                          style: TextStyle(
-                            color: state.isNetWorthHidden ? AppTheme.textMuted : AppTheme.primaryTeal,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text(
+              "TOTAL NET WORTH",
+              style: TextStyle(
+                color: AppTheme.textSecondary,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.7,
               ),
             ),
-            GestureDetector(
-                onTap: () => _showNetWorthFormulaSheet(context),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: AppTheme.surfaceLight,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: AppTheme.surfaceBorder),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(Icons.info_outline, size: 12, color: AppTheme.textMuted),
-                      const SizedBox(width: 4),
-                      Text(
-                        "Formula",
-                        style: TextStyle(color: AppTheme.textMuted, fontSize: 11, fontWeight: FontWeight.w500),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-
-          // Bold Highlight Amount (dimmed decimals matching bluppui.jpeg)
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: state.isNetWorthHidden
-                    ? Text(
-                        "••••••••••",
-                        style: AppTheme.numeric(size: 38).copyWith(letterSpacing: 3.0),
-                      )
-                    : BluppAmountText(
-                        formatted: AppTheme.formatCurrency(netWorth),
-                        size: 38,
-                      ),
-              ),
-              IconButton(
-                icon: Icon(
+            const SizedBox(width: 6),
+            InkWell(
+              onTap: state.toggleNetWorthVisibility,
+              borderRadius: BorderRadius.circular(999),
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: Icon(
                   state.isNetWorthHidden ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                  color: AppTheme.textSecondary,
-                  size: 22,
+                  color: AppTheme.textMuted,
+                  size: 16,
                 ),
-                onPressed: state.toggleNetWorthVisibility,
-                tooltip: state.isNetWorthHidden ? "Show Net Worth" : "Hide Net Worth",
               ),
-            ],
-          ),
-          const SizedBox(height: 16),
-
-          // Asset vs Liability breakdown
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-            decoration: BoxDecoration(
-              color: AppTheme.isDark
-                  ? AppTheme.surface.withValues(alpha: 0.55)
-                  : Colors.white.withValues(alpha: 0.72),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppTheme.surfaceBorder.withValues(alpha: 0.6)),
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                _buildAssetStat(
-                  "Banks",
-                  state.isNetWorthHidden ? "••••" : AppTheme.formatCurrency(totalBanks),
-                  AppTheme.textPrimary,
-                ),
-                Container(height: 20, width: 1, color: AppTheme.surfaceBorder),
-                _buildAssetStat(
-                  "Spending",
-                  state.isNetWorthHidden ? "••••" : AppTheme.formatCurrency(spendingBalance),
-                  AppTheme.textPrimary,
-                ),
-                Container(height: 20, width: 1, color: AppTheme.surfaceBorder),
-                _buildAssetStat(
-                  "Investments",
-                  state.isNetWorthHidden ? "••••" : AppTheme.formatCurrency(investments),
-                  AppTheme.textPrimary,
-                ),
-                Container(height: 20, width: 1, color: AppTheme.surfaceBorder),
-                _buildAssetStat(
-                  "Loans",
-                  state.isNetWorthHidden ? "••••" : "-${AppTheme.formatCurrency(totalLoans)}",
-                  AppTheme.expenseCoral,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          // Last Updated / Synced Timestamp Row (requirement: last updated date)
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.sync_rounded, size: 12, color: AppTheme.textMuted),
-                  const SizedBox(width: 5),
-                  Text(
-                    "Last updated: ${state.lastSyncedFormatted}",
-                    style: TextStyle(
-                      color: AppTheme.textMuted,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w500,
-                    ),
+            const Spacer(),
+            InkWell(
+              onTap: () => _showNetWorthFormulaSheet(context),
+              borderRadius: BorderRadius.circular(999),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                child: Text(
+                  "Formula",
+                  style: TextStyle(
+                    color: AppTheme.textMuted,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
                   ),
-                ],
+                ),
               ),
-              InkWell(
-                onTap: () => state.refreshData(),
-                borderRadius: BorderRadius.circular(6),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.refresh_rounded, size: 12, color: AppTheme.primaryTeal),
-                      const SizedBox(width: 3),
-                      Text(
-                        "Sync",
-                        style: TextStyle(
-                          color: AppTheme.primaryTeal,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                        ),
+            ),
+            const SizedBox(width: 4),
+            InkWell(
+              onTap: () => state.refreshData(),
+              borderRadius: BorderRadius.circular(999),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.refresh_rounded, size: 13, color: AppTheme.accentInk),
+                    const SizedBox(width: 3),
+                    Text(
+                      "Sync",
+                      style: TextStyle(
+                        color: AppTheme.accentInk,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
-        ],
-      ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: state.toggleNetWorthVisibility,
+          child: state.isNetWorthHidden
+              ? Text(
+                  "••••••••••",
+                  style: AppTheme.numeric(size: 40).copyWith(letterSpacing: 3.0),
+                )
+              : BluppAmountText(
+                  formatted: AppTheme.formatCurrency(netWorth),
+                  size: 40,
+                ),
+        ),
+        const SizedBox(height: 16),
+        // Clean open-canvas 4-stat breakdown with hairline dividers (no box-in-box)
+        Row(
+          children: [
+            _buildAssetStat(
+              "Banks",
+              state.isNetWorthHidden ? "••••" : AppTheme.formatCurrency(totalBanks),
+              AppTheme.textPrimary,
+            ),
+            _hairlineDivider(),
+            _buildAssetStat(
+              "Spending",
+              state.isNetWorthHidden ? "••••" : AppTheme.formatCurrency(spendingBalance),
+              AppTheme.textPrimary,
+            ),
+            _hairlineDivider(),
+            _buildAssetStat(
+              "Investments",
+              state.isNetWorthHidden ? "••••" : AppTheme.formatCurrency(investments),
+              AppTheme.textPrimary,
+            ),
+            _hairlineDivider(),
+            _buildAssetStat(
+              "Loans",
+              state.isNetWorthHidden ? "••••" : "-${AppTheme.formatCurrency(totalLoans)}",
+              AppTheme.expenseCoral,
+            ),
+          ],
+        ),
+      ],
     );
   }
+
+  Widget _hairlineDivider() => Container(
+        height: 24,
+        width: 0.8,
+        margin: const EdgeInsets.symmetric(horizontal: 10),
+        color: AppTheme.surfaceBorder.withValues(alpha: 0.7),
+      );
 
   Widget _buildAssetStat(String title, String value, Color color) {
     return Expanded(
@@ -635,22 +459,23 @@ class _HomeScreenState extends State<HomeScreen> {
             title,
             style: TextStyle(
               color: AppTheme.textMuted,
-              fontSize: 10,
-              fontWeight: FontWeight.w600,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w500,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: 3),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(
               value,
-              style: TextStyle(
+              style: AppTheme.numeric(
+                size: 12.5,
+                weight: FontWeight.w600,
                 color: color,
-                fontSize: 11,
-                fontWeight: FontWeight.w500,
+                letterSpacing: -0.2,
               ),
               maxLines: 1,
             ),
@@ -660,12 +485,13 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // AI Feature Launch Dock (locked to lime + lavender + obsidian pills)
-  Widget _buildAiFeatureDock(BuildContext context) {
+  // Single unified iOS action strip (replaces both AI dock + 4-box quick actions)
+  Widget _buildActionStrip(BuildContext context) {
     return Row(
       children: [
-        // 1. Natural Language Quick-Logger (Primary acid-lime pill)
+        // 1. Primary acid-lime pill: Quick-Log
         Expanded(
+          flex: 5,
           child: InkWell(
             onTap: () {
               showModalBottomSheet(
@@ -677,7 +503,8 @@ class _HomeScreenState extends State<HomeScreen> {
             },
             borderRadius: BorderRadius.circular(AppTheme.radiusPill),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+              height: 46,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
               decoration: BoxDecoration(
                 color: AppTheme.accentLime,
                 borderRadius: BorderRadius.circular(AppTheme.radiusPill),
@@ -685,8 +512,8 @@ class _HomeScreenState extends State<HomeScreen> {
               child: const Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.bolt_rounded, size: 15, color: Color(0xFF0B0B0D)),
-                  SizedBox(width: 4),
+                  Icon(Icons.bolt_rounded, size: 17, color: Color(0xFF0B0B0D)),
+                  SizedBox(width: 6),
                   Flexible(
                     child: Text(
                       "Quick-Log",
@@ -694,7 +521,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: Color(0xFF0B0B0D),
-                        fontSize: 12,
+                        fontSize: 13,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -706,8 +533,46 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         const SizedBox(width: 8),
 
-        // 2. 1-Tap Paste Bank SMS / Notification
+        // 2. Dark pill: Monthly Subscriptions
         Expanded(
+          flex: 4,
+          child: InkWell(
+            onTap: () => SubscriptionsScreen.show(context, state),
+            borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+            child: Container(
+              height: 46,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                color: AppTheme.surfaceLight,
+                borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.event_repeat_rounded, size: 16, color: AppTheme.textPrimary),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      "Subs",
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: AppTheme.textPrimary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+
+        // 3. Circular icon: Paste Bank SMS
+        Tooltip(
+          message: 'Paste Bank SMS',
           child: InkWell(
             onTap: () async {
               final parsed = await IosShortcutService.instance.pasteFromClipboard(state);
@@ -730,40 +595,23 @@ class _HomeScreenState extends State<HomeScreen> {
                 );
               }
             },
-            borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+            borderRadius: BorderRadius.circular(999),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+              width: 46,
+              height: 46,
               decoration: BoxDecoration(
                 color: AppTheme.surfaceLight,
-                borderRadius: BorderRadius.circular(AppTheme.radiusPill),
-                border: Border.all(color: AppTheme.surfaceBorder),
+                shape: BoxShape.circle,
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.content_paste_rounded, size: 14, color: AppTheme.accentLavender),
-                  const SizedBox(width: 4),
-                  Flexible(
-                    child: Text(
-                      "Paste SMS",
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: AppTheme.textPrimary,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              child: Icon(Icons.content_paste_rounded, size: 18, color: AppTheme.accentLavender),
             ),
           ),
         ),
         const SizedBox(width: 8),
 
-        // 3. Vision AI Receipt Scanner
-        Expanded(
+        // 4. Circular icon: Scan Receipt
+        Tooltip(
+          message: 'Scan Receipt',
           child: InkWell(
             onTap: () {
               showModalBottomSheet(
@@ -773,113 +621,19 @@ class _HomeScreenState extends State<HomeScreen> {
                 builder: (_) => AiReceiptScannerSheet(state: state),
               );
             },
-            borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+            borderRadius: BorderRadius.circular(999),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+              width: 46,
+              height: 46,
               decoration: BoxDecoration(
                 color: AppTheme.surfaceLight,
-                borderRadius: BorderRadius.circular(AppTheme.radiusPill),
-                border: Border.all(color: AppTheme.surfaceBorder),
+                shape: BoxShape.circle,
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.document_scanner_rounded, size: 14, color: AppTheme.accentInk),
-                  const SizedBox(width: 4),
-                  Flexible(
-                    child: Text(
-                      "Scan Receipt",
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: AppTheme.textPrimary,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              child: Icon(Icons.document_scanner_rounded, size: 18, color: AppTheme.textPrimary),
             ),
           ),
         ),
       ],
-    );
-  }
-
-  // Quick Action Buttons
-  Widget _buildQuickActions(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: _buildActionBtn(
-            icon: Icons.add_rounded,
-            label: "Track",
-            color: AppTheme.expenseCoral,
-            onTap: () => onNavigateTab(1),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _buildActionBtn(
-            icon: Icons.psychology_rounded,
-            label: "FOMO AI",
-            color: AppTheme.fomoPurple,
-            onTap: () => onNavigateTab(3),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _buildActionBtn(
-            icon: Icons.event_note_rounded,
-            label: "Plan",
-            color: AppTheme.warningAmber,
-            onTap: () => onNavigateTab(4),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _buildActionBtn(
-            icon: Icons.event_repeat_rounded,
-            label: "Subs",
-            color: AppTheme.primaryTeal,
-            onTap: () => SubscriptionsScreen.show(context, state),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildActionBtn({
-    required IconData icon,
-    required String label,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    return Semantics(
-      button: true,
-      label: label,
-      child: BluppCard(
-        onTap: onTap,
-        padding: const EdgeInsets.symmetric(vertical: 13),
-        radius: AppTheme.radiusLg,
-        child: Column(
-          children: [
-            BluppIconTile(icon: icon, color: color, size: 38, iconSize: 18),
-            const SizedBox(height: 8),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: AppTheme.textSecondary,
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -989,137 +743,120 @@ class _HomeScreenState extends State<HomeScreen> {
             onAction: () => _showAddInvestmentDialog(context),
           )
         else
-          Column(
-            children: state.investments.map((inv) {
-              return InteractiveCard(
-                onTap: () => _showManageInvestmentSheet(context, inv),
-                margin: const EdgeInsets.only(bottom: 10),
-                padding: const EdgeInsets.all(14),
-                child: Row(
+          Container(
+            decoration: AppTheme.cardDecoration(radius: AppTheme.radiusLg),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: List.generate(state.investments.length, (index) {
+                final inv = state.investments[index];
+                return Column(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: inv.color.withValues(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(inv.icon, color: inv.color, size: 20),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            inv.name,
-                            style: TextStyle(
-                              color: AppTheme.textPrimary,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
+                    InkWell(
+                      onTap: () => _showManageInvestmentSheet(context, inv),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                color: inv.color.withValues(alpha: 0.14),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(inv.icon, color: inv.color, size: 19),
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            inv.institution,
-                            style: TextStyle(
-                              color: AppTheme.textMuted,
-                              fontSize: 11,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 4),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: AppTheme.primaryTeal.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              "+${inv.returnRateAnnual}% p.a.",
-                              style: const TextStyle(
-                                color: AppTheme.primaryTeal,
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w600,
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    inv.name,
+                                    style: TextStyle(
+                                      color: AppTheme.textPrimary,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    "${inv.institution} · +${inv.returnRateAnnual}% p.a.",
+                                    style: TextStyle(
+                                      color: AppTheme.textMuted,
+                                      fontSize: 11.5,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
                               ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          AppTheme.formatCurrency(inv.balance),
-                          style: TextStyle(
-                            color: AppTheme.textPrimary,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            // Minus / Withdraw quick button
-                            InkWell(
-                              onTap: () => _showMinusInvestmentDialog(context, inv),
-                              borderRadius: BorderRadius.circular(8),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: Colors.orange.withValues(alpha: 0.16),
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: Colors.orange.withValues(alpha: 0.35)),
+                            const SizedBox(width: 8),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  AppTheme.formatCurrency(inv.balance),
+                                  style: AppTheme.numeric(size: 14, weight: FontWeight.w600, letterSpacing: -0.2),
                                 ),
-                                child: const Row(
+                                const SizedBox(height: 6),
+                                Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(Icons.remove_rounded, size: 13, color: Colors.orangeAccent),
-                                    SizedBox(width: 3),
-                                    Text(
-                                      "Minus",
-                                      style: TextStyle(
-                                        color: Colors.orangeAccent,
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w500,
+                                    InkWell(
+                                      onTap: () => _showMinusInvestmentDialog(context, inv),
+                                      borderRadius: BorderRadius.circular(999),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                        decoration: BoxDecoration(
+                                          color: AppTheme.surfaceLight,
+                                          borderRadius: BorderRadius.circular(999),
+                                        ),
+                                        child: Text(
+                                          "Minus",
+                                          style: TextStyle(
+                                            color: AppTheme.textSecondary,
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    InkWell(
+                                      onTap: () => _confirmDeleteInvestment(context, inv),
+                                      borderRadius: BorderRadius.circular(999),
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(4),
+                                        child: Icon(
+                                          Icons.delete_outline_rounded,
+                                          size: 15,
+                                          color: AppTheme.textMuted,
+                                        ),
                                       ),
                                     ),
                                   ],
                                 ),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            // Delete quick button
-                            InkWell(
-                              onTap: () => _confirmDeleteInvestment(context, inv),
-                              borderRadius: BorderRadius.circular(8),
-                              child: Container(
-                                padding: const EdgeInsets.all(5),
-                                decoration: BoxDecoration(
-                                  color: AppTheme.expenseCoral.withValues(alpha: 0.14),
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: AppTheme.expenseCoral.withValues(alpha: 0.35)),
-                                ),
-                                child: const Icon(
-                                  Icons.delete_outline_rounded,
-                                  size: 14,
-                                  color: AppTheme.expenseCoral,
-                                ),
-                              ),
+                              ],
                             ),
                           ],
                         ),
-                      ],
+                      ),
                     ),
+                    if (index < state.investments.length - 1)
+                      Divider(
+                        height: 0.6,
+                        indent: 68,
+                        endIndent: 16,
+                        color: AppTheme.surfaceBorder.withValues(alpha: 0.6),
+                      ),
                   ],
-                ),
-              );
-            }).toList(),
+                );
+              }),
+            ),
           ),
       ],
     );
@@ -1173,137 +910,125 @@ class _HomeScreenState extends State<HomeScreen> {
             onAction: () => _showAddLoanDialog(context),
           )
         else
-          Column(
-            children: state.loans.map((loan) {
-              return InteractiveCard(
-                onTap: () => _showManageLoanSheet(context, loan),
-                margin: const EdgeInsets.only(bottom: 10),
-                padding: const EdgeInsets.all(14),
-                child: Row(
+          Container(
+            decoration: AppTheme.cardDecoration(radius: AppTheme.radiusLg),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: List.generate(state.loans.length, (index) {
+                final loan = state.loans[index];
+                return Column(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: loan.color.withValues(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(loan.icon, color: loan.color, size: 20),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            loan.name,
-                            style: TextStyle(
-                              color: AppTheme.textPrimary,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
+                    InkWell(
+                      onTap: () => _showManageLoanSheet(context, loan),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                color: loan.color.withValues(alpha: 0.14),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(loan.icon, color: loan.color, size: 19),
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            "Due on ${loan.dueDayOfMonth}th",
-                            style: TextStyle(
-                              color: AppTheme.textMuted,
-                              fontSize: 11,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 4),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: loan.color.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              "Monthly: ${AppTheme.formatCurrency(loan.monthlyInstallment)}",
-                              style: TextStyle(
-                                color: loan.color,
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w600,
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    loan.name,
+                                    style: TextStyle(
+                                      color: AppTheme.textPrimary,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    "Due ${loan.dueDayOfMonth}th · ${AppTheme.formatCurrency(loan.monthlyInstallment)}/mo",
+                                    style: TextStyle(
+                                      color: AppTheme.textMuted,
+                                      fontSize: 11.5,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
                               ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          AppTheme.formatCurrency(loan.remainingBalance),
-                          style: TextStyle(
-                            color: loan.color,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            // Minus / Pay Down quick button
-                            InkWell(
-                              onTap: () => _showMinusLoanDialog(context, loan),
-                              borderRadius: BorderRadius.circular(8),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: AppTheme.primaryTeal.withValues(alpha: 0.16),
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: AppTheme.primaryTeal.withValues(alpha: 0.35)),
+                            const SizedBox(width: 8),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  AppTheme.formatCurrency(loan.remainingBalance),
+                                  style: AppTheme.numeric(
+                                    size: 14,
+                                    weight: FontWeight.w600,
+                                    color: AppTheme.expenseCoral,
+                                    letterSpacing: -0.2,
+                                  ),
                                 ),
-                                child: const Row(
+                                const SizedBox(height: 6),
+                                Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(Icons.remove_rounded, size: 13, color: AppTheme.primaryTeal),
-                                    SizedBox(width: 3),
-                                    Text(
-                                      "Minus",
-                                      style: TextStyle(
-                                        color: AppTheme.primaryTeal,
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w500,
+                                    InkWell(
+                                      onTap: () => _showMinusLoanDialog(context, loan),
+                                      borderRadius: BorderRadius.circular(999),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                        decoration: BoxDecoration(
+                                          color: AppTheme.surfaceLight,
+                                          borderRadius: BorderRadius.circular(999),
+                                        ),
+                                        child: Text(
+                                          "Minus",
+                                          style: TextStyle(
+                                            color: AppTheme.textSecondary,
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    InkWell(
+                                      onTap: () => _confirmDeleteLoan(context, loan),
+                                      borderRadius: BorderRadius.circular(999),
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(4),
+                                        child: Icon(
+                                          Icons.delete_outline_rounded,
+                                          size: 15,
+                                          color: AppTheme.textMuted,
+                                        ),
                                       ),
                                     ),
                                   ],
                                 ),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            // Delete quick button
-                            InkWell(
-                              onTap: () => _confirmDeleteLoan(context, loan),
-                              borderRadius: BorderRadius.circular(8),
-                              child: Container(
-                                padding: const EdgeInsets.all(5),
-                                decoration: BoxDecoration(
-                                  color: AppTheme.expenseCoral.withValues(alpha: 0.14),
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: AppTheme.expenseCoral.withValues(alpha: 0.35)),
-                                ),
-                                child: const Icon(
-                                  Icons.delete_outline_rounded,
-                                  size: 14,
-                                  color: AppTheme.expenseCoral,
-                                ),
-                              ),
+                              ],
                             ),
                           ],
                         ),
-                      ],
+                      ),
                     ),
+                    if (index < state.loans.length - 1)
+                      Divider(
+                        height: 0.6,
+                        indent: 68,
+                        endIndent: 16,
+                        color: AppTheme.surfaceBorder.withValues(alpha: 0.6),
+                      ),
                   ],
-                ),
-              );
-            }).toList(),
+                );
+              }),
+            ),
           ),
       ],
     );
@@ -1373,97 +1098,100 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
         const SizedBox(height: 12),
-        Column(
-          children: recent.map((tx) {
-            final category = state.getCategoryById(tx.categoryId);
-            final isExpense = tx.type == TransactionType.expense;
+        Container(
+          decoration: AppTheme.cardDecoration(radius: AppTheme.radiusLg),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: List.generate(recent.length, (index) {
+              final tx = recent[index];
+              final category = state.getCategoryById(tx.categoryId);
+              final isExpense = tx.type == TransactionType.expense;
+              final isTransfer = tx.isTransfer || state.isTransferOrTopUp(tx);
 
-            return InkWell(
-              onTap: () => AddTransactionModal.show(context, state: state, existingTx: tx),
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                margin: const EdgeInsets.only(bottom: 10),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                decoration: AppTheme.cardDecoration(),
-                child: Row(
+              return Column(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: category.color.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(category.icon, color: category.color, size: 18),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          tx.title,
-                          style: TextStyle(
-                            color: AppTheme.textPrimary,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          category.name,
-                          style: TextStyle(
-                            color: AppTheme.textMuted,
-                            fontSize: 11,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Builder(
-                    builder: (context) {
-                      final isTransfer = tx.isTransfer || state.isTransferOrTopUp(tx);
-                      return Text(
-                        isTransfer
-                            ? "⇄ ${AppTheme.formatCurrency(tx.amount)}"
-                            : "${isExpense ? '-' : '+'}${AppTheme.formatCurrency(tx.amount)}",
-                        style: TextStyle(
-                          color: isTransfer
-                              ? const Color(0xFF38BDF8)
-                              : (isExpense ? AppTheme.expenseCoral : AppTheme.incomeMint),
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      );
-                    },
-                  ),
-                  const SizedBox(width: 10),
                   InkWell(
-                    onTap: () => _confirmDeleteTransaction(context, tx),
-                    borderRadius: BorderRadius.circular(8),
-                    child: Container(
-                      padding: const EdgeInsets.all(5),
-                      decoration: BoxDecoration(
-                        color: AppTheme.expenseCoral.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: AppTheme.expenseCoral.withValues(alpha: 0.3),
-                          width: 1,
-                        ),
-                      ),
-                      child: const Icon(
-                        Icons.delete_outline_rounded,
-                        size: 14,
-                        color: AppTheme.expenseCoral,
+                    onTap: () => AddTransactionModal.show(context, state: state, existingTx: tx),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: category.color.withValues(alpha: 0.14),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(category.icon, color: category.color, size: 18),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  tx.title,
+                                  style: TextStyle(
+                                    color: AppTheme.textPrimary,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  category.name,
+                                  style: TextStyle(
+                                    color: AppTheme.textMuted,
+                                    fontSize: 11.5,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Text(
+                            isTransfer
+                                ? "⇄ ${AppTheme.formatCurrency(tx.amount)}"
+                                : "${isExpense ? '-' : '+'}${AppTheme.formatCurrency(tx.amount)}",
+                            style: AppTheme.numeric(
+                              size: 14,
+                              weight: FontWeight.w600,
+                              letterSpacing: -0.2,
+                              color: isTransfer
+                                  ? AppTheme.accentLavender
+                                  : (isExpense ? AppTheme.textPrimary : AppTheme.accentInk),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          InkWell(
+                            onTap: () => _confirmDeleteTransaction(context, tx),
+                            borderRadius: BorderRadius.circular(999),
+                            child: Padding(
+                              padding: const EdgeInsets.all(4),
+                              child: Icon(
+                                Icons.delete_outline_rounded,
+                                size: 15,
+                                color: AppTheme.textMuted,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
+                  if (index < recent.length - 1)
+                    Divider(
+                      height: 0.6,
+                      indent: 68,
+                      endIndent: 16,
+                      color: AppTheme.surfaceBorder.withValues(alpha: 0.6),
+                    ),
                 ],
-              ),
-            ),
-          );
-        }).toList(),
+              );
+            }),
+          ),
         ),
       ],
     );
