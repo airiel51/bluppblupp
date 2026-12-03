@@ -77,7 +77,7 @@ class _BluppAppState extends State<BluppApp> {
     _financeState.syncWithSupabase();
     // Default to true for standard app launch (initialAuthenticated == null),
     // or when explicitly enabled via widget.showSplash.
-    _isSplashVisible = widget.showSplash ?? (widget.initialAuthenticated == null);
+    _isSplashVisible = widget.showSplash ?? false;
   }
 
   void _onSplashFinished() {
@@ -161,6 +161,7 @@ class MainNavigationShell extends StatefulWidget {
 class _MainNavigationShellState extends State<MainNavigationShell> with WidgetsBindingObserver {
   int _currentTabIndex = 0;
   int _tabDirection = 1;
+  bool _isNavCompact = false;
   final Set<int> _loadedTabs = {0};
 
   @override
@@ -232,8 +233,23 @@ class _MainNavigationShellState extends State<MainNavigationShell> with WidgetsB
     setState(() {
       _tabDirection = index >= _currentTabIndex ? 1 : -1;
       _currentTabIndex = index;
+      _isNavCompact = false;
       _loadedTabs.add(index);
     });
+  }
+
+  bool _onScrollNotification(ScrollNotification notification) {
+    if (notification.metrics.axis != Axis.vertical) return false;
+    final pixels = notification.metrics.pixels;
+    if (notification is ScrollUpdateNotification) {
+      final delta = notification.scrollDelta ?? 0;
+      if (delta > 4 && pixels > 32 && !_isNavCompact) {
+        setState(() => _isNavCompact = true);
+      } else if ((delta < -4 || pixels <= 16) && _isNavCompact) {
+        setState(() => _isNavCompact = false);
+      }
+    }
+    return false;
   }
 
   @override
@@ -263,9 +279,9 @@ class _MainNavigationShellState extends State<MainNavigationShell> with WidgetsB
         extendBody: true,
         body: Stack(
           children: [
-          // High-performance lazy-loaded tab content with smooth GPU-composited fade + scale
-          Padding(
-            padding: EdgeInsets.only(bottom: navbarHeight),
+          // Full-bleed tab content flowing behind the floating glass navbar
+          NotificationListener<ScrollNotification>(
+            onNotification: _onScrollNotification,
             child: AnimatedSwitcher(
               duration: MediaQuery.disableAnimationsOf(context)
                   ? Duration.zero
@@ -305,16 +321,31 @@ class _MainNavigationShellState extends State<MainNavigationShell> with WidgetsB
             ),
           ),
 
-          // Floating split-pill frosted iOS navbar (matches reference)
+          // Floating split-pill frosted iOS navbar (Safari-style: collapses away on scroll down, springs back on scroll up)
           Positioned(
             left: 20,
             right: 20,
             bottom: bottomPadding > 0 ? bottomPadding + 8 : 18,
-            child: Align(
-              alignment: Alignment.bottomCenter,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 420),
-                child: Row(
+            child: IgnorePointer(
+              ignoring: _isNavCompact,
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: AnimatedSlide(
+                    offset: _isNavCompact && !MediaQuery.disableAnimationsOf(context)
+                        ? const Offset(0, 1.8)
+                        : Offset.zero,
+                    duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 260),
+                    curve: const Cubic(0.22, 1.0, 0.36, 1.0),
+                    child: AnimatedScale(
+                      scale: _isNavCompact && !MediaQuery.disableAnimationsOf(context) ? 0.72 : 1.0,
+                      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 240),
+                      curve: AppTheme.easeOut,
+                      child: AnimatedOpacity(
+                        opacity: _isNavCompact ? 0.0 : 1.0,
+                        duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 180),
+                        child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     // Left 3-tab frosted pill with animated sliding active capsule
@@ -336,18 +367,14 @@ class _MainNavigationShellState extends State<MainNavigationShell> with WidgetsB
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(30),
                           child: BackdropFilter(
-                            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+                            filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
                             child: Container(
                               padding: const EdgeInsets.all(5),
                               decoration: BoxDecoration(
-                                color: AppTheme.isDark
-                                    ? const Color(0xD9241711)
-                                    : const Color(0xE6EAE4DB),
+                                color: const Color(0xA620140F),
                                 borderRadius: BorderRadius.circular(30),
                                 border: Border.all(
-                                  color: AppTheme.isDark
-                                      ? const Color(0x22F5E6D3)
-                                      : Colors.white.withValues(alpha: 0.70),
+                                  color: Colors.white.withValues(alpha: 0.16),
                                   width: 1.0,
                                 ),
                               ),
@@ -425,6 +452,10 @@ class _MainNavigationShellState extends State<MainNavigationShell> with WidgetsB
                     // Detached circular frosted + button
                     _buildFloatingAddButton(context),
                   ],
+                ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),

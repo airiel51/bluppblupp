@@ -820,7 +820,9 @@ class SupabaseService {
           .toList();
     } catch (e) {
       // The table may not exist on an older database. Never break the sync.
-      debugPrint('[SupabaseService] fetchRecurringExpenses error: $e');
+      if (!e.toString().contains('PGRST205')) {
+        debugPrint('[SupabaseService] fetchRecurringExpenses error: $e');
+      }
       return [];
     }
   }

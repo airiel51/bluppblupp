@@ -154,39 +154,7 @@
   </style>
 </head>
 <body>
-  <!-- Instant pre-boot splash loader for Web & PWA -->
-  <div id="app-splash" style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background-color:#0B0B0D;z-index:999999;font-family:-apple-system,BlinkMacSystemFont,'Inter',sans-serif;user-select:none;">
-    <div style="position:relative;width:88px;height:88px;display:flex;align-items:center;justify-content:center;background:#16161A;border-radius:24px;">
-      <img src="assets/assets/images/blupp_fish_white.png" alt="Blupp" style="width:52px;height:52px;object-fit:contain;" onerror="this.style.display='none';document.getElementById('web-splash-fallback').style.display='block';" />
-      <div id="web-splash-fallback" style="display:none;color:#B5F053;font-size:28px;font-weight:800;">B</div>
-    </div>
-    <div style="margin-top:24px;display:flex;align-items:center;gap:8px;">
-      <span style="font-size:34px;font-weight:800;letter-spacing:-1px;color:#FAFAFA;">blupp</span>
-      <span style="font-size:11px;font-weight:800;color:#0B0B0D;background:#B5F053;padding:2px 7px;border-radius:999px;letter-spacing:0.6px;">AI</span>
-    </div>
-    <div style="margin-top:28px;width:140px;height:3.5px;background:rgba(255,255,255,0.08);border-radius:999px;overflow:hidden;position:relative;">
-      <div style="width:45%;height:100%;background:#B5F053;border-radius:999px;animation:webSplashBar 1.2s cubic-bezier(0.23,1,0.32,1) infinite;"></div>
-    </div>
-  </div>
-  <style>
-    @keyframes webSplashBar {
-      0% { transform: translateX(-100%); }
-      50% { transform: translateX(110%); }
-      100% { transform: translateX(250%); }
-    }
-  </style>
-
   <script>
-    // Remove web pre-boot splash once Flutter renders its initial frame
-    window.addEventListener('flutter-first-frame', function () {
-      var splash = document.getElementById('app-splash');
-      if (splash) {
-        splash.style.transition = 'opacity 0.25s ease-out';
-        splash.style.opacity = '0';
-        setTimeout(function() { splash.remove(); }, 250);
-      }
-    });
-
     // Unregister old service workers to prevent stale cache on iOS
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistrations().then(function(registrations) {
