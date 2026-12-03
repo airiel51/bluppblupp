@@ -170,7 +170,12 @@ class _CategoryBudgetSheetState extends State<CategoryBudgetSheet> {
     final totalAllocated = _calculateTotalAllocated();
     final overallBudget = double.tryParse(_overallBudgetController.text.trim()) ?? widget.state.monthlySpendingBudget;
     final expenseCategories = widget.state.categories
-        .where((c) => c.type == TransactionType.expense && c.id != 'bank_transfer')
+        .where((c) =>
+            c.type == TransactionType.expense &&
+            c.id != 'bank_transfer' &&
+            c.id != 'investment_deposit' &&
+            c.id != 'investment' &&
+            c.id != 'savings')
         .toList();
 
     return Container(
@@ -536,6 +541,7 @@ class _CategoryBudgetSheetState extends State<CategoryBudgetSheet> {
                                 overlayColor: AppTheme.primaryTeal.withValues(alpha: 0.14),
                                 thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
                                 overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
+                                tickMarkShape: SliderTickMarkShape.noTickMark,
                               ),
                               child: Slider.adaptive(
                                 value: sliderVal,
