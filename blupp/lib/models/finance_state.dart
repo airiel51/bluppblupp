@@ -1383,7 +1383,7 @@ class FinanceState extends ChangeNotifier {
     const CategoryItem(
       id: 'entertainment',
       name: 'Entertainment & Subs',
-      icon: Icons.movie_filter_rounded,
+      icon: Icons.play_circle_rounded,
       color: Color(0xFF6C5CE7),
       type: TransactionType.expense,
     ),
@@ -1515,7 +1515,7 @@ class FinanceState extends ChangeNotifier {
         accountNumber: '•••• 8921',
         balance: 4250.00,
         color: const Color(0xFFFFB800),
-        icon: Icons.account_balance,
+        icon: Icons.account_balance_rounded,
       ),
       BankAccount(
         id: 'cimb_1',
@@ -1523,7 +1523,7 @@ class FinanceState extends ChangeNotifier {
         accountNumber: '•••• 4310',
         balance: 2180.50,
         color: const Color(0xFFE53935),
-        icon: Icons.account_balance,
+        icon: Icons.account_balance_rounded,
       ),
       BankAccount(
         id: 'bi_1',
@@ -1531,7 +1531,7 @@ class FinanceState extends ChangeNotifier {
         accountNumber: '•••• 6742',
         balance: 1450.00,
         color: const Color(0xFF991B1B),
-        icon: Icons.account_balance,
+        icon: Icons.account_balance_rounded,
       ),
     ]);
 

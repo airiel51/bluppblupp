@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/finance_state.dart';
@@ -632,7 +631,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                   : (availableCategories.isNotEmpty ? availableCategories.first.id : null),
               dropdownColor: AppTheme.surface,
               borderRadius: BorderRadius.circular(18),
-              icon: Icon(CupertinoIcons.chevron_down, size: 16, color: AppTheme.textSecondary),
+              icon: Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: AppTheme.textSecondary),
               style: TextStyle(color: AppTheme.textPrimary, fontSize: 14, fontWeight: FontWeight.w600),
               decoration: InputDecoration(
                 filled: true,

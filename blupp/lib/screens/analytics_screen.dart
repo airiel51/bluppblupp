@@ -753,11 +753,12 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
             final pct = totalExpense > 0 ? (amount / totalExpense) : 0.0;
             final catBudget = widget.state.getCategoryBudget(entry.key);
             final isOverbudget = catBudget > 0 && amount > catBudget;
+            final displayRatio = catBudget > 0 ? (amount / catBudget).clamp(0.0, 1.0) : pct;
 
             return AnimatedBuilder(
               animation: _chartProgressAnim,
               builder: (context, child) {
-                final animPct = pct * _chartProgressAnim.value;
+                final animPct = displayRatio * _chartProgressAnim.value;
 
                 return Container(
                   margin: const EdgeInsets.only(bottom: 12),
@@ -825,9 +826,11 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
                                   borderRadius: BorderRadius.circular(999),
                                 ),
                                 child: Text(
-                                  "${(pct * 100).toStringAsFixed(0)}%",
+                                  catBudget > 0
+                                      ? "${(amount / catBudget * 100).toStringAsFixed(0)}% of budget"
+                                      : "${(pct * 100).toStringAsFixed(1)}%",
                                   style: TextStyle(
-                                    color: category.color,
+                                    color: isOverbudget ? AppTheme.expenseCoral : category.color,
                                     fontSize: 10.5,
                                     fontWeight: FontWeight.w700,
                                   ),

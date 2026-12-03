@@ -1,5 +1,4 @@
 import 'dart:ui';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'models/finance_state.dart';
@@ -397,20 +396,20 @@ class _MainNavigationShellState extends State<MainNavigationShell> with WidgetsB
                                     children: [
                                       _buildNavItem(
                                         index: 0,
-                                        icon: CupertinoIcons.square_grid_2x2,
-                                        activeIcon: CupertinoIcons.square_grid_2x2_fill,
+                                        icon: Icons.grid_view_rounded,
+                                        activeIcon: Icons.grid_view_rounded,
                                         label: 'Home',
                                       ),
                                       _buildNavItem(
                                         index: 1,
-                                        icon: CupertinoIcons.arrow_up_arrow_down,
-                                        activeIcon: CupertinoIcons.arrow_up_arrow_down,
+                                        icon: Icons.swap_vert_rounded,
+                                        activeIcon: Icons.swap_vert_rounded,
                                         label: 'Transaction',
                                       ),
                                       _buildNavItem(
                                         index: 2,
-                                        icon: CupertinoIcons.chart_pie,
-                                        activeIcon: CupertinoIcons.chart_pie_fill,
+                                        icon: Icons.pie_chart_rounded,
+                                        activeIcon: Icons.pie_chart_rounded,
                                         label: 'Analytics',
                                       ),
                                     ],
@@ -518,9 +517,9 @@ class _MainNavigationShellState extends State<MainNavigationShell> with WidgetsB
                     ],
                   ),
                   child: Icon(
-                    CupertinoIcons.plus,
+                    Icons.add_rounded,
                     color: AppTheme.isDark ? AppTheme.ink : AppTheme.cream,
-                    size: 24,
+                    size: 26,
                   ),
                 ),
               ),
