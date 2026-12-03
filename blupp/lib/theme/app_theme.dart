@@ -9,8 +9,8 @@ import '../models/currency_model.dart';
 /// Warm espresso neutrals, amber data accent and cream surfaces with dark
 /// brown ink, pill controls, large radius cards and serif display numerals.
 class AppTheme {
-  // Global Theme Mode State
-  static bool isDark = true;
+  // Global Theme Mode State (Light-first iOS minimalism)
+  static bool isDark = false;
   static String activeCurrencyCode = 'MYR';
 
   // ─── Layout tokens ────────────────────────────────────────────────
@@ -34,54 +34,62 @@ class AppTheme {
   static const Curve easeOut = Cubic(0.23, 1, 0.32, 1);
   static const Curve easeInOut = Cubic(0.77, 0, 0.175, 1);
 
-  // ─── Dark charcoal / lime / lavender palette (reference UI) ─────
-  static Color get background => isDark ? const Color(0xFF0D0D0F) : const Color(0xFFF5F5F7);
-  static Color get surface => isDark ? const Color(0xFF1A1A1E) : const Color(0xFFFFFFFF);
-  static Color get surfaceLight => isDark ? const Color(0xFF242429) : const Color(0xFFECECF0);
+  // ─── Crisp iOS white / soft-gray / charcoal palette ───────────────
+  static Color get background => isDark ? const Color(0xFF0D0D0F) : const Color(0xFFFFFFFF);
+  static Color get surface => isDark ? const Color(0xFF1A1A1E) : const Color(0xFFF5F5F7);
+  static Color get surfaceLight => isDark ? const Color(0xFF242429) : const Color(0xFFF0F0F3);
   static Color get surfaceElevated => isDark ? const Color(0xFF2C2C32) : const Color(0xFFFFFFFF);
-  static Color get surfaceBorder => isDark ? const Color(0xFF2E2E34) : const Color(0xFFE2E2E8);
+  static Color get surfaceBorder => isDark ? const Color(0xFF2E2E34) : const Color(0xFFE8E8ED);
 
-  // ─── Accent: vibrant lime + soft lavender secondary ───────────────
-  static const Color accentLime = Color(0xFFA8F04E);
-  static const Color accentLavender = Color(0xFFB4B8F8);
+  // ─── Accent: iOS emerald green + sky blue + tactile leather ───────
+  static const Color accentLime = Color(0xFF1EB955);
+  static const Color accentLavender = Color(0xFF29B6F6);
   static const Color primaryTeal = accentLime;
-  static const Color primaryTealGlow = Color(0x22A8F04E);
-  static const Color primaryBright = Color(0xFFC2F77D);
-  static const Color primaryDeep = Color(0xFF7BC424);
+  static const Color primaryTealGlow = Color(0x221EB955);
+  static const Color primaryBright = Color(0xFF4ADE80);
+  static const Color primaryDeep = Color(0xFF15803D);
 
-  // White/light surfaces with dark ink (reference bottom sheet / nav)
+  // Reference luxury wallet & tile tokens
+  static const Color leatherDark = Color(0xFF2B201D);
+  static const Color leatherMid = Color(0xFF43332E);
+  static const Color champagne = Color(0xFFEAD2B5);
+  static const Color charcoalActive = Color(0xFF222225);
+  static const Color iosGreen = Color(0xFF1EB955);
+  static const Color iosBlue = Color(0xFF29B6F6);
+
+  // Crisp white surfaces & deep charcoal ink
   static const Color cream = Color(0xFFFFFFFF);
-  static const Color creamSoft = Color(0xFFF3F4F6);
+  static const Color creamSoft = Color(0xFFF5F5F7);
   static const Color ink = Color(0xFF111113);
 
   // ─── Functional & semantic colours ────────────────────────────────
   static const Color secondaryCyan = accentLavender;
-  static const Color expenseCoral = Color(0xFFF06A6A);
-  static const Color incomeMint = Color(0xFF2EB88A);
-  static const Color warningAmber = Color(0xFFF5A623);
-  static const Color infoBlue = accentLavender;
-  static const Color fomoPurple = accentLavender;
-  static const Color fomoPurpleGlow = Color(0x22B4B8F8);
+  static const Color expenseCoral = Color(0xFFEF4444);
+  static const Color incomeMint = iosGreen;
+  static const Color warningAmber = Color(0xFFC59B5F);
+  static const Color infoBlue = iosBlue;
+  static const Color fomoPurple = Color(0xFF6366F1);
+  static const Color fomoPurpleGlow = Color(0x226366F1);
 
   // Semantic color getters for unified design system
-  static Color get success => isDark ? incomeMint : const Color(0xFF1F8F68);
+  static Color get success => isDark ? const Color(0xFF22C55E) : const Color(0xFF16A34A);
   static Color get danger => expenseCoral;
   static Color get warning => warningAmber;
-  static Color get info => accentLavender;
+  static Color get info => iosBlue;
 
   /// Legible accent ink on current theme surface.
-  static Color get accentInk => isDark ? accentLime : const Color(0xFF4D8B0E);
+  static Color get accentInk => isDark ? const Color(0xFF4ADE80) : const Color(0xFF15803D);
 
   // Accent surface tints (used by pills, icon tiles, hero cards)
-  static Color get accentTint => accentLime.withValues(alpha: isDark ? 0.16 : 0.22);
-  static Color get accentBorder => accentLime.withValues(alpha: isDark ? 0.30 : 0.42);
+  static Color get accentTint => accentLime.withValues(alpha: isDark ? 0.16 : 0.12);
+  static Color get accentBorder => accentLime.withValues(alpha: isDark ? 0.30 : 0.28);
   static Color tint(Color color, {double alpha = 0.12}) => color.withValues(alpha: alpha);
 
   // ─── Text: three clean levels ─────────────────────────────────────
   static Color get textPrimary => isDark ? const Color(0xFFFFFFFF) : const Color(0xFF111113);
-  static Color get textSecondary => isDark ? const Color(0xFF9E9EA7) : const Color(0xFF6B6B73);
-  static Color get textMuted => isDark ? const Color(0xFF6C6C75) : const Color(0xFF8E8E96);
-  static Color get textOnAccent => ink;
+  static Color get textSecondary => isDark ? const Color(0xFF9E9EA7) : const Color(0xFF6E6E73);
+  static Color get textMuted => isDark ? const Color(0xFF6C6C75) : const Color(0xFF8E8E93);
+  static Color get textOnAccent => Colors.white;
 
   // ─── Cards (tonal surface contrast, borderless by default) ───────
   static BoxDecoration cardDecoration({
@@ -517,9 +525,9 @@ class AppTheme {
 
   static final ThemeData lightTheme = _baseTheme(
         brightness: Brightness.light,
-        scaffold: const Color(0xFFF4F4F6),
-        surfaceColor: const Color(0xFFFFFFFF),
-        onSurface: const Color(0xFF0E0E11),
+        scaffold: const Color(0xFFFFFFFF),
+        surfaceColor: const Color(0xFFF5F5F7),
+        onSurface: const Color(0xFF111113),
       );
 
   // Helpers used while building the themes (theme getters are static state,

@@ -10,6 +10,7 @@ import '../widgets/ai_receipt_scanner_sheet.dart';
 import '../widgets/blupp_mobile_menu.dart';
 import '../widgets/blupp_scroll_progress.dart';
 import '../widgets/blupp_bank_wallet.dart';
+import '../widgets/blupp_leather_wallet.dart';
 import '../widgets/add_transaction_modal.dart';
 import '../widgets/blupp_ui.dart';
 import 'calendar_screen.dart';
@@ -31,6 +32,8 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final ScrollController _scrollController = ScrollController();
+  final GlobalKey _accountsSectionKey = GlobalKey();
+  int _selectedWalletTile = 0;
 
   FinanceState get state => widget.state;
   Function(int) get onNavigateTab => widget.onNavigateTab;
@@ -39,16 +42,6 @@ class _HomeScreenState extends State<HomeScreen> {
   void dispose() {
     _scrollController.dispose();
     super.dispose();
-  }
-
-  void _scrollToTop() {
-    if (_scrollController.hasClients) {
-      _scrollController.animateTo(
-        0,
-        duration: const Duration(milliseconds: 400),
-        curve: Curves.easeOutCubic,
-      );
-    }
   }
 
   @override
@@ -96,6 +89,30 @@ class _HomeScreenState extends State<HomeScreen> {
                                   children: [
                                     _buildNetWorthHeroCard(context),
                                     const SizedBox(height: 18),
+                                    BluppLeatherWallet(
+                                      state: state,
+                                      onOpenAccounts: () {
+                                        final ctx = _accountsSectionKey.currentContext;
+                                        if (ctx != null) {
+                                          Scrollable.ensureVisible(
+                                            ctx,
+                                            duration: const Duration(milliseconds: 420),
+                                            curve: Curves.easeOutCubic,
+                                          );
+                                        }
+                                      },
+                                    ),
+                                    const SizedBox(height: 18),
+                                    BluppAccountTilesStrip(
+                                      selectedIndex: _selectedWalletTile,
+                                      onSelect: (i) => setState(() => _selectedWalletTile = i),
+                                    ),
+                                    const SizedBox(height: 18),
+                                    BluppCashflowCard(
+                                      state: state,
+                                      onOpenAnalytics: () => onNavigateTab(2),
+                                    ),
+                                    const SizedBox(height: 20),
                                     _buildActionStrip(context),
                                     const SizedBox(height: 20),
                                     AiSafeToSpendCard(state: state),
@@ -111,7 +128,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    _buildAccountsStrip(context),
+                                    KeyedSubtree(
+                                      key: _accountsSectionKey,
+                                      child: _buildAccountsStrip(context),
+                                    ),
                                     const SizedBox(height: 28),
                                     _buildRecentTransactionsSection(context),
                                   ],
@@ -120,19 +140,46 @@ class _HomeScreenState extends State<HomeScreen> {
                             ],
                           )
                         else
-                          // Mobile single-column: overview -> actions -> safe to spend -> plan -> accounts -> activity
+                          // Mobile single-column: Balance -> Leather Wallet -> Tiles -> Cashflow -> Actions -> Details
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               _buildNetWorthHeroCard(context),
                               const SizedBox(height: 18),
+                              BluppLeatherWallet(
+                                state: state,
+                                onOpenAccounts: () {
+                                  final ctx = _accountsSectionKey.currentContext;
+                                  if (ctx != null) {
+                                    Scrollable.ensureVisible(
+                                      ctx,
+                                      duration: const Duration(milliseconds: 420),
+                                      curve: Curves.easeOutCubic,
+                                    );
+                                  }
+                                },
+                              ),
+                              const SizedBox(height: 18),
+                              BluppAccountTilesStrip(
+                                selectedIndex: _selectedWalletTile,
+                                onSelect: (i) => setState(() => _selectedWalletTile = i),
+                              ),
+                              const SizedBox(height: 18),
+                              BluppCashflowCard(
+                                state: state,
+                                onOpenAnalytics: () => onNavigateTab(2),
+                              ),
+                              const SizedBox(height: 20),
                               _buildActionStrip(context),
                               const SizedBox(height: 20),
                               AiSafeToSpendCard(state: state),
                               const SizedBox(height: 28),
                               _buildComingUpSection(context),
                               const SizedBox(height: 28),
-                              _buildAccountsStrip(context),
+                              KeyedSubtree(
+                                key: _accountsSectionKey,
+                                child: _buildAccountsStrip(context),
+                              ),
                               const SizedBox(height: 28),
                               _buildRecentTransactionsSection(context),
                             ],
@@ -160,55 +207,17 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildHeader(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
     final isCompact = screenWidth < 680;
-    final hour = DateTime.now().hour;
-    final greeting = hour < 12 ? 'Good Morning,' : (hour < 17 ? 'Good Afternoon,' : 'Good Evening,');
+    final walletLabels = ['All Wallets', 'Investment', 'Loans & Bills', 'Savings'];
+    final activeWalletLabel = walletLabels[_selectedWalletTile % walletLabels.length];
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Expanded(
-          child: MouseRegion(
-            cursor: SystemMouseCursors.click,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () {
-                _scrollToTop();
-                state.refreshData();
-              },
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    greeting,
-                    style: TextStyle(
-                      color: AppTheme.textMuted,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w500,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    state.userName.isNotEmpty ? state.userName : 'DailyFlutterUI',
-                    style: TextStyle(
-                      color: AppTheme.textPrimary,
-                      fontSize: isCompact ? 20 : 22,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.5,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
+        // Left circular brand / menu pill matching reference
         _headerCircleBtn(
-          icon: Icons.more_horiz_rounded,
+          icon: Icons.workspaces_rounded,
           tooltip: 'Menu',
+          iconColor: AppTheme.textPrimary,
           onTap: () => BluppMobileMenu.show(
             context,
             state: state,
@@ -216,7 +225,46 @@ class _HomeScreenState extends State<HomeScreen> {
             onNavigateTab: onNavigateTab,
           ),
         ),
-        const SizedBox(width: 8),
+        // Center "All Wallets ↕" selector pill
+        MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _showNetWorthFormulaSheet(context),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+              decoration: BoxDecoration(
+                color: AppTheme.surface,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: AppTheme.surfaceBorder.withValues(alpha: 0.7),
+                  width: 0.8,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    activeWalletLabel,
+                    style: TextStyle(
+                      color: AppTheme.textPrimary,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(
+                    Icons.unfold_more_rounded,
+                    size: 16,
+                    color: AppTheme.textSecondary,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        // Right circular profile avatar
         BluppAvatar(
           state: state,
           size: isCompact ? 38 : 40,
@@ -266,16 +314,21 @@ class _HomeScreenState extends State<HomeScreen> {
     final investments = state.totalInvestmentsAndSavings;
     final totalLoans = state.totalLoans;
 
+    final income = state.totalIncomeThisMonth;
+    final expense = state.totalExpensesThisMonth;
+    final growthPct = income > 0 ? ((income - expense) / income * 100) : 0.0;
+    final isPositive = growthPct >= 0;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
             Text(
-              "Total balance",
+              "Balance",
               style: TextStyle(
-                color: AppTheme.textSecondary,
-                fontSize: 13,
+                color: AppTheme.textMuted,
+                fontSize: 14,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -292,55 +345,64 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
             ),
-            const Spacer(),
-            PopupMenuButton<String>(
-              tooltip: 'Net worth options',
-              padding: EdgeInsets.zero,
-              icon: Icon(Icons.more_horiz_rounded, size: 18, color: AppTheme.textMuted),
-              color: AppTheme.surface,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-                side: BorderSide(color: AppTheme.surfaceBorder),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: state.toggleNetWorthVisibility,
+                child: state.isNetWorthHidden
+                    ? Text(
+                        "••••••••••",
+                        style: AppTheme.numeric(size: 34).copyWith(letterSpacing: 3.0),
+                      )
+                    : TweenAnimationBuilder<double>(
+                        tween: Tween<double>(end: netWorth),
+                        duration: MediaQuery.disableAnimationsOf(context)
+                            ? Duration.zero
+                            : const Duration(milliseconds: 480),
+                        curve: AppTheme.easeOut,
+                        builder: (context, val, _) => BluppAmountText(
+                          formatted: AppTheme.formatCurrency(val),
+                          size: 34,
+                        ),
+                      ),
               ),
-              onSelected: (value) {
-                if (value == 'formula') {
-                  _showNetWorthFormulaSheet(context);
-                } else if (value == 'refresh') {
-                  state.refreshData();
-                }
-              },
-              itemBuilder: (context) => [
-                PopupMenuItem(
-                  value: 'formula',
-                  child: Text(
-                    'How this is calculated',
-                    style: TextStyle(color: AppTheme.textPrimary, fontSize: 13),
+            ),
+            const SizedBox(width: 10),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    color: isPositive ? AppTheme.iosGreen : AppTheme.expenseCoral,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    isPositive ? Icons.north_east_rounded : Icons.south_east_rounded,
+                    color: Colors.white,
+                    size: 13,
                   ),
                 ),
-                PopupMenuItem(
-                  value: 'refresh',
-                  child: Text(
-                    'Refresh data',
-                    style: TextStyle(color: AppTheme.textPrimary, fontSize: 13),
+                const SizedBox(width: 6),
+                Text(
+                  "${isPositive ? '+' : ''}${growthPct.toStringAsFixed(1)}%",
+                  style: TextStyle(
+                    color: AppTheme.textPrimary,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.2,
                   ),
                 ),
               ],
             ),
           ],
-        ),
-        const SizedBox(height: 6),
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: state.toggleNetWorthVisibility,
-          child: state.isNetWorthHidden
-              ? Text(
-                  "••••••••••",
-                  style: AppTheme.numeric(size: 40).copyWith(letterSpacing: 3.0),
-                )
-              : BluppAmountText(
-                  formatted: AppTheme.formatCurrency(netWorth),
-                  size: 40,
-                ),
         ),
         const SizedBox(height: 16),
         // Clean open-canvas 4-stat breakdown with hairline dividers (no box-in-box)

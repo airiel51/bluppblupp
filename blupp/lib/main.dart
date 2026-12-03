@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'models/finance_state.dart';
@@ -11,7 +12,6 @@ import 'screens/profile_screen.dart';
 import 'services/supabase_service.dart';
 import 'services/gemini_service.dart';
 import 'services/ios_shortcut_service.dart';
-import 'widgets/blupp_avatar.dart';
 import 'widgets/shortcut_transaction_sheet.dart';
 import 'widgets/ai_quick_log_sheet.dart';
 import 'widgets/blupp_search_dialog.dart';
@@ -27,8 +27,8 @@ void main() async {
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
-      statusBarBrightness: Brightness.dark,        // iOS: dark bg → light icons
-      statusBarIconBrightness: Brightness.light,   // Android: light icons
+      statusBarBrightness: Brightness.light,
+      statusBarIconBrightness: Brightness.dark,
     ),
   );
   // Load Gemini preferences in background; never block first frame.
@@ -294,66 +294,126 @@ class _MainNavigationShellState extends State<MainNavigationShell> with WidgetsB
             ),
           ),
 
-          // Floating obsidian pill navbar (responsive for mobile, iOS, and Web)
+          // Floating split-pill frosted iOS navbar (matches reference)
           Positioned(
-            left: 16,
-            right: 16,
-            bottom: bottomPadding > 0 ? bottomPadding + 8 : 16,
+            left: 20,
+            right: 20,
+            bottom: bottomPadding > 0 ? bottomPadding + 8 : 18,
             child: Align(
               alignment: Alignment.bottomCenter,
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 520),
-                child: Container(
-                  height: 68,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(34),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(
-                          alpha: AppTheme.isDark ? 0.45 : 0.10,
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    // Left 3-tab frosted pill with animated sliding active capsule
+                    Expanded(
+                      child: Container(
+                        height: 60,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(30),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(
+                                alpha: AppTheme.isDark ? 0.40 : 0.08,
+                              ),
+                              blurRadius: 24,
+                              offset: const Offset(0, 8),
+                            ),
+                          ],
                         ),
-                        blurRadius: 20,
-                        spreadRadius: 0,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
-                  ),
-                  child: Container(
-                    height: 68,
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    decoration: BoxDecoration(
-                      color: AppTheme.cream,
-                      borderRadius: BorderRadius.circular(34),
-                      border: Border.all(
-                        color: Colors.black.withValues(alpha: 0.06),
-                        width: 1.0,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(30),
+                          child: BackdropFilter(
+                            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+                            child: Container(
+                              padding: const EdgeInsets.all(5),
+                              decoration: BoxDecoration(
+                                color: AppTheme.isDark
+                                    ? const Color(0xCC1C1C1E)
+                                    : const Color(0xDCF2F2F5),
+                                borderRadius: BorderRadius.circular(30),
+                                border: Border.all(
+                                  color: Colors.white.withValues(
+                                    alpha: AppTheme.isDark ? 0.12 : 0.70,
+                                  ),
+                                  width: 1.0,
+                                ),
+                              ),
+                              child: Stack(
+                                children: [
+                                  // Sliding white active pill
+                                  AnimatedOpacity(
+                                    duration: MediaQuery.disableAnimationsOf(context)
+                                        ? Duration.zero
+                                        : AppTheme.motionFast,
+                                    opacity: _currentTabIndex < 3 ? 1.0 : 0.0,
+                                    child: AnimatedAlign(
+                                      duration: MediaQuery.disableAnimationsOf(context)
+                                          ? Duration.zero
+                                          : const Duration(milliseconds: 280),
+                                      curve: const Cubic(0.22, 1.0, 0.36, 1.0),
+                                      alignment: _currentTabIndex == 0
+                                          ? Alignment.centerLeft
+                                          : _currentTabIndex == 1
+                                              ? Alignment.center
+                                              : Alignment.centerRight,
+                                      child: FractionallySizedBox(
+                                        widthFactor: 1 / 3,
+                                        heightFactor: 1.0,
+                                        child: Container(
+                                          decoration: BoxDecoration(
+                                            color: AppTheme.isDark
+                                                ? const Color(0xFF2C2C32)
+                                                : Colors.white,
+                                            borderRadius: BorderRadius.circular(25),
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: Colors.black.withValues(
+                                                  alpha: AppTheme.isDark ? 0.30 : 0.08,
+                                                ),
+                                                blurRadius: 10,
+                                                offset: const Offset(0, 2),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  Row(
+                                    children: [
+                                      _buildNavItem(
+                                        index: 0,
+                                        icon: Icons.account_balance_wallet_outlined,
+                                        activeIcon: Icons.account_balance_wallet_rounded,
+                                        label: 'Home',
+                                      ),
+                                      _buildNavItem(
+                                        index: 1,
+                                        icon: Icons.swap_vert_rounded,
+                                        activeIcon: Icons.swap_vert_rounded,
+                                        label: 'Transaction',
+                                      ),
+                                      _buildNavItem(
+                                        index: 2,
+                                        icon: Icons.bubble_chart_outlined,
+                                        activeIcon: Icons.bubble_chart_rounded,
+                                        label: 'Analytics',
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                    child: Row(
-                      children: [
-                        _buildNavItem(
-                          index: 0,
-                          icon: Icons.home_outlined,
-                          activeIcon: Icons.home_rounded,
-                          label: 'Home',
-                        ),
-                        _buildNavItem(
-                          index: 1,
-                          icon: Icons.swap_horiz_rounded,
-                          activeIcon: Icons.swap_horiz_rounded,
-                          label: 'Transaction',
-                        ),
-                        _buildCenterAdd(context),
-                        _buildNavItem(
-                          index: 2,
-                          icon: Icons.pie_chart_outline_rounded,
-                          activeIcon: Icons.pie_chart_rounded,
-                          label: 'Analytics',
-                        ),
-                        _buildProfileNavItem(index: 3),
-                      ],
-                    ),
-                  ),
+                    const SizedBox(width: 14),
+                    // Detached circular frosted + button
+                    _buildFloatingAddButton(context),
+                  ],
                 ),
               ),
             ),
@@ -382,41 +442,19 @@ class _MainNavigationShellState extends State<MainNavigationShell> with WidgetsB
             key: ValueKey('nav_tab_$label'),
             behavior: HitTestBehavior.opaque,
             onTap: () => _navigateToTab(index),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                AnimatedContainer(
-                  duration: AppTheme.motionFast,
-                  curve: AppTheme.easeOut,
-                  width: 38,
-                  height: 28,
-                  decoration: BoxDecoration(
-                    color: isSelected ? AppTheme.accentLime : Colors.transparent,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(
-                    isSelected ? activeIcon : icon,
-                    size: 20,
-                    color: isSelected
-                        ? AppTheme.textOnAccent
-                        : const Color(0xFF6B6B73),
-                  ),
+            child: Center(
+              child: AnimatedScale(
+                scale: isSelected ? 1.06 : 1.0,
+                duration: AppTheme.motionFast,
+                curve: AppTheme.easeOut,
+                child: Icon(
+                  isSelected ? activeIcon : icon,
+                  size: 22,
+                  color: isSelected
+                      ? (AppTheme.isDark ? Colors.white : AppTheme.ink)
+                      : (AppTheme.isDark ? Colors.white54 : const Color(0xFF7A7A82)),
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: isSelected
-                        ? AppTheme.ink
-                        : const Color(0xFF6B6B73),
-                    fontSize: 10,
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                    letterSpacing: -0.1,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),
@@ -424,87 +462,51 @@ class _MainNavigationShellState extends State<MainNavigationShell> with WidgetsB
     );
   }
 
-  Widget _buildProfileNavItem({required int index}) {
-    final isSelected = _currentTabIndex == index;
-    return Expanded(
-      child: Tooltip(
-        message: 'Profile',
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          child: GestureDetector(
-            key: const ValueKey('nav_tab_Profile'),
-            behavior: HitTestBehavior.opaque,
-            onTap: () => _navigateToTab(index),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                AnimatedContainer(
-                  duration: AppTheme.motionFast,
-                  curve: AppTheme.easeOut,
-                  padding: const EdgeInsets.all(2),
+  Widget _buildFloatingAddButton(BuildContext context) {
+    return Tooltip(
+      message: 'Add',
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          key: const ValueKey('nav_add'),
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _showQuickAdd(context),
+          child: Container(
+            width: 60,
+            height: 60,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(
+                    alpha: AppTheme.isDark ? 0.40 : 0.08,
+                  ),
+                  blurRadius: 20,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: ClipOval(
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+                child: Container(
                   decoration: BoxDecoration(
+                    color: AppTheme.isDark
+                        ? const Color(0xCC1C1C1E)
+                        : const Color(0xDCF2F2F5),
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: isSelected ? AppTheme.accentLime : Colors.transparent,
-                      width: 1.8,
+                      color: Colors.white.withValues(
+                        alpha: AppTheme.isDark ? 0.12 : 0.70,
+                      ),
+                      width: 1.0,
                     ),
                   ),
-                  child: BluppAvatar(
-                    state: widget.state,
-                    size: 24,
-                    showEditBadge: false,
+                  child: Icon(
+                    Icons.add_rounded,
+                    color: AppTheme.isDark ? Colors.white : const Color(0xFF5A5A62),
+                    size: 26,
                   ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  'Profile',
-                  maxLines: 1,
-                  style: TextStyle(
-                    color: isSelected
-                        ? AppTheme.ink
-                        : const Color(0xFF6B6B73),
-                    fontSize: 10,
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                    letterSpacing: -0.1,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCenterAdd(BuildContext context) {
-    return Expanded(
-      child: Center(
-        child: Tooltip(
-          message: 'Add',
-          child: MouseRegion(
-            cursor: SystemMouseCursors.click,
-            child: GestureDetector(
-              key: const ValueKey('nav_add'),
-              behavior: HitTestBehavior.opaque,
-              onTap: () => _showQuickAdd(context),
-              child: Container(
-                width: 50,
-                height: 50,
-                decoration: BoxDecoration(
-                  color: AppTheme.accentLime,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppTheme.accentLime.withValues(alpha: 0.28),
-                      blurRadius: 14,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Icon(
-                  Icons.add_rounded,
-                  color: AppTheme.textOnAccent,
-                  size: 27,
                 ),
               ),
             ),
