@@ -5,7 +5,6 @@ import '../theme/app_theme.dart';
 import '../widgets/blupp_states.dart';
 import '../widgets/blupp_forms.dart';
 import '../widgets/blupp_avatar.dart';
-import '../widgets/ai_safe_to_spend_card.dart';
 import '../widgets/ai_receipt_scanner_sheet.dart';
 import '../widgets/blupp_mobile_menu.dart';
 import '../widgets/blupp_scroll_progress.dart';
@@ -104,19 +103,27 @@ class _HomeScreenState extends State<HomeScreen> {
                                     ),
                                     const SizedBox(height: 18),
                                     BluppAccountTilesStrip(
-                                      selectedIndex: _selectedWalletTile,
-                                      onSelect: (i) => setState(() => _selectedWalletTile = i),
-                                    ),
-                                    const SizedBox(height: 18),
-                                    BluppCashflowCard(
                                       state: state,
-                                      onOpenAnalytics: () => onNavigateTab(2),
+                                      selectedIndex: _selectedWalletTile,
+                                      onSelect: (i) {
+                                        setState(() => _selectedWalletTile = i);
+                                        if (i == 2) {
+                                          onNavigateTab(2);
+                                        } else {
+                                          final ctx = _accountsSectionKey.currentContext;
+                                          if (ctx != null) {
+                                            Scrollable.ensureVisible(
+                                              ctx,
+                                              duration: const Duration(milliseconds: 380),
+                                              curve: Curves.easeOutCubic,
+                                            );
+                                          }
+                                        }
+                                      },
                                     ),
                                     const SizedBox(height: 20),
                                     _buildActionStrip(context),
-                                    const SizedBox(height: 20),
-                                    AiSafeToSpendCard(state: state),
-                                    const SizedBox(height: 28),
+                                    const SizedBox(height: 24),
                                     _buildComingUpSection(context),
                                   ],
                                 ),
@@ -161,19 +168,27 @@ class _HomeScreenState extends State<HomeScreen> {
                               ),
                               const SizedBox(height: 18),
                               BluppAccountTilesStrip(
-                                selectedIndex: _selectedWalletTile,
-                                onSelect: (i) => setState(() => _selectedWalletTile = i),
-                              ),
-                              const SizedBox(height: 18),
-                              BluppCashflowCard(
                                 state: state,
-                                onOpenAnalytics: () => onNavigateTab(2),
+                                selectedIndex: _selectedWalletTile,
+                                onSelect: (i) {
+                                  setState(() => _selectedWalletTile = i);
+                                  if (i == 2) {
+                                    onNavigateTab(2);
+                                  } else {
+                                    final ctx = _accountsSectionKey.currentContext;
+                                    if (ctx != null) {
+                                      Scrollable.ensureVisible(
+                                        ctx,
+                                        duration: const Duration(milliseconds: 380),
+                                        curve: Curves.easeOutCubic,
+                                      );
+                                    }
+                                  }
+                                },
                               ),
                               const SizedBox(height: 20),
                               _buildActionStrip(context),
-                              const SizedBox(height: 20),
-                              AiSafeToSpendCard(state: state),
-                              const SizedBox(height: 28),
+                              const SizedBox(height: 24),
                               _buildComingUpSection(context),
                               const SizedBox(height: 28),
                               KeyedSubtree(
@@ -319,19 +334,36 @@ class _HomeScreenState extends State<HomeScreen> {
     final growthPct = income > 0 ? ((income - expense) / income * 100) : 0.0;
     final isPositive = growthPct >= 0;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Text(
-              "Balance",
-              style: TextStyle(
-                color: AppTheme.textMuted,
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: AppTheme.surfaceBorder.withValues(alpha: 0.7),
+          width: 0.8,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: AppTheme.isDark ? 0.28 : 0.05),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                "Net Worth",
+                style: TextStyle(
+                  color: AppTheme.textMuted,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-            ),
             const SizedBox(width: 6),
             InkWell(
               onTap: state.toggleNetWorthVisibility,
@@ -434,6 +466,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
       ],
+      ),
     );
   }
 

@@ -156,9 +156,10 @@ class AppTheme {
     );
   }
 
-  // ─── Typography (Uniform Inter across display numerals & UI text) ─
-  // Cache resolved font family once to avoid GoogleFonts lookup on every build.
-  static final String? _interFamily = GoogleFonts.inter().fontFamily;
+  // ─── Typography (Playfair Display numerals + Plus Jakarta Sans UI) ─
+  // Cache resolved font families once to avoid GoogleFonts lookup on every build.
+  static final String? _sansFamily = GoogleFonts.plusJakartaSans().fontFamily;
+  static final String? _serifFamily = GoogleFonts.playfairDisplay().fontFamily;
 
   static TextStyle serifDisplay({
     double size = 34,
@@ -167,7 +168,7 @@ class AppTheme {
     double letterSpacing = -0.8,
   }) {
     return TextStyle(
-      fontFamily: _interFamily,
+      fontFamily: _serifFamily,
       fontSize: size,
       fontWeight: weight,
       letterSpacing: letterSpacing,
@@ -182,10 +183,11 @@ class AppTheme {
     Color? color,
     double letterSpacing = -0.8,
   }) {
+    final useSerif = size >= 22;
     return TextStyle(
-      fontFamily: _interFamily,
+      fontFamily: useSerif ? _serifFamily : _sansFamily,
       fontSize: size,
-      fontWeight: weight,
+      fontWeight: useSerif ? FontWeight.w700 : weight,
       letterSpacing: letterSpacing,
       color: color ?? textPrimary,
       fontFeatures: const [FontFeature.tabularFigures()],
@@ -193,76 +195,76 @@ class AppTheme {
   }
 
   static TextTheme _buildTextTheme(Brightness brightness) {
-    final baseColor = brightness == Brightness.dark ? const Color(0xFFFFFFFF) : const Color(0xFF111113);
-    final secondaryColor = brightness == Brightness.dark ? const Color(0xFF9E9EA7) : const Color(0xFF6B6B73);
-    final mutedColor = brightness == Brightness.dark ? const Color(0xFF6C6C75) : const Color(0xFF8E8E96);
+    final baseColor = brightness == Brightness.dark ? const Color(0xFFF5F1EB) : const Color(0xFF1A110C);
+    final secondaryColor = brightness == Brightness.dark ? const Color(0xFFB5A59A) : const Color(0xFF6B5A50);
+    final mutedColor = brightness == Brightness.dark ? const Color(0xFF7E6E64) : const Color(0xFF958479);
 
     return TextTheme(
-      displayLarge: GoogleFonts.inter(
+      displayLarge: GoogleFonts.plusJakartaSans(
         fontSize: 34,
         fontWeight: FontWeight.w800,
         letterSpacing: -1.4,
         height: 1.05,
         color: baseColor,
       ),
-      displayMedium: GoogleFonts.inter(
+      displayMedium: GoogleFonts.plusJakartaSans(
         fontSize: 28,
         fontWeight: FontWeight.w700,
         letterSpacing: -1.0,
         height: 1.08,
         color: baseColor,
       ),
-      titleLarge: GoogleFonts.inter(
+      titleLarge: GoogleFonts.plusJakartaSans(
         fontSize: 21,
         fontWeight: FontWeight.w700,
         letterSpacing: -0.6,
         color: baseColor,
       ),
-      titleMedium: GoogleFonts.inter(
+      titleMedium: GoogleFonts.plusJakartaSans(
         fontSize: 16,
         fontWeight: FontWeight.w600,
         letterSpacing: -0.2,
         color: baseColor,
       ),
-      titleSmall: GoogleFonts.inter(
+      titleSmall: GoogleFonts.plusJakartaSans(
         fontSize: 14,
         fontWeight: FontWeight.w600,
         letterSpacing: -0.1,
         color: baseColor,
       ),
-      bodyLarge: GoogleFonts.inter(
+      bodyLarge: GoogleFonts.plusJakartaSans(
         fontSize: 15,
         fontWeight: FontWeight.w400,
         letterSpacing: -0.1,
         height: 1.4,
         color: baseColor,
       ),
-      bodyMedium: GoogleFonts.inter(
+      bodyMedium: GoogleFonts.plusJakartaSans(
         fontSize: 13.5,
         fontWeight: FontWeight.w400,
         letterSpacing: 0,
         height: 1.4,
         color: secondaryColor,
       ),
-      bodySmall: GoogleFonts.inter(
+      bodySmall: GoogleFonts.plusJakartaSans(
         fontSize: 12,
         fontWeight: FontWeight.w400,
         letterSpacing: 0.1,
         color: mutedColor,
       ),
-      labelLarge: GoogleFonts.inter(
+      labelLarge: GoogleFonts.plusJakartaSans(
         fontSize: 14,
         fontWeight: FontWeight.w600,
         letterSpacing: -0.1,
         color: baseColor,
       ),
-      labelMedium: GoogleFonts.inter(
+      labelMedium: GoogleFonts.plusJakartaSans(
         fontSize: 12,
         fontWeight: FontWeight.w600,
         letterSpacing: 0.1,
         color: secondaryColor,
       ),
-      labelSmall: GoogleFonts.inter(
+      labelSmall: GoogleFonts.plusJakartaSans(
         fontSize: 11,
         fontWeight: FontWeight.w600,
         letterSpacing: 0.4,
@@ -344,7 +346,7 @@ class AppTheme {
           statusBarBrightness: brightness == Brightness.dark ? Brightness.dark : Brightness.light,
           statusBarIconBrightness: brightness == Brightness.dark ? Brightness.light : Brightness.dark,
         ),
-        titleTextStyle: GoogleFonts.inter(
+        titleTextStyle: GoogleFonts.plusJakartaSans(
           color: onSurface,
           fontSize: 24,
           fontWeight: FontWeight.w700,
@@ -377,7 +379,7 @@ class AppTheme {
           disabledForegroundColor: ink.withValues(alpha: 0.5),
           minimumSize: const Size(0, 48),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          textStyle: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600),
+          textStyle: GoogleFonts.plusJakartaSans(fontSize: 14, fontWeight: FontWeight.w600),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusMd)),
         ).copyWith(
           overlayColor: WidgetStatePropertyAll(Colors.black.withValues(alpha: 0.08)),
@@ -391,7 +393,7 @@ class AppTheme {
           elevation: 0,
           minimumSize: const Size(0, 46),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-          textStyle: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600),
+          textStyle: GoogleFonts.plusJakartaSans(fontSize: 14, fontWeight: FontWeight.w600),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusMd)),
         ),
       ),
@@ -401,14 +403,14 @@ class AppTheme {
           side: BorderSide(color: surfaceBorder),
           minimumSize: const Size(0, 46),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-          textStyle: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600),
+          textStyle: GoogleFonts.plusJakartaSans(fontSize: 14, fontWeight: FontWeight.w600),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusMd)),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: primaryTeal,
-          textStyle: GoogleFonts.inter(fontSize: 13.5, fontWeight: FontWeight.w600),
+          textStyle: GoogleFonts.plusJakartaSans(fontSize: 13.5, fontWeight: FontWeight.w600),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusSm)),
         ),
       ),
@@ -426,7 +428,7 @@ class AppTheme {
         hoverElevation: 0,
         highlightElevation: 0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusPill)),
-        extendedTextStyle: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w700),
+        extendedTextStyle: GoogleFonts.plusJakartaSans(fontSize: 14, fontWeight: FontWeight.w700),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -442,14 +444,14 @@ class AppTheme {
         focusedBorder: _inputBorder(primaryTeal, width: 1.5),
         errorBorder: _inputBorder(expenseCoral),
         focusedErrorBorder: _inputBorder(expenseCoral, width: 1.5),
-        floatingLabelStyle: GoogleFonts.inter(fontSize: 12.5, fontWeight: FontWeight.w600, color: primaryTeal),
+        floatingLabelStyle: GoogleFonts.plusJakartaSans(fontSize: 12.5, fontWeight: FontWeight.w600, color: primaryTeal),
       ),
       chipTheme: ChipThemeData(
         backgroundColor: surfaceLight,
         selectedColor: primaryTeal.withValues(alpha: 0.16),
         disabledColor: surfaceLight,
-        labelStyle: GoogleFonts.inter(fontSize: 12.5, fontWeight: FontWeight.w500, color: onSurface),
-        secondaryLabelStyle: GoogleFonts.inter(fontSize: 12.5, fontWeight: FontWeight.w600, color: primaryTeal),
+        labelStyle: GoogleFonts.plusJakartaSans(fontSize: 12.5, fontWeight: FontWeight.w500, color: onSurface),
+        secondaryLabelStyle: GoogleFonts.plusJakartaSans(fontSize: 12.5, fontWeight: FontWeight.w600, color: primaryTeal),
         side: BorderSide(color: surfaceBorder.withValues(alpha: 0.8)),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusPill)),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -460,8 +462,8 @@ class AppTheme {
         labelColor: onSurface,
         unselectedLabelColor: mutedColor,
         indicatorSize: TabBarIndicatorSize.tab,
-        labelStyle: GoogleFonts.inter(fontSize: 12.5, fontWeight: FontWeight.w600),
-        unselectedLabelStyle: GoogleFonts.inter(fontSize: 12.5, fontWeight: FontWeight.w500),
+        labelStyle: GoogleFonts.plusJakartaSans(fontSize: 12.5, fontWeight: FontWeight.w600),
+        unselectedLabelStyle: GoogleFonts.plusJakartaSans(fontSize: 12.5, fontWeight: FontWeight.w500),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: surfaceColor,
@@ -477,12 +479,12 @@ class AppTheme {
         backgroundColor: surfaceColor,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusLg)),
-        titleTextStyle: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w700, color: onSurface, letterSpacing: -0.4),
-        contentTextStyle: GoogleFonts.inter(fontSize: 14, color: secondaryColorFor(brightness), height: 1.45),
+        titleTextStyle: GoogleFonts.plusJakartaSans(fontSize: 18, fontWeight: FontWeight.w700, color: onSurface, letterSpacing: -0.4),
+        contentTextStyle: GoogleFonts.plusJakartaSans(fontSize: 14, color: secondaryColorFor(brightness), height: 1.45),
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: brightness == Brightness.dark ? const Color(0xFF242429) : const Color(0xFF111113),
-        contentTextStyle: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w500, color: Colors.white),
+        contentTextStyle: GoogleFonts.plusJakartaSans(fontSize: 13, fontWeight: FontWeight.w500, color: Colors.white),
         actionTextColor: primaryBright,
         behavior: SnackBarBehavior.floating,
         elevation: 0,
@@ -493,7 +495,7 @@ class AppTheme {
           color: brightness == Brightness.dark ? const Color(0xFF2A2A2F) : const Color(0xFF1B1B1F),
           borderRadius: BorderRadius.circular(8),
         ),
-        textStyle: GoogleFonts.inter(fontSize: 11.5, fontWeight: FontWeight.w500, color: Colors.white),
+        textStyle: GoogleFonts.plusJakartaSans(fontSize: 11.5, fontWeight: FontWeight.w500, color: Colors.white),
         waitDuration: const Duration(milliseconds: 350),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
@@ -527,7 +529,7 @@ class AppTheme {
           borderRadius: BorderRadius.circular(radiusMd),
           side: BorderSide(color: surfaceBorder),
         ),
-        textStyle: GoogleFonts.inter(fontSize: 13.5, fontWeight: FontWeight.w500, color: onSurface),
+        textStyle: GoogleFonts.plusJakartaSans(fontSize: 13.5, fontWeight: FontWeight.w500, color: onSurface),
       ),
     );
   }

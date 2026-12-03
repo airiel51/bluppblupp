@@ -1,8 +1,33 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../models/finance_state.dart';
 import '../models/currency_model.dart';
 import '../theme/app_theme.dart';
 import 'blupp_forms.dart';
+
+/// Auto-cent formatter: typing 5 -> 0.05, 50 -> 0.50, 500 -> 5.00, 1250 -> 12.50.
+class _AutoCentInputFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final digits = newValue.text.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.isEmpty) {
+      return const TextEditingValue(
+        text: '',
+        selection: TextSelection.collapsed(offset: 0),
+      );
+    }
+    final cents = int.tryParse(digits) ?? 0;
+    final formatted = (cents / 100.0).toStringAsFixed(2);
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
+    );
+  }
+}
 
 /// Interactive modal sheet to create new transactions, backfill forgotten past transactions,
 /// or edit existing transactions with full date/time control and bank reconciliation toggle.
@@ -300,7 +325,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                       return GestureDetector(
                         onTap: () {
                           setState(() {
-                            _amountController.text = preset.toString();
+                            _amountController.text = preset.toStringAsFixed(2);
                           });
                         },
                         child: AnimatedContainer(
@@ -532,10 +557,11 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
             const SizedBox(height: 14),
             ], // end _showMoreOptions for Currency
 
-            // 5. Amount
+            // 5. Amount (auto-cent on key-in)
             TextField(
               controller: _amountController,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: TextInputType.number,
+              inputFormatters: [_AutoCentInputFormatter()],
               onChanged: (_) => setState(() {}),
               style: TextStyle(color: AppTheme.textPrimary, fontSize: 16, fontWeight: FontWeight.bold),
               decoration: InputDecoration(
@@ -544,7 +570,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                 labelText: _selectedCurrency != widget.state.baseCurrency
                     ? "Amount in $_selectedCurrency (Travel Currency)"
                     : "Amount (${widget.state.baseCurrency})",
-                hintText: "e.g. 45.00",
+                hintText: "0.00",
                 hintStyle: TextStyle(color: AppTheme.textMuted.withValues(alpha: 0.5), fontSize: 14),
                 labelStyle: TextStyle(color: AppTheme.textSecondary),
                 filled: true,
@@ -590,9 +616,9 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
             ],
             const SizedBox(height: 16),
 
-            // 6. Category Picker
+            // 6. Category Dropdown
             Text(
-              "Select Category",
+              "Category",
               style: TextStyle(
                 color: AppTheme.textSecondary,
                 fontSize: 12,
@@ -600,41 +626,48 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
               ),
             ),
             const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: availableCategories.map((cat) {
-                final isSelected = _selectedCatId == cat.id;
-                return InkWell(
-                  onTap: () => setState(() => _selectedCatId = cat.id),
-                  borderRadius: BorderRadius.circular(10),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: isSelected ? cat.color.withValues(alpha: 0.2) : AppTheme.surfaceLight,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: isSelected ? cat.color : AppTheme.surfaceBorder,
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(cat.icon, size: 14, color: cat.color),
-                        const SizedBox(width: 6),
-                        Text(
-                          cat.name,
-                          style: TextStyle(
-                            color: isSelected ? Colors.white : AppTheme.textMuted,
-                            fontSize: 11,
-                            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                          ),
+            DropdownButtonFormField<String>(
+              initialValue: availableCategories.any((c) => c.id == _selectedCatId)
+                  ? _selectedCatId
+                  : (availableCategories.isNotEmpty ? availableCategories.first.id : null),
+              dropdownColor: AppTheme.surface,
+              borderRadius: BorderRadius.circular(18),
+              icon: Icon(CupertinoIcons.chevron_down, size: 16, color: AppTheme.textSecondary),
+              style: TextStyle(color: AppTheme.textPrimary, fontSize: 14, fontWeight: FontWeight.w600),
+              decoration: InputDecoration(
+                filled: true,
+                fillColor: AppTheme.surfaceLight,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+              items: availableCategories.map((cat) {
+                return DropdownMenuItem<String>(
+                  value: cat.id,
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 26,
+                        height: 26,
+                        decoration: BoxDecoration(
+                          color: cat.color.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(8),
                         ),
-                      ],
-                    ),
+                        child: Icon(cat.icon, size: 15, color: cat.color),
+                      ),
+                      const SizedBox(width: 10),
+                      Text(cat.name, style: TextStyle(color: AppTheme.textPrimary, fontSize: 14, fontWeight: FontWeight.w500)),
+                    ],
                   ),
                 );
               }).toList(),
+              onChanged: (val) {
+                if (val != null) {
+                  setState(() => _selectedCatId = val);
+                }
+              },
             ),
             const SizedBox(height: 16),
 
@@ -727,24 +760,34 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
             ),
             const SizedBox(height: 14),
 
-            // 9. Optional Note
-            TextField(
-              controller: _noteController,
-              style: TextStyle(color: AppTheme.textPrimary, fontSize: 13),
-              decoration: InputDecoration(
-                labelText: "Note / Description (Optional)",
-                hintText: _isPastDate ? "e.g. Forgotten receipt from last weekend" : "e.g. Notes, order #, memo",
-                hintStyle: TextStyle(color: AppTheme.textMuted.withValues(alpha: 0.5), fontSize: 12),
-                labelStyle: TextStyle(color: AppTheme.textSecondary),
-                prefixIcon: Icon(Icons.edit_note_rounded, color: AppTheme.textMuted),
-                filled: true,
-                fillColor: AppTheme.surfaceLight,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
-              ),
+            // 9. Optional Note (collapsed inside More options)
+            AnimatedSize(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : AppTheme.motionBase,
+              curve: AppTheme.easeOut,
+              child: _showMoreOptions
+                  ? Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: TextField(
+                        controller: _noteController,
+                        style: TextStyle(color: AppTheme.textPrimary, fontSize: 13),
+                        decoration: InputDecoration(
+                          labelText: "Note / Description (Optional)",
+                          hintText: _isPastDate ? "e.g. Forgotten receipt from last weekend" : "e.g. Notes, order #, memo",
+                          hintStyle: TextStyle(color: AppTheme.textMuted.withValues(alpha: 0.5), fontSize: 12),
+                          labelStyle: TextStyle(color: AppTheme.textSecondary),
+                          prefixIcon: Icon(Icons.edit_note_rounded, color: AppTheme.textMuted),
+                          filled: true,
+                          fillColor: AppTheme.surfaceLight,
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                        ),
+                      ),
+                    )
+                  : const SizedBox.shrink(),
             ),
-            const SizedBox(height: 12),
 
-            // Toggle for Currency & advanced options
+            // Toggle for Currency & Note
             GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () => setState(() => _showMoreOptions = !_showMoreOptions),
@@ -754,7 +797,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      _showMoreOptions ? "Fewer options" : "More options (currency)",
+                      _showMoreOptions ? "Fewer options" : "More options (currency & note)",
                       style: TextStyle(
                         color: AppTheme.textMuted,
                         fontSize: 12.5,

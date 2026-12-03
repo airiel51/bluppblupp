@@ -401,8 +401,10 @@ class _CategoryBudgetSheetState extends State<CategoryBudgetSheet> {
                                 : AppTheme.surfaceBorder,
                           ),
                         ),
-                        child: Row(
+                        child: Column(
                           children: [
+                            Row(
+                              children: [
                             // Icon
                             Container(
                               padding: const EdgeInsets.all(9),
@@ -510,7 +512,41 @@ class _CategoryBudgetSheetState extends State<CategoryBudgetSheet> {
                             ),
                           ],
                         ),
-                      );
+                        const SizedBox(height: 6),
+                        // iOS-style interactive budget slider
+                        Builder(
+                          builder: (context) {
+                            final maxSlider = (currentBudget > 1500
+                                    ? (currentBudget * 1.5).ceilToDouble()
+                                    : 2000.0)
+                                .clamp(500.0, 20000.0);
+                            final sliderVal = currentBudget.clamp(0.0, maxSlider);
+                            return SliderTheme(
+                              data: SliderTheme.of(context).copyWith(
+                                trackHeight: 4,
+                                activeTrackColor: isOverbudget ? AppTheme.expenseCoral : AppTheme.primaryTeal,
+                                inactiveTrackColor: AppTheme.surfaceBorder.withValues(alpha: 0.5),
+                                thumbColor: AppTheme.cream,
+                                overlayColor: AppTheme.primaryTeal.withValues(alpha: 0.14),
+                                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
+                                overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
+                              ),
+                              child: Slider.adaptive(
+                                value: sliderVal,
+                                min: 0,
+                                max: maxSlider,
+                                divisions: (maxSlider / 50).round(),
+                                onChanged: (v) {
+                                  HapticFeedback.selectionClick();
+                                  ctrl.text = v > 0 ? v.round().toString() : '';
+                                },
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  );
                     },
                   ),
                 ],

@@ -329,24 +329,39 @@ class _CopperSparklinePainter extends CustomPainter {
 
 /// Editorial stacked & subtly tilted category cards matching reference Screen 1:
 /// Warm Ivory card -> Smoked Espresso card -> Burnt Copper-Rose Gradient card.
+/// Shows real live totals & expressive percentages from FinanceState.
 class BluppAccountTilesStrip extends StatelessWidget {
+  final FinanceState state;
   final int selectedIndex;
   final ValueChanged<int> onSelect;
 
   const BluppAccountTilesStrip({
     super.key,
+    required this.state,
     required this.selectedIndex,
     required this.onSelect,
   });
 
   @override
   Widget build(BuildContext context) {
+    final banksTotal = state.totalBankBalance;
+    final invTotal = state.totalInvestmentsAndSavings;
+    final grossAssets = (banksTotal + invTotal).clamp(1.0, double.infinity);
+    final bankPct = ((banksTotal / grossAssets) * 100).clamp(0.0, 100.0).round();
+    final invPct = ((invTotal / grossAssets) * 100).clamp(0.0, 100.0).round();
+
+    final budget = state.totalIncomeThisMonth;
+    final spent = state.totalExpensesThisMonth;
+    final pacePct = budget > 0 ? ((spent / budget) * 100).clamp(0.0, 999.0).round() : 0;
+
+    final hidden = state.isNetWorthHidden;
+
     final cards = [
       (
         title: 'Main Wallets',
-        subtitle: 'Liquid bank accounts',
-        badge: '01',
-        tilt: 0.016,
+        subtitle: hidden ? 'Total: ••••••' : 'Total: ${AppTheme.formatCurrency(banksTotal)}',
+        pct: '$bankPct',
+        tilt: 0.015,
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -355,25 +370,27 @@ class BluppAccountTilesStrip extends StatelessWidget {
         textColor: AppTheme.ink,
         subColor: const Color(0xFF6B5A50),
         numColor: AppTheme.ink,
+        pctColor: const Color(0xFF8C7B70),
       ),
       (
         title: 'Investments',
-        subtitle: 'Long-term portfolio',
-        badge: '02',
+        subtitle: hidden ? 'Total: ••••••' : 'Total: ${AppTheme.formatCurrency(invTotal)}',
+        pct: '$invPct',
         tilt: -0.012,
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF261913), Color(0xFF1A100B)],
+          colors: [Color(0xFF281B14), Color(0xFF1A100B)],
         ),
         textColor: AppTheme.cream,
         subColor: const Color(0xFF9E8C80),
         numColor: AppTheme.cream,
+        pctColor: const Color(0xFF6E5E54),
       ),
       (
         title: 'Monthly Pace',
-        subtitle: 'Budget & cashflow',
-        badge: '03',
+        subtitle: hidden ? 'Spent: ••••••' : 'Spent: ${AppTheme.formatCurrency(spent)}',
+        pct: '$pacePct',
         tilt: 0.010,
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
@@ -383,6 +400,7 @@ class BluppAccountTilesStrip extends StatelessWidget {
         textColor: Colors.white,
         subColor: Colors.white70,
         numColor: Colors.white,
+        pctColor: Colors.white60,
       ),
     ];
 
@@ -402,13 +420,13 @@ class BluppAccountTilesStrip extends StatelessWidget {
                 borderRadius: BorderRadius.circular(24),
                 border: Border.all(
                   color: isSelected
-                      ? AppTheme.accentLime.withValues(alpha: 0.65)
+                      ? AppTheme.accentLime.withValues(alpha: 0.70)
                       : Colors.white.withValues(alpha: 0.08),
                   width: isSelected ? 1.4 : 0.8,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: AppTheme.isDark ? 0.28 : 0.08),
+                    color: Colors.black.withValues(alpha: AppTheme.isDark ? 0.30 : 0.08),
                     blurRadius: 16,
                     offset: const Offset(0, 6),
                   ),
@@ -425,7 +443,7 @@ class BluppAccountTilesStrip extends StatelessWidget {
                           c.title,
                           style: TextStyle(
                             color: c.textColor,
-                            fontSize: 16,
+                            fontSize: 16.5,
                             fontWeight: FontWeight.w700,
                             letterSpacing: -0.3,
                           ),
@@ -433,6 +451,8 @@ class BluppAccountTilesStrip extends StatelessWidget {
                         const SizedBox(height: 3),
                         Text(
                           c.subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: c.subColor,
                             fontSize: 12,
@@ -442,12 +462,29 @@ class BluppAccountTilesStrip extends StatelessWidget {
                       ],
                     ),
                   ),
-                  Text(
-                    c.badge,
-                    style: AppTheme.serifDisplay(
-                      size: 32,
-                      color: c.numColor,
-                      letterSpacing: -1.0,
+                  const SizedBox(width: 12),
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: c.pct,
+                          style: AppTheme.serifDisplay(
+                            size: 34,
+                            weight: FontWeight.w800,
+                            color: c.numColor,
+                            letterSpacing: -1.4,
+                          ),
+                        ),
+                        TextSpan(
+                          text: '%',
+                          style: AppTheme.serifDisplay(
+                            size: 24,
+                            weight: FontWeight.w700,
+                            color: c.pctColor,
+                            letterSpacing: -0.5,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],

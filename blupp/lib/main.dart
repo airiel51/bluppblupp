@@ -1,4 +1,5 @@
 import 'dart:ui';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'models/finance_state.dart';
@@ -160,6 +161,7 @@ class MainNavigationShell extends StatefulWidget {
 
 class _MainNavigationShellState extends State<MainNavigationShell> with WidgetsBindingObserver {
   int _currentTabIndex = 0;
+  int _tabDirection = 1;
   final Set<int> _loadedTabs = {0};
 
   @override
@@ -229,6 +231,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> with WidgetsB
     if (_currentTabIndex == index && _loadedTabs.contains(index)) return;
     HapticFeedback.selectionClick();
     setState(() {
+      _tabDirection = index >= _currentTabIndex ? 1 : -1;
       _currentTabIndex = index;
       _loadedTabs.add(index);
     });
@@ -267,12 +270,14 @@ class _MainNavigationShellState extends State<MainNavigationShell> with WidgetsB
             child: AnimatedSwitcher(
               duration: MediaQuery.disableAnimationsOf(context)
                   ? Duration.zero
-                  : const Duration(milliseconds: 260),
-              switchInCurve: const Cubic(0.22, 1.0, 0.36, 1.0),
-              switchOutCurve: Curves.easeIn,
+                  : const Duration(milliseconds: 340),
+              switchInCurve: const Cubic(0.16, 1.0, 0.3, 1.0),
+              switchOutCurve: Curves.easeInCubic,
               transitionBuilder: (child, animation) {
+                final isIncoming = child.key == ValueKey(_currentTabIndex);
+                final dx = (isIncoming ? 0.08 : -0.05) * _tabDirection;
                 final slide = Tween<Offset>(
-                  begin: const Offset(0, 0.03),
+                  begin: Offset(dx, 0),
                   end: Offset.zero,
                 ).animate(animation);
                 return FadeTransition(
@@ -280,7 +285,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> with WidgetsB
                   child: SlideTransition(
                     position: slide,
                     child: ScaleTransition(
-                      scale: Tween<double>(begin: 0.96, end: 1.0).animate(animation),
+                      scale: Tween<double>(begin: 0.95, end: 1.0).animate(animation),
                       child: child,
                     ),
                   ),
@@ -392,20 +397,20 @@ class _MainNavigationShellState extends State<MainNavigationShell> with WidgetsB
                                     children: [
                                       _buildNavItem(
                                         index: 0,
-                                        icon: Icons.account_balance_wallet_outlined,
-                                        activeIcon: Icons.account_balance_wallet_rounded,
+                                        icon: CupertinoIcons.square_grid_2x2,
+                                        activeIcon: CupertinoIcons.square_grid_2x2_fill,
                                         label: 'Home',
                                       ),
                                       _buildNavItem(
                                         index: 1,
-                                        icon: Icons.swap_vert_rounded,
-                                        activeIcon: Icons.swap_vert_rounded,
+                                        icon: CupertinoIcons.arrow_up_arrow_down,
+                                        activeIcon: CupertinoIcons.arrow_up_arrow_down,
                                         label: 'Transaction',
                                       ),
                                       _buildNavItem(
                                         index: 2,
-                                        icon: Icons.bubble_chart_outlined,
-                                        activeIcon: Icons.bubble_chart_rounded,
+                                        icon: CupertinoIcons.chart_pie,
+                                        activeIcon: CupertinoIcons.chart_pie_fill,
                                         label: 'Analytics',
                                       ),
                                     ],
@@ -513,9 +518,9 @@ class _MainNavigationShellState extends State<MainNavigationShell> with WidgetsB
                     ],
                   ),
                   child: Icon(
-                    Icons.add_rounded,
+                    CupertinoIcons.plus,
                     color: AppTheme.isDark ? AppTheme.ink : AppTheme.cream,
-                    size: 26,
+                    size: 24,
                   ),
                 ),
               ),

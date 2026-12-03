@@ -584,20 +584,28 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              "TOTAL SPENT",
+                              "Total spent",
                               style: TextStyle(
                                 color: AppTheme.textMuted,
-                                fontSize: 10,
+                                fontSize: 11,
                                 fontWeight: FontWeight.w500,
-                                letterSpacing: 0.2,
                               ),
                             ),
-                            const SizedBox(height: 4),
+                            const SizedBox(height: 2),
                             Text(
                               AppTheme.formatCurrency(totalExpense * _chartProgressAnim.value),
-                              style: TextStyle(color: AppTheme.textPrimary,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
+                              style: AppTheme.serifDisplay(
+                                size: 20,
+                                color: AppTheme.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              "${sortedEntries.length} categories",
+                              style: TextStyle(
+                                color: AppTheme.textSecondary,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w500,
                               ),
                             ),
                           ],
@@ -670,13 +678,34 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
                               ],
                             ),
                           ),
-                          Text(
-                            AppTheme.formatCurrency(amount),
-                            style: TextStyle(
-                              color: isOverbudget ? AppTheme.expenseCoral : category.color,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                            ),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(
+                                AppTheme.formatCurrency(amount),
+                                style: AppTheme.numeric(
+                                  size: 15,
+                                  weight: FontWeight.w700,
+                                  color: isOverbudget ? AppTheme.expenseCoral : AppTheme.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: category.color.withValues(alpha: 0.16),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  "${(pct * 100).toStringAsFixed(0)}%",
+                                  style: TextStyle(
+                                    color: category.color,
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
@@ -721,11 +750,11 @@ class DonutChartPainter extends CustomPainter {
     if (total <= 0) return;
 
     final center = Offset(size.width / 2, size.height / 2);
-    final radius = size.width / 2 - 10;
-    const strokeWidth = 20.0;
+    final radius = size.width / 2 - 12;
+    const strokeWidth = 22.0;
 
     final basePaint = Paint()
-      ..color = AppTheme.surfaceBorder.withValues(alpha: 0.5)
+      ..color = AppTheme.surfaceBorder.withValues(alpha: 0.35)
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth;
 
@@ -747,20 +776,23 @@ class DonutChartPainter extends CustomPainter {
 
       final sweepAngle = (entry.value / total) * 2 * math.pi * progress;
 
-      final paint = Paint()
-        ..color = category.color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = strokeWidth
-        ..strokeCap = StrokeCap.round;
+      if (sweepAngle > 0.09) {
+        final glowPaint = Paint()
+          ..color = category.color.withValues(alpha: 0.28)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeWidth
+          ..strokeCap = StrokeCap.round
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
 
-      if (sweepAngle > 0.05) {
-        canvas.drawArc(
-          Rect.fromCircle(center: center, radius: radius),
-          startAngle + 0.02,
-          sweepAngle - 0.04,
-          false,
-          paint,
-        );
+        final paint = Paint()
+          ..color = category.color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeWidth
+          ..strokeCap = StrokeCap.round;
+
+        final arcRect = Rect.fromCircle(center: center, radius: radius);
+        canvas.drawArc(arcRect, startAngle + 0.04, sweepAngle - 0.08, false, glowPaint);
+        canvas.drawArc(arcRect, startAngle + 0.04, sweepAngle - 0.08, false, paint);
       }
 
       startAngle += sweepAngle;
