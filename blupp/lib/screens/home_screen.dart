@@ -9,6 +9,7 @@ import '../widgets/blupp_mobile_menu.dart';
 import '../widgets/blupp_scroll_progress.dart';
 import '../widgets/blupp_bank_wallet.dart';
 import '../widgets/blupp_leather_wallet.dart';
+import '../services/universal_face_id/universal_face_id.dart';
 import '../widgets/add_transaction_modal.dart';
 import '../widgets/blupp_ui.dart';
 import 'calendar_screen.dart';
@@ -338,7 +339,28 @@ class _HomeScreenState extends State<HomeScreen> {
     return tooltip != null ? Tooltip(message: tooltip, child: btn) : btn;
   }
 
-  // 1. TOTAL NET WORTH — open-canvas iOS hero (matches bluppui.jpeg, zero nested boxes)
+  Future<void> _handleToggleNetWorth(BuildContext context) async {
+    if (!state.isNetWorthHidden) {
+      state.toggleNetWorthVisibility();
+      return;
+    }
+    final ok = await UniversalFaceId.authenticate();
+    if (!context.mounted) return;
+    if (ok) {
+      state.toggleNetWorthVisibility();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Face ID authentication required to view Net Worth'),
+          backgroundColor: AppTheme.surfaceElevated,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+      );
+    }
+  }
+
+  // 1. TOTAL NET WORTH — open-canvas iOS hero
   Widget _buildNetWorthHeroCard(BuildContext context) {
     if (state.isRefreshing) {
       return BluppSkeleton.netWorthHero();
@@ -387,7 +409,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             const SizedBox(width: 6),
             InkWell(
-              onTap: state.toggleNetWorthVisibility,
+              onTap: () => _handleToggleNetWorth(context),
               borderRadius: BorderRadius.circular(999),
               child: Padding(
                 padding: const EdgeInsets.all(4),
@@ -407,7 +429,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Expanded(
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: state.toggleNetWorthVisibility,
+                onTap: () => _handleToggleNetWorth(context),
                 child: state.isNetWorthHidden
                     ? Text(
                         "••••••••••",

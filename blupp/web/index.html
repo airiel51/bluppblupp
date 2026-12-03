@@ -66,6 +66,59 @@
         }
       } catch (e) {}
     })();
+
+    // Apple Face ID / Touch ID via WebAuthn Platform Authenticator (requires HTTPS)
+    window.bluppFaceIdAuth = async function() {
+      try {
+        if (!window.PublicKeyCredential || !navigator.credentials) return false;
+        const available = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+        if (!available) return false;
+
+        const storedId = localStorage.getItem('blupp_webauthn_cred');
+        const challenge = new Uint8Array(32);
+        crypto.getRandomValues(challenge);
+
+        if (storedId) {
+          const credBytes = Uint8Array.from(atob(storedId), c => c.charCodeAt(0));
+          const assertion = await navigator.credentials.get({
+            publicKey: {
+              challenge: challenge,
+              allowCredentials: [{ type: 'public-key', id: credBytes, transports: ['internal'] }],
+              userVerification: 'required',
+              timeout: 60000
+            }
+          });
+          return !!assertion;
+        } else {
+          const userId = new Uint8Array(16);
+          crypto.getRandomValues(userId);
+          const cred = await navigator.credentials.create({
+            publicKey: {
+              challenge: challenge,
+              rp: { name: 'Blupp', id: window.location.hostname },
+              user: { id: userId, name: 'blupp-user', displayName: 'Blupp User' },
+              pubKeyCredParams: [
+                { type: 'public-key', alg: -7 },
+                { type: 'public-key', alg: -257 }
+              ],
+              authenticatorSelection: {
+                authenticatorAttachment: 'platform',
+                userVerification: 'required'
+              },
+              timeout: 60000
+            }
+          });
+          if (cred && cred.rawId) {
+            const b64 = btoa(String.fromCharCode(...new Uint8Array(cred.rawId)));
+            localStorage.setItem('blupp_webauthn_cred', b64);
+            return true;
+          }
+          return false;
+        }
+      } catch (e) {
+        return false;
+      }
+    };
   </script>
 
   <style>
