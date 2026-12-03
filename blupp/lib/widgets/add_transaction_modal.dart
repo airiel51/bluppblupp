@@ -30,9 +30,9 @@ class AddTransactionModal extends StatefulWidget {
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppTheme.surface,
+      backgroundColor: AppTheme.background,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (_) => AddTransactionModal(
         state: state,
@@ -59,6 +59,7 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
   late DateTime _selectedDate;
   late TimeOfDay _selectedTime;
   bool _updateBankBalance = true;
+  bool _showMoreOptions = false;
 
   String? _errorWhere;
   String? _errorWhy;
@@ -207,61 +208,40 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Drag handle
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 14),
+                decoration: BoxDecoration(
+                  color: AppTheme.surfaceBorder,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+            ),
             // Modal Title Bar
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: _isPastDate
-                            ? AppTheme.warningAmber.withValues(alpha: 0.15)
-                            : AppTheme.primaryTeal.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Icon(
-                        _isPastDate ? Icons.history_rounded : (isEditing ? Icons.edit_note_rounded : Icons.add_card_rounded),
-                        color: _isPastDate ? AppTheme.warningAmber : AppTheme.primaryTeal,
-                        size: 20,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          isEditing
-                              ? "Edit Transaction"
-                              : (_isPastDate ? "Log Forgotten Entry" : "New Transaction"),
-                          style: TextStyle(
-                            color: AppTheme.textPrimary,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: -0.4,
-                          ),
-                        ),
-                        Text(
-                          _isPastDate
-                              ? "Backdated to ${_formatFriendlyDate(_selectedDate)}"
-                              : "Record financial activity",
-                          style: TextStyle(
-                            color: _isPastDate ? AppTheme.warningAmber : AppTheme.textMuted,
-                            fontSize: 11,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                Text(
+                  isEditing
+                      ? "Edit Transaction"
+                      : (_isPastDate ? "Log Past Entry" : "New Transaction"),
+                  style: TextStyle(
+                    color: AppTheme.textPrimary,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.5,
+                  ),
                 ),
                 IconButton(
-                  icon: Icon(Icons.close, color: AppTheme.textMuted),
+                  icon: Icon(Icons.close_rounded, color: AppTheme.textMuted, size: 22),
                   onPressed: () => Navigator.pop(context),
                 ),
               ],
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
 
             if (_errorWhere != null && _errorWhy != null) ...[
               BluppFieldError(where: _errorWhere!, why: _errorWhy!),
@@ -396,7 +376,8 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
             ),
             const SizedBox(height: 14),
 
-            // 4. Currency Selector Row
+            // 4. Currency Selector Row (collapsed by default)
+            if (_showMoreOptions) ...[
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -459,6 +440,9 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
               ],
             ),
             const SizedBox(height: 10),
+
+            const SizedBox(height: 14),
+            ], // end _showMoreOptions for Currency
 
             // 5. Amount
             TextField(
@@ -670,7 +654,36 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
               ),
             ),
-            const SizedBox(height: 22),
+            const SizedBox(height: 12),
+
+            // Toggle for Currency & advanced options
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => setState(() => _showMoreOptions = !_showMoreOptions),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      _showMoreOptions ? "Fewer options" : "More options (currency)",
+                      style: TextStyle(
+                        color: AppTheme.textMuted,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Icon(
+                      _showMoreOptions ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+                      size: 16,
+                      color: AppTheme.textMuted,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
 
             // 10. Submit Button
             SizedBox(
