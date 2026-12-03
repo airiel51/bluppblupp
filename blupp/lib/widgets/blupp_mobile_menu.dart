@@ -4,6 +4,8 @@ import '../theme/app_theme.dart';
 import 'blupp_avatar.dart';
 import 'blupp_search_dialog.dart';
 import 'blupp_faq_and_contact.dart';
+import '../screens/calendar_screen.dart';
+import '../screens/fomo_screen.dart';
 
 class BluppMobileMenu extends StatelessWidget {
   final FinanceState state;
@@ -167,37 +169,37 @@ class BluppMobileMenu extends StatelessWidget {
             context,
             index: 0,
             icon: Icons.home_rounded,
-            title: 'Home & Net Worth',
+            title: 'Home',
           ),
           _buildNavTile(
             context,
             index: 1,
             icon: Icons.receipt_long_rounded,
-            title: 'Expenses & Transactions',
+            title: 'Activity',
           ),
           _buildNavTile(
             context,
             index: 2,
             icon: Icons.insights_rounded,
-            title: 'Analytics & Cash Flow',
+            title: 'Insights',
           ),
           _buildNavTile(
             context,
             index: 3,
-            icon: Icons.auto_awesome_rounded,
-            title: 'FOMO AI Advisor',
+            icon: Icons.person_rounded,
+            title: 'Profile',
           ),
-          _buildNavTile(
+          _buildRouteTile(
             context,
-            index: 4,
             icon: Icons.calendar_month_rounded,
-            title: 'Scheduled Bills & Calendar',
+            title: 'Plan & Subscriptions',
+            page: CalendarScreen(state: state),
           ),
-          _buildNavTile(
+          _buildRouteTile(
             context,
-            index: 5,
-            icon: Icons.settings_outlined,
-            title: 'Profile & Settings',
+            icon: Icons.psychology_alt_rounded,
+            title: 'Spending Check',
+            page: FomoScreen(state: state),
           ),
 
           const SizedBox(height: 10),
@@ -246,6 +248,49 @@ class BluppMobileMenu extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildRouteTile(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required Widget page,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(10),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: () {
+            final navigator = Navigator.of(context);
+            navigator.pop();
+            navigator.push(MaterialPageRoute(builder: (_) => page));
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Row(
+              children: [
+                Icon(icon, size: 20, color: AppTheme.textSecondary),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: TextStyle(
+                      color: AppTheme.textPrimary,
+                      fontWeight: FontWeight.w500,
+                      fontSize: 13.5,
+                    ),
+                  ),
+                ),
+                Icon(Icons.chevron_right_rounded, size: 18, color: AppTheme.textMuted),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

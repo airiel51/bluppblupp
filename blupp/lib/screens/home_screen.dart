@@ -6,17 +6,14 @@ import '../widgets/blupp_states.dart';
 import '../widgets/blupp_forms.dart';
 import '../widgets/blupp_avatar.dart';
 import '../widgets/ai_safe_to_spend_card.dart';
-import '../widgets/ai_quick_log_sheet.dart';
 import '../widgets/ai_receipt_scanner_sheet.dart';
-import '../services/ios_shortcut_service.dart';
-import '../widgets/shortcut_transaction_sheet.dart';
-import '../widgets/blupp_search_dialog.dart';
 import '../widgets/blupp_mobile_menu.dart';
 import '../widgets/blupp_scroll_progress.dart';
 import '../widgets/blupp_bank_wallet.dart';
 import '../widgets/add_transaction_modal.dart';
 import '../widgets/blupp_ui.dart';
-import 'subscriptions_screen.dart';
+import 'calendar_screen.dart';
+import 'fomo_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final FinanceState state;
@@ -34,7 +31,6 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final ScrollController _scrollController = ScrollController();
-  final GlobalKey _themeToggleKey = GlobalKey();
 
   FinanceState get state => widget.state;
   Function(int) get onNavigateTab => widget.onNavigateTab;
@@ -92,7 +88,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              // Left Column: Net Worth Hero, Action Strip, Safe to Spend, Recent Activity
+                              // Left Column: Net Worth Hero, Action Strip, Safe to Spend, Coming Up
                               Expanded(
                                 flex: 6,
                                 child: Column(
@@ -104,29 +100,27 @@ class _HomeScreenState extends State<HomeScreen> {
                                     const SizedBox(height: 20),
                                     AiSafeToSpendCard(state: state),
                                     const SizedBox(height: 28),
-                                    _buildRecentTransactionsSection(context),
+                                    _buildComingUpSection(context),
                                   ],
                                 ),
                               ),
                               const SizedBox(width: 28),
-                              // Right Column: Bank Accounts Wallet, Investments, Loans
+                              // Right Column: Accounts overview + Recent Activity
                               Expanded(
                                 flex: 6,
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    _buildBankAccountsSection(context),
+                                    _buildAccountsStrip(context),
                                     const SizedBox(height: 28),
-                                    _buildInvestmentsSection(context),
-                                    const SizedBox(height: 28),
-                                    _buildLoansSection(context),
+                                    _buildRecentTransactionsSection(context),
                                   ],
                                 ),
                               ),
                             ],
                           )
                         else
-                          // Mobile iOS Single-Column Stack (open canvas -> actions -> cards -> grouped lists)
+                          // Mobile single-column: overview -> actions -> safe to spend -> plan -> accounts -> activity
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -136,13 +130,11 @@ class _HomeScreenState extends State<HomeScreen> {
                               const SizedBox(height: 20),
                               AiSafeToSpendCard(state: state),
                               const SizedBox(height: 28),
-                              _buildBankAccountsSection(context),
+                              _buildComingUpSection(context),
+                              const SizedBox(height: 28),
+                              _buildAccountsStrip(context),
                               const SizedBox(height: 28),
                               _buildRecentTransactionsSection(context),
-                              const SizedBox(height: 28),
-                              _buildInvestmentsSection(context),
-                              const SizedBox(height: 28),
-                              _buildLoansSection(context),
                             ],
                           ),
                         const SizedBox(height: 60),
@@ -214,105 +206,25 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
         const SizedBox(width: 8),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _headerCircleBtn(
-              icon: Icons.search_rounded,
-              tooltip: 'Search',
-              onTap: () => BluppSearchDialog.show(context, state: state, onNavigateTab: onNavigateTab),
-            ),
-            const SizedBox(width: 8),
-            _headerCircleBtn(
-              key: _themeToggleKey,
-              icon: AppTheme.isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
-              iconColor: AppTheme.isDark ? AppTheme.accentLime : AppTheme.textPrimary,
-              tooltip: 'Toggle theme',
-              onTap: () => _toggleThemeWithReveal(context),
-            ),
-            if (!isCompact) ...[
-              const SizedBox(width: 8),
-              _headerCircleBtn(
-                icon: state.isFullScreenLayout ? Icons.fullscreen_rounded : Icons.crop_free_rounded,
-                iconColor: state.isFullScreenLayout ? AppTheme.accentInk : AppTheme.textSecondary,
-                tooltip: state.isFullScreenLayout ? 'Standard view' : 'Full screen view',
-                onTap: () => setState(() => state.toggleFullScreenLayout()),
-              ),
-              const SizedBox(width: 8),
-              _headerCircleBtn(
-                icon: Icons.menu_rounded,
-                tooltip: 'Menu',
-                onTap: () => BluppMobileMenu.show(context, state: state, currentTabIndex: 0, onNavigateTab: onNavigateTab),
-              ),
-            ],
-            const SizedBox(width: 8),
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                _headerCircleBtn(
-                  icon: Icons.notifications_none_rounded,
-                  tooltip: 'Notifications',
-                  onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: const Text("You're all caught up."),
-                        backgroundColor: AppTheme.surfaceLight,
-                        behavior: SnackBarBehavior.floating,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                    );
-                  },
-                ),
-                Positioned(
-                  top: 2,
-                  right: 2,
-                  child: Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: AppTheme.expenseCoral,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: AppTheme.background, width: 1.5),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(width: 8),
-            BluppAvatar(
-              state: state,
-              size: isCompact ? 38 : 40,
-              showEditBadge: false,
-              onTap: () => onNavigateTab(5),
-            ),
-          ],
+        _headerCircleBtn(
+          icon: Icons.more_horiz_rounded,
+          tooltip: 'Menu',
+          onTap: () => BluppMobileMenu.show(
+            context,
+            state: state,
+            currentTabIndex: 0,
+            onNavigateTab: onNavigateTab,
+          ),
+        ),
+        const SizedBox(width: 8),
+        BluppAvatar(
+          state: state,
+          size: isCompact ? 38 : 40,
+          showEditBadge: false,
+          onTap: () => onNavigateTab(3),
         ),
       ],
     );
-  }
-
-  void _toggleThemeWithReveal(BuildContext context) {
-    final box = _themeToggleKey.currentContext?.findRenderObject() as RenderBox?;
-    final origin = box != null
-        ? box.localToGlobal(box.size.center(Offset.zero))
-        : Offset(MediaQuery.sizeOf(context).width - 80, 48);
-    final nextIsDark = !AppTheme.isDark;
-    final targetBg = nextIsDark ? const Color(0xFF0B0B0D) : const Color(0xFFF4F4F6);
-
-    state.toggleThemeMode();
-
-    if (MediaQuery.disableAnimationsOf(context)) return;
-
-    final overlay = Overlay.of(context, rootOverlay: true);
-    late OverlayEntry entry;
-    entry = OverlayEntry(
-      builder: (_) => _ThemeRadialWave(
-        origin: origin,
-        color: targetBg,
-        onDone: () => entry.remove(),
-      ),
-    );
-    overlay.insert(entry);
   }
 
   Widget _headerCircleBtn({
@@ -360,12 +272,11 @@ class _HomeScreenState extends State<HomeScreen> {
         Row(
           children: [
             Text(
-              "TOTAL NET WORTH",
+              "Total balance",
               style: TextStyle(
                 color: AppTheme.textSecondary,
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.7,
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
               ),
             ),
             const SizedBox(width: 6),
@@ -382,43 +293,38 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
             const Spacer(),
-            InkWell(
-              onTap: () => _showNetWorthFormulaSheet(context),
-              borderRadius: BorderRadius.circular(999),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                child: Text(
-                  "Formula",
-                  style: TextStyle(
-                    color: AppTheme.textMuted,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
+            PopupMenuButton<String>(
+              tooltip: 'Net worth options',
+              padding: EdgeInsets.zero,
+              icon: Icon(Icons.more_horiz_rounded, size: 18, color: AppTheme.textMuted),
+              color: AppTheme.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: BorderSide(color: AppTheme.surfaceBorder),
+              ),
+              onSelected: (value) {
+                if (value == 'formula') {
+                  _showNetWorthFormulaSheet(context);
+                } else if (value == 'refresh') {
+                  state.refreshData();
+                }
+              },
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: 'formula',
+                  child: Text(
+                    'How this is calculated',
+                    style: TextStyle(color: AppTheme.textPrimary, fontSize: 13),
                   ),
                 ),
-              ),
-            ),
-            const SizedBox(width: 4),
-            InkWell(
-              onTap: () => state.refreshData(),
-              borderRadius: BorderRadius.circular(999),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.refresh_rounded, size: 13, color: AppTheme.accentInk),
-                    const SizedBox(width: 3),
-                    Text(
-                      "Sync",
-                      style: TextStyle(
-                        color: AppTheme.accentInk,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
+                PopupMenuItem(
+                  value: 'refresh',
+                  child: Text(
+                    'Refresh data',
+                    style: TextStyle(color: AppTheme.textPrimary, fontSize: 13),
+                  ),
                 ),
-              ),
+              ],
             ),
           ],
         ),
@@ -511,22 +417,13 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // Single unified iOS action strip (replaces both AI dock + 4-box quick actions)
+  // One primary action, two quiet shortcuts. Everything else lives behind +.
   Widget _buildActionStrip(BuildContext context) {
     return Row(
       children: [
-        // 1. Primary acid-lime pill: Quick-Log
         Expanded(
-          flex: 5,
           child: InkWell(
-            onTap: () {
-              showModalBottomSheet(
-                context: context,
-                isScrollControlled: true,
-                backgroundColor: Colors.transparent,
-                builder: (_) => AiQuickLogSheet(state: state),
-              );
-            },
+            onTap: () => AddTransactionModal.show(context, state: state),
             borderRadius: BorderRadius.circular(AppTheme.radiusPill),
             child: Container(
               height: 46,
@@ -538,11 +435,11 @@ class _HomeScreenState extends State<HomeScreen> {
               child: const Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.bolt_rounded, size: 17, color: Color(0xFF0B0B0D)),
+                  Icon(Icons.add_rounded, size: 19, color: Color(0xFF0B0B0D)),
                   SizedBox(width: 6),
                   Flexible(
                     child: Text(
-                      "Quick-Log",
+                      'Add expense',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -558,86 +455,8 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
         const SizedBox(width: 8),
-
-        // 2. Dark pill: Monthly Subscriptions
-        Expanded(
-          flex: 4,
-          child: InkWell(
-            onTap: () => SubscriptionsScreen.show(context, state),
-            borderRadius: BorderRadius.circular(AppTheme.radiusPill),
-            child: Container(
-              height: 46,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                color: AppTheme.surfaceLight,
-                borderRadius: BorderRadius.circular(AppTheme.radiusPill),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.event_repeat_rounded, size: 16, color: AppTheme.textPrimary),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      "Subs",
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: AppTheme.textPrimary,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-
-        // 3. Circular icon: Paste Bank SMS
         Tooltip(
-          message: 'Paste Bank SMS',
-          child: InkWell(
-            onTap: () async {
-              final parsed = await IosShortcutService.instance.pasteFromClipboard(state);
-              if (parsed != null && context.mounted) {
-                ShortcutTransactionSheet.show(
-                  context: context,
-                  parsed: parsed,
-                  rawText: "Copied: ${parsed.title} (RM ${parsed.amount.toStringAsFixed(2)})",
-                  state: state,
-                  sourceLabel: 'Pasted Bank Notification',
-                );
-              } else if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: const Text("Copy a bank SMS or receipt first."),
-                    backgroundColor: AppTheme.surfaceLight,
-                    behavior: SnackBarBehavior.floating,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                );
-              }
-            },
-            borderRadius: BorderRadius.circular(999),
-            child: Container(
-              width: 46,
-              height: 46,
-              decoration: BoxDecoration(
-                color: AppTheme.surfaceLight,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(Icons.content_paste_rounded, size: 18, color: AppTheme.accentLavender),
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-
-        // 4. Circular icon: Scan Receipt
-        Tooltip(
-          message: 'Scan Receipt',
+          message: 'Scan receipt',
           child: InkWell(
             onTap: () {
               showModalBottomSheet(
@@ -655,11 +474,379 @@ class _HomeScreenState extends State<HomeScreen> {
                 color: AppTheme.surfaceLight,
                 shape: BoxShape.circle,
               ),
-              child: Icon(Icons.document_scanner_rounded, size: 18, color: AppTheme.textPrimary),
+              child: Icon(Icons.document_scanner_rounded, size: 18, color: AppTheme.textSecondary),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Tooltip(
+          message: 'Check a purchase',
+          child: InkWell(
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => FomoScreen(state: state)),
+            ),
+            borderRadius: BorderRadius.circular(999),
+            child: Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(
+                color: AppTheme.surfaceLight,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(Icons.psychology_alt_rounded, size: 18, color: AppTheme.textSecondary),
             ),
           ),
         ),
       ],
+    );
+  }
+
+  // Upcoming bills and plans, with one clear entry to the full Plan screen.
+  Widget _buildComingUpSection(BuildContext context) {
+    final now = DateTime.now();
+    final endOfWeek = now.add(const Duration(days: 7));
+    final plans = state.plannedExpenses
+        .where((p) => !p.date.isBefore(DateTime(now.year, now.month, now.day)) && p.date.isBefore(endOfWeek))
+        .toList()
+      ..sort((a, b) => a.date.compareTo(b.date));
+    final upcoming = plans.take(3).toList();
+    final total = plans.fold<double>(0, (sum, p) => sum + p.amount);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text(
+              'Coming up',
+              style: TextStyle(
+                color: AppTheme.textPrimary,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const Spacer(),
+            TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => CalendarScreen(state: state)),
+              ),
+              style: TextButton.styleFrom(
+                foregroundColor: AppTheme.accentInk,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                minimumSize: const Size(0, 32),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: const Text('Open plan', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        if (upcoming.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: AppTheme.cardDecoration(radius: AppTheme.radiusLg),
+            child: Row(
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: AppTheme.accentTint,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(Icons.event_available_rounded, color: AppTheme.accentInk, size: 19),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Nothing due this week',
+                        style: TextStyle(color: AppTheme.textPrimary, fontSize: 13.5, fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Plan a bill or a purchase before it happens.',
+                        style: TextStyle(color: AppTheme.textMuted, fontSize: 11.5),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right_rounded, color: AppTheme.textMuted, size: 20),
+              ],
+            ),
+          )
+        else
+          Container(
+            decoration: AppTheme.cardDecoration(radius: AppTheme.radiusLg),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                for (var i = 0; i < upcoming.length; i++) ...[
+                  InkWell(
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => CalendarScreen(state: state)),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: AppTheme.warningAmber.withValues(alpha: 0.14),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              Icons.event_outlined,
+                              color: AppTheme.warningAmber,
+                              size: 18,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  upcoming[i].title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: AppTheme.textPrimary,
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${upcoming[i].date.day}/${upcoming[i].date.month} • ${upcoming[i].isRecurring ? 'Recurring' : 'One-off'}',
+                                  style: TextStyle(color: AppTheme.textMuted, fontSize: 11.5),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Text(
+                            AppTheme.formatCurrency(upcoming[i].amount),
+                            style: AppTheme.numeric(size: 13, weight: FontWeight.w600, letterSpacing: -0.2),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (i < upcoming.length - 1)
+                    Divider(
+                      height: 0.6,
+                      indent: 66,
+                      endIndent: 16,
+                      color: AppTheme.surfaceBorder.withValues(alpha: 0.6),
+                    ),
+                ],
+                if (plans.length > upcoming.length)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                    child: Row(
+                      children: [
+                        Text(
+                          '+${plans.length - upcoming.length} more this week',
+                          style: TextStyle(color: AppTheme.textMuted, fontSize: 11),
+                        ),
+                        const Spacer(),
+                        Text(
+                          AppTheme.formatCurrency(total),
+                          style: TextStyle(color: AppTheme.textMuted, fontSize: 11, fontWeight: FontWeight.w600),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  // Compact account overview. Management lives on a dedicated screen.
+  Widget _buildAccountsStrip(BuildContext context) {
+    final banks = state.bankAccounts;
+    final total = state.totalBankBalance;
+    final investments = state.totalInvestmentsAndSavings;
+    final loans = state.totalLoans;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text(
+              'Accounts',
+              style: TextStyle(
+                color: AppTheme.textPrimary,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const Spacer(),
+            TextButton(
+              onPressed: () => _openWallet(context),
+              style: TextButton.styleFrom(
+                foregroundColor: AppTheme.accentInk,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                minimumSize: const Size(0, 32),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: const Text('Manage', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        InkWell(
+          onTap: () => _openWallet(context),
+          borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: AppTheme.cardDecoration(radius: AppTheme.radiusLg),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: AppTheme.accentTint,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(Icons.account_balance_wallet_rounded, color: AppTheme.accentInk, size: 20),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'In banks',
+                            style: TextStyle(color: AppTheme.textMuted, fontSize: 11.5),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            AppTheme.formatCurrency(total),
+                            style: AppTheme.numeric(size: 19, weight: FontWeight.w700, letterSpacing: -0.5),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.chevron_right_rounded, color: AppTheme.textMuted, size: 20),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildAccountMiniStat(
+                        '${banks.length} ${banks.length == 1 ? 'bank' : 'banks'}',
+                        'Linked',
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _buildAccountMiniStat(
+                        AppTheme.formatCurrency(investments),
+                        'Investments',
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _buildAccountMiniStat(
+                        '-${AppTheme.formatCurrency(loans)}',
+                        'Loans',
+                        color: loans > 0 ? AppTheme.expenseCoral : AppTheme.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAccountMiniStat(String value, String label, {Color? color}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            value,
+            maxLines: 1,
+            style: AppTheme.numeric(
+              size: 12.5,
+              weight: FontWeight.w600,
+              letterSpacing: -0.2,
+              color: color ?? AppTheme.textPrimary,
+            ),
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(color: AppTheme.textMuted, fontSize: 10.5),
+        ),
+      ],
+    );
+  }
+
+  void _openWallet(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (walletContext) => Scaffold(
+          backgroundColor: AppTheme.background,
+          appBar: AppBar(
+            backgroundColor: AppTheme.background,
+            elevation: 0,
+            surfaceTintColor: Colors.transparent,
+            title: Text(
+              'Wallet',
+              style: TextStyle(
+                color: AppTheme.textPrimary,
+                fontSize: 24,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.8,
+              ),
+            ),
+          ),
+          body: ListenableBuilder(
+            listenable: state,
+            builder: (context, _) => SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                8,
+                20,
+                32 + MediaQuery.paddingOf(context).bottom,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildBankAccountsSection(context),
+                  const SizedBox(height: 28),
+                  _buildInvestmentsSection(context),
+                  const SizedBox(height: 28),
+                  _buildLoansSection(context),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -1073,55 +1260,25 @@ class _HomeScreenState extends State<HomeScreen> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              "Recent Activity",
+              "Latest Transactions",
               style: TextStyle(
                 color: AppTheme.textPrimary,
                 fontSize: 16,
-                fontWeight: FontWeight.w500,
+                fontWeight: FontWeight.w600,
               ),
             ),
-            Row(
-              children: [
-                InkWell(
-                  onTap: () => AddTransactionModal.show(context, state: state),
-                  borderRadius: BorderRadius.circular(8),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: AppTheme.primaryTeal.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: AppTheme.primaryTeal.withValues(alpha: 0.3)),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.add_rounded, size: 14, color: AppTheme.primaryTeal),
-                        const SizedBox(width: 4),
-                        Text(
-                          "Add Entry",
-                          style: TextStyle(
-                            color: AppTheme.primaryTeal,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                GestureDetector(
-                  onTap: () => onNavigateTab(1),
-                  child: const Text(
-                    "View All",
-                    style: TextStyle(
-                      color: AppTheme.primaryTeal,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-              ],
+            TextButton(
+              onPressed: () => onNavigateTab(1),
+              style: TextButton.styleFrom(
+                foregroundColor: AppTheme.accentInk,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                minimumSize: const Size(0, 32),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: const Text(
+                "View all",
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+              ),
             ),
           ],
         ),

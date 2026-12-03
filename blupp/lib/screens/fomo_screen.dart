@@ -170,12 +170,14 @@ class _FomoScreenState extends State<FomoScreen> {
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         title: Text(
-          "FOMO Advisor",
+          "Spending Check",
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             color: AppTheme.textPrimary,
-            fontSize: 26,
+            fontSize: 22,
             fontWeight: FontWeight.w700,
-            letterSpacing: -0.9,
+            letterSpacing: -0.6,
           ),
         ),
         actions: [
@@ -230,13 +232,6 @@ class _FomoScreenState extends State<FomoScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildIntroHero(),
-            const SizedBox(height: 16),
-
-            // Conversational AI Devil's Advocate Live Chat Banner
-            _buildDevilsAdvocateHeroBanner(),
-            const SizedBox(height: 20),
-
             _buildInputCard(),
             const SizedBox(height: 24),
 
@@ -253,6 +248,7 @@ class _FomoScreenState extends State<FomoScreen> {
     );
   }
 
+  // ignore: unused_element
   Widget _buildIntroHero() {
     return Container(
       padding: const EdgeInsets.all(18),
@@ -1060,6 +1056,7 @@ class _FomoScreenState extends State<FomoScreen> {
     );
   }
 
+  // ignore: unused_element
   Widget _buildDevilsAdvocateHeroBanner() {
     return InkWell(
       onTap: () => _showAiDevilsAdvocateSheet(context),

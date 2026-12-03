@@ -4,6 +4,7 @@ import '../models/finance_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/blupp_ui.dart';
 import '../widgets/category_budget_sheet.dart';
+import 'fomo_screen.dart';
 
 class AnalyticsScreen extends StatefulWidget {
   final FinanceState state;
@@ -114,7 +115,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             BluppSegmentedTabs(
-              labels: const ['All', 'Income', 'Outcome', 'Budget'],
+              labels: const ['All', 'Income', 'Outcome', 'Savings'],
               selectedIndex: _selectedFilter,
               onChanged: (i) {
                 setState(() => _selectedFilter = i);
@@ -133,13 +134,10 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
             ),
             const SizedBox(height: 18),
 
-            _buildIncomeOutcomeGrid(totalIncome, totalExpense),
-            const SizedBox(height: 14),
-
             _buildLavenderInsightBanner(context, dailyAllowance, remainingDays, budget, totalExpense),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
 
-            _buildSpendingEquation(budget, totalExpense, spendingBalanceLeft),
+            _buildSpendingCheckCard(context),
             const SizedBox(height: 24),
 
             _buildCategoryBreakdownSection(breakdown, totalExpense),
@@ -166,7 +164,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
         heroAmount = totalIncome;
         break;
       case 2:
-        heroLabel = 'TOTAL OUTCOME THIS MONTH';
+        heroLabel = 'TOTAL SPENT THIS MONTH';
         heroAmount = totalExpense;
         break;
       case 3:
@@ -255,6 +253,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
     );
   }
 
+  // ignore: unused_element
   Widget _buildIncomeOutcomeGrid(double totalIncome, double totalExpense) {
     return Row(
       children: [
@@ -380,6 +379,61 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
     );
   }
 
+  Widget _buildSpendingCheckCard(BuildContext context) {
+    final avoided = widget.state.fomoWishlist.where((w) => w.avoided).length;
+    final saved = widget.state.totalFomoSaved;
+    return InkWell(
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => FomoScreen(state: widget.state)),
+      ),
+      borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: AppTheme.cardDecoration(radius: AppTheme.radiusLg),
+        child: Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: AppTheme.accentTint,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(Icons.psychology_alt_rounded, color: AppTheme.accentInk, size: 20),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Check a purchase',
+                    style: TextStyle(
+                      color: AppTheme.textPrimary,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    avoided > 0
+                        ? 'You avoided ${AppTheme.formatCurrency(saved)} in impulse buys'
+                        : 'See how a purchase affects this month',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: AppTheme.textMuted, fontSize: 11.5),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: AppTheme.textMuted, size: 20),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ignore: unused_element
   Widget _buildSpendingEquation(double budget, double totalExpense, double balanceLeft) {
     return Container(
       padding: const EdgeInsets.all(16),

@@ -1005,6 +1005,64 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
+  Widget _buildPersonalityCard(BuildContext context) {
+    final diagnosis = state.aiDiagnosis;
+    final score = state.financialHealthScore;
+    final grade = state.financialHealthGrade;
+    return InkWell(
+      onTap: () => _showAiPersonaDiagnosisSheet(context),
+      borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: AppTheme.cardDecoration(
+          radius: AppTheme.radiusLg,
+          gradient: AppTheme.heroGradient(accent: diagnosis.badgeColor),
+          borderColor: diagnosis.badgeColor.withValues(alpha: 0.24),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: diagnosis.badgeColor.withValues(alpha: 0.16),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(diagnosis.icon, color: diagnosis.badgeColor, size: 21),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    state.userPersona,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: AppTheme.textPrimary,
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    'Financial health $score/100 • $grade',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: AppTheme.textMuted, fontSize: 11.5),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: AppTheme.textMuted, size: 20),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ignore: unused_element
   Widget _buildFinancialStatisticsSection(BuildContext context) {
     final healthScore = state.financialHealthScore;
     final healthGrade = state.financialHealthGrade;
@@ -3856,181 +3914,9 @@ class ProfileScreen extends StatelessWidget {
               ),
               const SizedBox(height: 20),
 
-              // 2. FINANCIAL INTELLIGENCE & PERFORMANCE STATISTICS
-              _buildFinancialStatisticsSection(context),
-              const SizedBox(height: 20),
-
-              // 3. AVATAR & IDENTITY STUDIO CARD
-              Text(
-                "AVATAR & IDENTITY STUDIO",
-                style: TextStyle(
-                  color: AppTheme.textSecondary,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.8,
-                ),
-              ),
-              const SizedBox(height: 10),
-              InteractiveCard(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    BluppAvatar(
-                      state: state,
-                      size: 52,
-                      showEditBadge: false,
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            state.hasCustomProfileImage
-                                ? "Custom Photo Avatar"
-                                : state.avatarType == 'preset'
-                                    ? "Preset: ${FinanceState.characterAvatarPresets[state.avatarPresetIndex]['name']}"
-                                    : "Monogram Initial",
-                            style: TextStyle(
-                              color: AppTheme.textPrimary,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            "Persona: ${state.userPersona}",
-                            style: TextStyle(color: AppTheme.textSecondary, fontSize: 11),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    ElevatedButton.icon(
-                      onPressed: () => _showAvatarStudioSheet(context),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.primaryTeal,
-                        foregroundColor: Colors.black,
-                        elevation: 0,
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                      ),
-                      icon: const Icon(Icons.palette_outlined, size: 15),
-                      label: const Text(
-                        "Studio",
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-
-              // PRIVACY & QUICK ACTIONS
-              Text(
-                "PRIVACY & QUICK ACTIONS",
-                style: TextStyle(
-                  color: AppTheme.textSecondary,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.8,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: InteractiveCard(
-                      onTap: () => state.toggleNetWorthVisibility(),
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Icon(
-                                state.isNetWorthHidden ? Icons.visibility_off_rounded : Icons.visibility_rounded,
-                                color: AppTheme.primaryTeal,
-                                size: 20,
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: state.isNetWorthHidden
-                                      ? AppTheme.warningAmber.withValues(alpha: 0.15)
-                                      : AppTheme.incomeMint.withValues(alpha: 0.15),
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Text(
-                                  state.isNetWorthHidden ? "HIDDEN" : "REVEALED",
-                                  style: TextStyle(
-                                    color: state.isNetWorthHidden ? AppTheme.warningAmber : AppTheme.incomeMint,
-                                    fontSize: 9,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            "Net Worth Privacy",
-                            style: TextStyle(color: AppTheme.textPrimary, fontSize: 13, fontWeight: FontWeight.w600),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            state.isNetWorthHidden ? "Amount is hidden ••••••" : "Amount is visible",
-                            style: TextStyle(color: AppTheme.textMuted, fontSize: 10),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: InteractiveCard(
-                      onTap: () => _showLinkedAccountsSheet(context),
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              const Icon(Icons.account_balance_wallet_outlined, color: AppTheme.incomeMint, size: 20),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: AppTheme.incomeMint.withValues(alpha: 0.15),
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Text(
-                                  "${state.bankAccounts.length + state.investments.length} LINKED",
-                                  style: const TextStyle(color: AppTheme.incomeMint, fontSize: 9, fontWeight: FontWeight.w700),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            "Linked Accounts",
-                            style: TextStyle(color: AppTheme.textPrimary, fontSize: 13, fontWeight: FontWeight.w600),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            "${state.bankAccounts.length} Banks • ${state.investments.length} Invest",
-                            style: TextStyle(color: AppTheme.textMuted, fontSize: 10),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 28),
+              // Compact money personality summary
+              _buildPersonalityCard(context),
+              const SizedBox(height: 24),
 
               // 2. ACCOUNT SECTION
               _buildSectionHeader('ACCOUNT'),

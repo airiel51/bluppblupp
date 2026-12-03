@@ -1,11 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import '../models/finance_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/blupp_states.dart';
-import '../widgets/ai_safe_to_spend_card.dart';
-import '../widgets/ai_quick_log_sheet.dart';
-import '../widgets/ai_receipt_scanner_sheet.dart';
 import '../widgets/category_budget_sheet.dart';
 import '../widgets/add_transaction_modal.dart';
 import '../widgets/blupp_ui.dart';
@@ -26,6 +22,7 @@ class _TrackingScreenState extends State<TrackingScreen>
   String _selectedCategoryFilter = 'all';
   String _searchQuery = '';
   String _expenseTimeframe = 'daily'; // 'daily', 'weekly', 'monthly'
+  bool _showSearch = false;
 
   @override
   void initState() {
@@ -48,7 +45,7 @@ class _TrackingScreenState extends State<TrackingScreen>
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         title: Text(
-          "Expenses",
+          "Activity",
           style: TextStyle(
             color: AppTheme.textPrimary,
             fontSize: 26,
@@ -58,32 +55,19 @@ class _TrackingScreenState extends State<TrackingScreen>
         ),
         actions: [
           IconButton(
-            icon: Icon(Icons.bolt_rounded, color: AppTheme.accentInk),
-            tooltip: "AI Quick-Log",
-            onPressed: () {
-              showModalBottomSheet(
-                context: context,
-                isScrollControlled: true,
-                backgroundColor: Colors.transparent,
-                builder: (_) => AiQuickLogSheet(state: widget.state),
-              );
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.document_scanner_rounded, color: AppTheme.accentLavender),
-            tooltip: "Scan Receipt/QR",
-            onPressed: () {
-              showModalBottomSheet(
-                context: context,
-                isScrollControlled: true,
-                backgroundColor: Colors.transparent,
-                builder: (_) => AiReceiptScannerSheet(state: widget.state),
-              );
-            },
+            icon: Icon(
+              _showSearch ? Icons.close_rounded : Icons.search_rounded,
+              color: AppTheme.textSecondary,
+            ),
+            tooltip: _showSearch ? "Close search" : "Search",
+            onPressed: () => setState(() {
+              _showSearch = !_showSearch;
+              if (!_showSearch) _searchQuery = '';
+            }),
           ),
           IconButton(
             icon: Icon(Icons.tune_rounded, color: AppTheme.textSecondary),
-            tooltip: "Budget Settings",
+            tooltip: "Budgets",
             onPressed: () => CategoryBudgetSheet.show(context, state: widget.state),
           ),
         ],
@@ -169,19 +153,10 @@ class _TrackingScreenState extends State<TrackingScreen>
           _buildTransfersTab(context),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: AppTheme.primaryTeal,
-        foregroundColor: Colors.black,
-        icon: const Icon(Icons.add_rounded, size: 22),
-        label: const Text(
-          "Add Entry",
-          style: TextStyle(fontWeight: FontWeight.w500, fontSize: 14),
-        ),
-        onPressed: () => _showAddTransactionModal(context),
-      ),
     );
   }
 
+  // ignore: unused_element
   Widget _buildSubscriptionsSummary(BuildContext context) {
     final state = widget.state;
     final active = state.activeRecurringExpenses.length;
@@ -292,41 +267,35 @@ class _TrackingScreenState extends State<TrackingScreen>
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 90),
       children: [
-        // Search Bar with Realistic Hints
-        TextField(
-          onChanged: (val) => setState(() => _searchQuery = val.trim()),
-          style: TextStyle(color: AppTheme.textPrimary, fontSize: 13),
-          decoration: InputDecoration(
-            hintText: "Search expenses (e.g. Starbucks, Groceries, Grab, Netflix)...",
-            hintStyle: TextStyle(color: AppTheme.textMuted.withValues(alpha: 0.6), fontSize: 12),
-            prefixIcon: Icon(Icons.search_rounded, color: AppTheme.textMuted, size: 18),
-            filled: true,
-            fillColor: AppTheme.surface,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide(color: AppTheme.surfaceBorder),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide(color: AppTheme.surfaceBorder),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide(color: AppTheme.primaryTeal),
+        // Search stays hidden until the user asks for it.
+        if (_showSearch) ...[
+          TextField(
+            autofocus: true,
+            onChanged: (val) => setState(() => _searchQuery = val.trim()),
+            style: TextStyle(color: AppTheme.textPrimary, fontSize: 13),
+            decoration: InputDecoration(
+              hintText: "Search expenses (e.g. Starbucks, Groceries, Grab)...",
+              hintStyle: TextStyle(color: AppTheme.textMuted.withValues(alpha: 0.7), fontSize: 12),
+              prefixIcon: Icon(Icons.search_rounded, color: AppTheme.textMuted, size: 18),
+              filled: true,
+              fillColor: AppTheme.surface,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: AppTheme.surfaceBorder),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: AppTheme.surfaceBorder),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: AppTheme.primaryTeal),
+              ),
             ),
           ),
-        ),
-        const SizedBox(height: 16),
-
-        // AI Safe-to-Spend Radar Card
-        AiSafeToSpendCard(state: widget.state)
-            .animate()
-            .fadeIn(duration: 250.ms)
-            .slideY(begin: 0.04, end: 0),
-        const SizedBox(height: 12),
-        _buildSubscriptionsSummary(context),
-        const SizedBox(height: 16),
+          const SizedBox(height: 14),
+        ],
 
         // Budget & Spend Summary Card (Adapts seamlessly per category)
         Container(
@@ -502,12 +471,6 @@ class _TrackingScreenState extends State<TrackingScreen>
         ),
         const SizedBox(height: 16),
 
-        // Category Budgets Overview Carousel (when viewing all)
-        if (!isCategoryFiltered) ...[
-          _buildCategoryBudgetsOverview(context),
-          const SizedBox(height: 20),
-        ],
-
         // Timeframe Selector: Daily, Weekly, Monthly
         _buildTimeframeSelector(),
         const SizedBox(height: 14),
@@ -528,6 +491,7 @@ class _TrackingScreenState extends State<TrackingScreen>
   }
 
   // --- CATEGORY BUDGETS OVERVIEW CAROUSEL ---
+  // ignore: unused_element
   Widget _buildCategoryBudgetsOverview(BuildContext context) {
     final budgetedCategories = widget.state.categories
         .where((c) => c.type == TransactionType.expense && widget.state.getCategoryBudget(c.id) > 0)

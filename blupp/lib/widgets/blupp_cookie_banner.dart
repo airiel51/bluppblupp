@@ -84,69 +84,67 @@ class _BluppCookieBannerState extends State<BluppCookieBanner> {
                   Row(
                     children: [
                       Container(
-                        padding: const EdgeInsets.all(6),
+                        padding: const EdgeInsets.all(5),
                         decoration: BoxDecoration(
                           color: AppTheme.primaryTeal.withValues(alpha: 0.15),
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
-                          Icons.cookie_outlined,
-                          size: 16,
+                          Icons.shield_outlined,
+                          size: 15,
                           color: AppTheme.primaryTeal,
                         ),
                       ),
                       const SizedBox(width: 10),
-                      Text(
-                        'Privacy & Cookie Preferences',
-                        style: TextStyle(
-                          color: AppTheme.textPrimary,
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
+                      Expanded(
+                        child: Text(
+                          'Your data stays private. No ad tracking.',
+                          style: TextStyle(
+                            color: AppTheme.textPrimary,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
-                      const Spacer(),
-                      IconButton(
-                        icon: Icon(Icons.close_rounded, size: 16, color: AppTheme.textMuted),
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
-                        onPressed: () => _handleConsent(false),
+                      GestureDetector(
+                        onTap: () => _handleConsent(false),
+                        behavior: HitTestBehavior.opaque,
+                        child: Padding(
+                          padding: const EdgeInsets.all(4),
+                          child: Icon(Icons.close_rounded, size: 16, color: AppTheme.textMuted),
+                        ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Blupp uses local storage and privacy-safe sync to securely save your financial accounts, envelope budgets, and AI insights. No third-party tracking or ad profiling.',
-                    style: TextStyle(
-                      color: AppTheme.textSecondary,
-                      fontSize: 12,
-                      height: 1.4,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 10),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
                       TextButton(
                         style: TextButton.styleFrom(
                           foregroundColor: AppTheme.textSecondary,
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                          textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          minimumSize: const Size(0, 32),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          textStyle: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
                         ),
                         onPressed: () => _handleConsent(false),
-                        child: const Text('Essential Only'),
+                        child: const Text('Essential only'),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 6),
                       ElevatedButton(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppTheme.primaryTeal,
                           foregroundColor: Colors.black,
                           elevation: 0,
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                          minimumSize: const Size(0, 32),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                          textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                          textStyle: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
                         ),
                         onPressed: () => _handleConsent(true),
-                        child: const Text('Accept All'),
+                        child: const Text('Accept'),
                       ),
                     ],
                   ),

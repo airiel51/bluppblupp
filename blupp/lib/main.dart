@@ -6,7 +6,6 @@ import 'screens/home_screen.dart';
 import 'screens/tracking_screen.dart';
 import 'screens/analytics_screen.dart';
 import 'screens/fomo_screen.dart';
-import 'screens/calendar_screen.dart';
 import 'screens/sign_in_screen.dart';
 import 'screens/profile_screen.dart';
 import 'services/supabase_service.dart';
@@ -17,6 +16,8 @@ import 'widgets/shortcut_transaction_sheet.dart';
 import 'widgets/ai_quick_log_sheet.dart';
 import 'widgets/blupp_search_dialog.dart';
 import 'widgets/blupp_cookie_banner.dart';
+import 'widgets/add_transaction_modal.dart';
+import 'widgets/ai_receipt_scanner_sheet.dart';
 import 'screens/not_found_screen.dart';
 import 'screens/splash_screen.dart';
 
@@ -236,8 +237,8 @@ class _MainNavigationShellState extends State<MainNavigationShell> with WidgetsB
   @override
   Widget build(BuildContext context) {
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
-    // Height of the floating navbar: 56px content + top padding + bottom safe area
-    final navbarHeight = 56.0 + bottomPadding.clamp(8.0, 40.0);
+    // Height of the floating navbar: 68px content + top padding + bottom safe area
+    final navbarHeight = 68.0 + bottomPadding.clamp(8.0, 40.0);
 
     return Focus(
       autofocus: true,
@@ -287,8 +288,6 @@ class _MainNavigationShellState extends State<MainNavigationShell> with WidgetsB
                     ),
                   1 => TrackingScreen(state: widget.state),
                   2 => AnalyticsScreen(state: widget.state),
-                  3 => FomoScreen(state: widget.state),
-                  4 => CalendarScreen(state: widget.state),
                   _ => ProfileScreen(state: widget.state),
                 },
               ),
@@ -303,11 +302,11 @@ class _MainNavigationShellState extends State<MainNavigationShell> with WidgetsB
             child: Align(
               alignment: Alignment.bottomCenter,
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 500),
+                constraints: const BoxConstraints(maxWidth: 520),
                 child: Container(
-                  height: 62,
+                  height: 68,
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(32),
+                    borderRadius: BorderRadius.circular(34),
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black.withValues(
@@ -320,22 +319,17 @@ class _MainNavigationShellState extends State<MainNavigationShell> with WidgetsB
                     ],
                   ),
                   child: Container(
-                    height: 62,
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    height: 68,
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
                     decoration: BoxDecoration(
-                      color: AppTheme.isDark
-                          ? const Color(0xF5141418)
-                          : const Color(0xF8FFFFFF),
-                      borderRadius: BorderRadius.circular(32),
+                      color: AppTheme.cream,
+                      borderRadius: BorderRadius.circular(34),
                       border: Border.all(
-                        color: AppTheme.isDark
-                            ? Colors.white.withValues(alpha: 0.08)
-                            : Colors.black.withValues(alpha: 0.08),
+                        color: Colors.black.withValues(alpha: 0.06),
                         width: 1.0,
                       ),
                     ),
                     child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
                         _buildNavItem(
                           index: 0,
@@ -345,29 +339,18 @@ class _MainNavigationShellState extends State<MainNavigationShell> with WidgetsB
                         ),
                         _buildNavItem(
                           index: 1,
-                          icon: Icons.receipt_long_outlined,
-                          activeIcon: Icons.receipt_long_rounded,
-                          label: 'Expenses',
+                          icon: Icons.swap_horiz_rounded,
+                          activeIcon: Icons.swap_horiz_rounded,
+                          label: 'Transaction',
                         ),
+                        _buildCenterAdd(context),
                         _buildNavItem(
                           index: 2,
-                          icon: Icons.insights_outlined,
-                          activeIcon: Icons.insights_rounded,
+                          icon: Icons.pie_chart_outline_rounded,
+                          activeIcon: Icons.pie_chart_rounded,
                           label: 'Analytics',
                         ),
-                        _buildNavItem(
-                          index: 3,
-                          icon: Icons.auto_awesome_outlined,
-                          activeIcon: Icons.auto_awesome_rounded,
-                          label: 'FOMO AI',
-                        ),
-                        _buildNavItem(
-                          index: 4,
-                          icon: Icons.calendar_today_outlined,
-                          activeIcon: Icons.calendar_month_rounded,
-                          label: 'Calendar',
-                        ),
-                        _buildProfileNavItem(index: 5),
+                        _buildProfileNavItem(index: 3),
                       ],
                     ),
                   ),
@@ -399,24 +382,41 @@ class _MainNavigationShellState extends State<MainNavigationShell> with WidgetsB
             key: ValueKey('nav_tab_$label'),
             behavior: HitTestBehavior.opaque,
             onTap: () => _navigateToTab(index),
-            child: Center(
-              child: AnimatedContainer(
-                duration: AppTheme.motionFast,
-                curve: AppTheme.easeOut,
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: isSelected ? AppTheme.accentLime : Colors.transparent,
-                  shape: BoxShape.circle,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                AnimatedContainer(
+                  duration: AppTheme.motionFast,
+                  curve: AppTheme.easeOut,
+                  width: 38,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    color: isSelected ? AppTheme.accentLime : Colors.transparent,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(
+                    isSelected ? activeIcon : icon,
+                    size: 20,
+                    color: isSelected
+                        ? AppTheme.textOnAccent
+                        : const Color(0xFF6B6B73),
+                  ),
                 ),
-                child: Icon(
-                  isSelected ? activeIcon : icon,
-                  size: 22,
-                  color: isSelected
-                      ? AppTheme.textOnAccent
-                      : (AppTheme.isDark ? AppTheme.textMuted : const Color(0xFF64748B)),
+                const SizedBox(height: 3),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: isSelected
+                        ? AppTheme.ink
+                        : const Color(0xFF6B6B73),
+                    fontSize: 10,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    letterSpacing: -0.1,
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
         ),
@@ -435,26 +435,291 @@ class _MainNavigationShellState extends State<MainNavigationShell> with WidgetsB
             key: const ValueKey('nav_tab_Profile'),
             behavior: HitTestBehavior.opaque,
             onTap: () => _navigateToTab(index),
-            child: Center(
-              child: AnimatedContainer(
-                duration: AppTheme.motionFast,
-                curve: AppTheme.easeOut,
-                padding: const EdgeInsets.all(2.5),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: isSelected ? AppTheme.accentLime : Colors.transparent,
-                    width: 2.0,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                AnimatedContainer(
+                  duration: AppTheme.motionFast,
+                  curve: AppTheme.easeOut,
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: isSelected ? AppTheme.accentLime : Colors.transparent,
+                      width: 1.8,
+                    ),
+                  ),
+                  child: BluppAvatar(
+                    state: widget.state,
+                    size: 24,
+                    showEditBadge: false,
                   ),
                 ),
-                child: BluppAvatar(
-                  state: widget.state,
-                  size: 26,
-                  showEditBadge: false,
+                const SizedBox(height: 3),
+                Text(
+                  'Profile',
+                  maxLines: 1,
+                  style: TextStyle(
+                    color: isSelected
+                        ? AppTheme.ink
+                        : const Color(0xFF6B6B73),
+                    fontSize: 10,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    letterSpacing: -0.1,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCenterAdd(BuildContext context) {
+    return Expanded(
+      child: Center(
+        child: Tooltip(
+          message: 'Add',
+          child: MouseRegion(
+            cursor: SystemMouseCursors.click,
+            child: GestureDetector(
+              key: const ValueKey('nav_add'),
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _showQuickAdd(context),
+              child: Container(
+                width: 50,
+                height: 50,
+                decoration: BoxDecoration(
+                  color: AppTheme.accentLime,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppTheme.accentLime.withValues(alpha: 0.28),
+                      blurRadius: 14,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Icon(
+                  Icons.add_rounded,
+                  color: AppTheme.textOnAccent,
+                  size: 27,
                 ),
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  void _showQuickAdd(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetCtx) {
+        void closeThen(VoidCallback action) {
+          Navigator.pop(sheetCtx);
+          Future<void>.microtask(action);
+        }
+
+        return Container(
+          decoration: BoxDecoration(
+            color: AppTheme.surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+            border: Border.all(color: AppTheme.surfaceBorder),
+          ),
+          padding: EdgeInsets.fromLTRB(
+            20,
+            12,
+            20,
+            20 + MediaQuery.paddingOf(sheetCtx).bottom,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppTheme.surfaceBorder,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Add',
+                style: TextStyle(
+                  color: AppTheme.textPrimary,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.6,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'What would you like to do?',
+                style: TextStyle(color: AppTheme.textMuted, fontSize: 12.5),
+              ),
+              const SizedBox(height: 14),
+              _buildQuickAddTile(
+                icon: Icons.add_card_rounded,
+                iconColor: AppTheme.accentInk,
+                title: 'Add expense or income',
+                subtitle: 'Enter a transaction manually',
+                isPrimary: true,
+                onTap: () => closeThen(
+                  () => AddTransactionModal.show(context, state: widget.state),
+                ),
+              ),
+              const SizedBox(height: 8),
+              _buildQuickAddTile(
+                icon: Icons.bolt_rounded,
+                iconColor: AppTheme.accentLavender,
+                title: 'Quick-Log',
+                subtitle: 'Describe it and let AI fill the details',
+                onTap: () => closeThen(
+                  () => showModalBottomSheet(
+                    context: context,
+                    isScrollControlled: true,
+                    backgroundColor: Colors.transparent,
+                    builder: (_) => AiQuickLogSheet(state: widget.state),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              _buildQuickAddTile(
+                icon: Icons.document_scanner_rounded,
+                iconColor: AppTheme.textSecondary,
+                title: 'Scan a receipt',
+                subtitle: 'Read the amount, merchant and date',
+                onTap: () => closeThen(
+                  () => showModalBottomSheet(
+                    context: context,
+                    isScrollControlled: true,
+                    backgroundColor: Colors.transparent,
+                    builder: (_) => AiReceiptScannerSheet(state: widget.state),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              _buildQuickAddTile(
+                icon: Icons.psychology_alt_rounded,
+                iconColor: AppTheme.accentLavender,
+                title: 'Check a purchase',
+                subtitle: 'See if it fits your budget before you buy',
+                onTap: () => closeThen(
+                  () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => FomoScreen(state: widget.state),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              _buildQuickAddTile(
+                icon: Icons.content_paste_rounded,
+                iconColor: AppTheme.textSecondary,
+                title: 'Paste bank SMS',
+                subtitle: 'Turn a copied notification into an expense',
+                onTap: () async {
+                  Navigator.pop(sheetCtx);
+                  final parsed = await IosShortcutService.instance
+                      .pasteFromClipboard(widget.state);
+                  if (!context.mounted) return;
+                  if (parsed != null) {
+                    ShortcutTransactionSheet.show(
+                      context: context,
+                      parsed: parsed,
+                      rawText:
+                          "Copied: ${parsed.title} (RM ${parsed.amount.toStringAsFixed(2)})",
+                      state: widget.state,
+                      sourceLabel: 'Pasted Bank Notification',
+                    );
+                  } else {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: const Text("Copy a bank SMS or receipt first."),
+                        backgroundColor: AppTheme.surfaceLight,
+                        behavior: SnackBarBehavior.floating,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    );
+                  }
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildQuickAddTile({
+    required IconData icon,
+    required Color iconColor,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+    bool isPrimary = false,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: isPrimary ? AppTheme.accentTint : AppTheme.surfaceLight,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: isPrimary
+                ? AppTheme.accentBorder
+                : AppTheme.surfaceBorder.withValues(alpha: 0.7),
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: iconColor.withValues(alpha: 0.14),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: iconColor, size: 19),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      color: AppTheme.textPrimary,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: AppTheme.textMuted, fontSize: 11.5),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: AppTheme.textMuted, size: 20),
+          ],
         ),
       ),
     );

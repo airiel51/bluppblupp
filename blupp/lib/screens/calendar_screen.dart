@@ -33,7 +33,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         title: Text(
-          "Expense Planner",
+          "Plan",
           style: TextStyle(
             color: AppTheme.textPrimary,
             fontSize: 26,

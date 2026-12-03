@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../models/finance_state.dart';
 import '../theme/app_theme.dart';
+import '../screens/calendar_screen.dart';
+import '../screens/fomo_screen.dart';
 
 class BluppSearchDialog extends StatefulWidget {
   final FinanceState state;
@@ -88,12 +90,12 @@ class _BluppSearchDialogState extends State<BluppSearchDialog> {
 
     // 4. Quick navigation matches
     final navItems = [
-      {'title': 'Home Overview', 'tab': 0, 'icon': Icons.home_rounded, 'desc': 'Net worth, cards & accounts'},
-      {'title': 'Expenses & Transactions', 'tab': 1, 'icon': Icons.receipt_long_rounded, 'desc': 'Expense logs & filters'},
-      {'title': 'Analytics & Cash Flow', 'tab': 2, 'icon': Icons.insights_rounded, 'desc': 'Spending trends & charts'},
-      {'title': 'FOMO AI Advisor', 'tab': 3, 'icon': Icons.auto_awesome_rounded, 'desc': 'AI safe-to-spend analysis'},
-      {'title': 'Financial Calendar', 'tab': 4, 'icon': Icons.calendar_month_rounded, 'desc': 'Scheduled bills & payments'},
-      {'title': 'Profile & Preferences', 'tab': 5, 'icon': Icons.person_rounded, 'desc': 'Dark mode, currency, security'},
+      {'title': 'Home Overview', 'tab': 0, 'icon': Icons.home_rounded, 'desc': 'Net worth, spending and accounts'},
+      {'title': 'Activity', 'tab': 1, 'icon': Icons.receipt_long_rounded, 'desc': 'Every transaction in one list'},
+      {'title': 'Insights', 'tab': 2, 'icon': Icons.insights_rounded, 'desc': 'Spending trends & category breakdown'},
+      {'title': 'Profile', 'tab': 3, 'icon': Icons.person_rounded, 'desc': 'Account, preferences and security'},
+      {'title': 'Plan & Subscriptions', 'tab': -1, 'route': 'plan', 'icon': Icons.calendar_month_rounded, 'desc': 'Scheduled bills, plans and subscriptions'},
+      {'title': 'Spending Check', 'tab': -1, 'route': 'check', 'icon': Icons.psychology_alt_rounded, 'desc': 'Check a purchase against your budget'},
     ];
 
     final matchedNav = navItems.where((n) {
@@ -200,8 +202,25 @@ class _BluppSearchDialogState extends State<BluppSearchDialog> {
                             title: n['title'] as String,
                             subtitle: n['desc'] as String,
                             onTap: () {
-                              Navigator.pop(context);
-                              widget.onNavigateTab?.call(n['tab'] as int);
+                              final tab = n['tab'] as int;
+                              final route = n['route'] as String?;
+                              final navigator = Navigator.of(context, rootNavigator: true);
+                              navigator.pop();
+                              if (route == 'plan') {
+                                navigator.push(
+                                  MaterialPageRoute(
+                                    builder: (_) => CalendarScreen(state: widget.state),
+                                  ),
+                                );
+                              } else if (route == 'check') {
+                                navigator.push(
+                                  MaterialPageRoute(
+                                    builder: (_) => FomoScreen(state: widget.state),
+                                  ),
+                                );
+                              } else {
+                                widget.onNavigateTab?.call(tab);
+                              }
                             },
                           );
                         }),

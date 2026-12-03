@@ -6,9 +6,8 @@ import '../models/currency_model.dart';
 
 /// Blupp design system.
 ///
-/// Obsidian neutrals, acid-lime primary accent (#B5F053) with dark ink,
-/// soft lavender secondary (#A5A6F6), pill controls, 20px cards and crisp
-/// tabular numerals.
+/// Warm espresso neutrals, amber data accent and cream surfaces with dark
+/// brown ink, pill controls, large radius cards and serif display numerals.
 class AppTheme {
   // Global Theme Mode State
   static bool isDark = true;
@@ -35,49 +34,54 @@ class AppTheme {
   static const Curve easeOut = Cubic(0.23, 1, 0.32, 1);
   static const Curve easeInOut = Cubic(0.77, 0, 0.175, 1);
 
-  // ─── Obsidian / neutral palette (matched to bluppui.jpeg) ─────────
-  static Color get background => isDark ? const Color(0xFF0B0B0D) : const Color(0xFFF4F4F6);
-  static Color get surface => isDark ? const Color(0xFF16161A) : const Color(0xFFFFFFFF);
-  static Color get surfaceLight => isDark ? const Color(0xFF1F1F25) : const Color(0xFFECECF0);
-  static Color get surfaceElevated => isDark ? const Color(0xFF27272E) : const Color(0xFFFFFFFF);
-  static Color get surfaceBorder => isDark ? const Color(0xFF2B2B33) : const Color(0xFFE2E2E8);
+  // ─── Dark charcoal / lime / lavender palette (reference UI) ─────
+  static Color get background => isDark ? const Color(0xFF0D0D0F) : const Color(0xFFF5F5F7);
+  static Color get surface => isDark ? const Color(0xFF1A1A1E) : const Color(0xFFFFFFFF);
+  static Color get surfaceLight => isDark ? const Color(0xFF242429) : const Color(0xFFECECF0);
+  static Color get surfaceElevated => isDark ? const Color(0xFF2C2C32) : const Color(0xFFFFFFFF);
+  static Color get surfaceBorder => isDark ? const Color(0xFF2E2E34) : const Color(0xFFE2E2E8);
 
-  // ─── Accent: acid lime primary + soft lavender secondary ──────────
-  static const Color accentLime = Color(0xFFB5F053);
-  static const Color accentLavender = Color(0xFFA5A6F6);
+  // ─── Accent: vibrant lime + soft lavender secondary ───────────────
+  static const Color accentLime = Color(0xFFA8F04E);
+  static const Color accentLavender = Color(0xFFB4B8F8);
   static const Color primaryTeal = accentLime;
-  static const Color primaryTealGlow = Color(0x22B5F053);
-  static const Color primaryBright = Color(0xFFC9F678);
-  static const Color primaryDeep = Color(0xFF6B9E16);
+  static const Color primaryTealGlow = Color(0x22A8F04E);
+  static const Color primaryBright = Color(0xFFC2F77D);
+  static const Color primaryDeep = Color(0xFF7BC424);
+
+  // White/light surfaces with dark ink (reference bottom sheet / nav)
+  static const Color cream = Color(0xFFFFFFFF);
+  static const Color creamSoft = Color(0xFFF3F4F6);
+  static const Color ink = Color(0xFF111113);
 
   // ─── Functional & semantic colours ────────────────────────────────
   static const Color secondaryCyan = accentLavender;
-  static const Color expenseCoral = Color(0xFFF87171);
-  static const Color incomeMint = accentLime;
-  static const Color warningAmber = Color(0xFFFBBF24);
+  static const Color expenseCoral = Color(0xFFF06A6A);
+  static const Color incomeMint = Color(0xFF2EB88A);
+  static const Color warningAmber = Color(0xFFF5A623);
   static const Color infoBlue = accentLavender;
   static const Color fomoPurple = accentLavender;
-  static const Color fomoPurpleGlow = Color(0x22A5A6F6);
+  static const Color fomoPurpleGlow = Color(0x22B4B8F8);
 
   // Semantic color getters for unified design system
-  static Color get success => isDark ? accentLime : const Color(0xFF4D8A0A);
+  static Color get success => isDark ? incomeMint : const Color(0xFF1F8F68);
   static Color get danger => expenseCoral;
   static Color get warning => warningAmber;
   static Color get info => accentLavender;
 
-  /// Legible accent ink on current theme surface (lime on dark, deep olive-lime on light).
-  static Color get accentInk => isDark ? accentLime : const Color(0xFF4B830D);
+  /// Legible accent ink on current theme surface.
+  static Color get accentInk => isDark ? accentLime : const Color(0xFF4D8B0E);
 
   // Accent surface tints (used by pills, icon tiles, hero cards)
-  static Color get accentTint => accentLime.withValues(alpha: isDark ? 0.15 : 0.22);
-  static Color get accentBorder => accentLime.withValues(alpha: isDark ? 0.28 : 0.40);
+  static Color get accentTint => accentLime.withValues(alpha: isDark ? 0.16 : 0.22);
+  static Color get accentBorder => accentLime.withValues(alpha: isDark ? 0.30 : 0.42);
   static Color tint(Color color, {double alpha = 0.12}) => color.withValues(alpha: alpha);
 
   // ─── Text: three clean levels ─────────────────────────────────────
-  static Color get textPrimary => isDark ? const Color(0xFFFAFAFA) : const Color(0xFF0E0E11);
-  static Color get textSecondary => isDark ? const Color(0xFFA1A1AC) : const Color(0xFF5A5A66);
-  static Color get textMuted => isDark ? const Color(0xFF6E6E79) : const Color(0xFF8E8E98);
-  static Color get textOnAccent => const Color(0xFF0B0B0D);
+  static Color get textPrimary => isDark ? const Color(0xFFFFFFFF) : const Color(0xFF111113);
+  static Color get textSecondary => isDark ? const Color(0xFF9E9EA7) : const Color(0xFF6B6B73);
+  static Color get textMuted => isDark ? const Color(0xFF6C6C75) : const Color(0xFF8E8E96);
+  static Color get textOnAccent => ink;
 
   // ─── Cards (tonal surface contrast, borderless by default) ───────
   static BoxDecoration cardDecoration({
@@ -120,16 +124,16 @@ class AppTheme {
     );
   }
 
-  /// Signature hero gradient. Subtle in both themes, never neon.
+  /// Signature hero gradient. Accent bloom over dark charcoal.
   static LinearGradient heroGradient({Color accent = primaryTeal}) {
     if (isDark) {
       return LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: [
-          Color.alphaBlend(accent.withValues(alpha: 0.20), const Color(0xFF121215)),
-          Color.alphaBlend(accent.withValues(alpha: 0.05), const Color(0xFF141417)),
-          const Color(0xFF141417),
+          Color.alphaBlend(accent.withValues(alpha: 0.24), const Color(0xFF1A1A1E)),
+          Color.alphaBlend(accent.withValues(alpha: 0.08), const Color(0xFF141418)),
+          const Color(0xFF111114),
         ],
       );
     }
@@ -137,20 +141,20 @@ class AppTheme {
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
       colors: [
-        Color.alphaBlend(accent.withValues(alpha: 0.16), Colors.white),
-        Color.alphaBlend(accent.withValues(alpha: 0.05), Colors.white),
-        Colors.white,
+        Color.alphaBlend(accent.withValues(alpha: 0.16), const Color(0xFFFFFFFF)),
+        Color.alphaBlend(accent.withValues(alpha: 0.05), const Color(0xFFFFFFFF)),
+        const Color(0xFFFFFFFF),
       ],
     );
   }
 
-  // ─── Typography (Inter, tight display tracking, tabular figures) ──
-  // Cache resolved font family once to avoid GoogleFonts lookup overhead on every build.
+  // ─── Typography (Inter across display numerals and UI text) ───────
+  // Cache resolved font family once to avoid GoogleFonts lookup on every build.
   static final String? _interFamily = GoogleFonts.inter().fontFamily;
 
   static TextStyle numeric({
     double size = 32,
-    FontWeight weight = FontWeight.w800,
+    FontWeight weight = FontWeight.w700,
     Color? color,
     double letterSpacing = -1.0,
   }) {
@@ -165,9 +169,9 @@ class AppTheme {
   }
 
   static TextTheme _buildTextTheme(Brightness brightness) {
-    final baseColor = brightness == Brightness.dark ? const Color(0xFFFAFAFA) : const Color(0xFF111113);
-    final secondaryColor = brightness == Brightness.dark ? const Color(0xFFA6A6AE) : const Color(0xFF5C5C66);
-    final mutedColor = brightness == Brightness.dark ? const Color(0xFF6F6F78) : const Color(0xFF94949C);
+    final baseColor = brightness == Brightness.dark ? const Color(0xFFFFFFFF) : const Color(0xFF111113);
+    final secondaryColor = brightness == Brightness.dark ? const Color(0xFF9E9EA7) : const Color(0xFF6B6B73);
+    final mutedColor = brightness == Brightness.dark ? const Color(0xFF6C6C75) : const Color(0xFF8E8E96);
 
     return TextTheme(
       displayLarge: GoogleFonts.inter(
@@ -343,10 +347,10 @@ class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: primaryTeal,
-          foregroundColor: textOnAccent,
-          disabledBackgroundColor: primaryTeal.withValues(alpha: 0.3),
-          disabledForegroundColor: textOnAccent.withValues(alpha: 0.5),
+          backgroundColor: cream,
+          foregroundColor: ink,
+          disabledBackgroundColor: cream.withValues(alpha: 0.3),
+          disabledForegroundColor: ink.withValues(alpha: 0.5),
           minimumSize: const Size(0, 48),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           textStyle: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600),
@@ -391,8 +395,8 @@ class AppTheme {
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: primaryTeal,
-        foregroundColor: textOnAccent,
+        backgroundColor: cream,
+        foregroundColor: ink,
         elevation: 0,
         focusElevation: 0,
         hoverElevation: 0,
@@ -453,7 +457,7 @@ class AppTheme {
         contentTextStyle: GoogleFonts.inter(fontSize: 14, color: secondaryColorFor(brightness), height: 1.45),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: brightness == Brightness.dark ? const Color(0xFF232327) : const Color(0xFF1B1B1F),
+        backgroundColor: brightness == Brightness.dark ? const Color(0xFF242429) : const Color(0xFF111113),
         contentTextStyle: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w500, color: Colors.white),
         actionTextColor: primaryBright,
         behavior: SnackBarBehavior.floating,
