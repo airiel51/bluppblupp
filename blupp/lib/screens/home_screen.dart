@@ -533,46 +533,11 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // One primary action, two quiet shortcuts. Everything else lives behind +.
+  // Quiet quick shortcuts. Primary add lives on navbar +.
   Widget _buildActionStrip(BuildContext context) {
     return Row(
       children: [
         Expanded(
-          child: InkWell(
-            onTap: () => AddTransactionModal.show(context, state: state),
-            borderRadius: BorderRadius.circular(AppTheme.radiusPill),
-            child: Container(
-              height: 46,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(
-                color: AppTheme.accentLime,
-                borderRadius: BorderRadius.circular(AppTheme.radiusPill),
-              ),
-              child: const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.add_rounded, size: 19, color: Color(0xFF0B0B0D)),
-                  SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      'Add expense',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: Color(0xFF0B0B0D),
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Tooltip(
-          message: 'Scan receipt',
           child: InkWell(
             onTap: () {
               showModalBottomSheet(
@@ -582,34 +547,63 @@ class _HomeScreenState extends State<HomeScreen> {
                 builder: (_) => AiReceiptScannerSheet(state: state),
               );
             },
-            borderRadius: BorderRadius.circular(999),
+            borderRadius: BorderRadius.circular(AppTheme.radiusPill),
             child: Container(
-              width: 46,
-              height: 46,
+              height: 44,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
               decoration: BoxDecoration(
                 color: AppTheme.surfaceLight,
-                shape: BoxShape.circle,
+                borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+                border: Border.all(color: AppTheme.surfaceBorder.withValues(alpha: 0.7), width: 0.8),
               ),
-              child: Icon(Icons.document_scanner_rounded, size: 18, color: AppTheme.textSecondary),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.document_scanner_rounded, size: 17, color: AppTheme.textSecondary),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Scan receipt',
+                    style: TextStyle(
+                      color: AppTheme.textPrimary,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
-        const SizedBox(width: 8),
-        Tooltip(
-          message: 'Check a purchase',
+        const SizedBox(width: 10),
+        Expanded(
           child: InkWell(
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => FomoScreen(state: state)),
             ),
-            borderRadius: BorderRadius.circular(999),
+            borderRadius: BorderRadius.circular(AppTheme.radiusPill),
             child: Container(
-              width: 46,
-              height: 46,
+              height: 44,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
               decoration: BoxDecoration(
                 color: AppTheme.surfaceLight,
-                shape: BoxShape.circle,
+                borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+                border: Border.all(color: AppTheme.surfaceBorder.withValues(alpha: 0.7), width: 0.8),
               ),
-              child: Icon(Icons.psychology_alt_rounded, size: 18, color: AppTheme.textSecondary),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.psychology_alt_rounded, size: 17, color: AppTheme.textSecondary),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Spending check',
+                    style: TextStyle(
+                      color: AppTheme.textPrimary,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

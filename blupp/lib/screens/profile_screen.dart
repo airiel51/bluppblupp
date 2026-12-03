@@ -3662,7 +3662,7 @@ class ProfileScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        "Personalized Finance Hub & Net Worth Control",
+                        "Account & Settings",
                         style: TextStyle(
                           color: AppTheme.textMuted,
                           fontSize: 12.5,
@@ -3765,43 +3765,6 @@ class ProfileScreen extends StatelessWidget {
                                   fontWeight: FontWeight.w500,
                                 ),
                                 overflow: TextOverflow.ellipsis,
-                              ),
-                              const SizedBox(height: 6),
-
-                              // AI Diagnosed Financial Persona Archetype Pill
-                              InkWell(
-                                onTap: () => _showAiPersonaDiagnosisSheet(context),
-                                borderRadius: BorderRadius.circular(20),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: state.aiDiagnosis.badgeColor.withValues(alpha: 0.16),
-                                    borderRadius: BorderRadius.circular(20),
-                                    border: Border.all(
-                                      color: state.aiDiagnosis.badgeColor.withValues(alpha: 0.5),
-                                    ),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(state.aiDiagnosis.icon, color: state.aiDiagnosis.badgeColor, size: 13),
-                                      const SizedBox(width: 5),
-                                      Flexible(
-                                        child: Text(
-                                          "AI: ${state.userPersona}",
-                                          style: TextStyle(
-                                            color: state.aiDiagnosis.badgeColor,
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Icon(Icons.auto_awesome, color: state.aiDiagnosis.badgeColor, size: 10),
-                                    ],
-                                  ),
-                                ),
                               ),
                               const SizedBox(height: 6),
 
@@ -3913,10 +3876,6 @@ class ProfileScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 20),
-
-              // Compact money personality summary
-              _buildPersonalityCard(context),
-              const SizedBox(height: 24),
 
               // 2. ACCOUNT SECTION
               _buildSectionHeader('ACCOUNT'),

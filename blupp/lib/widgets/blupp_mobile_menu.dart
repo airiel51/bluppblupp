@@ -99,25 +99,6 @@ class BluppMobileMenu extends StatelessWidget {
                     ],
                   ),
                 ),
-                // 1-tap Dark Mode Toggle
-                IconButton(
-                  tooltip: isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode',
-                  style: IconButton.styleFrom(
-                    backgroundColor: AppTheme.surface,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      side: BorderSide(color: AppTheme.surfaceBorder),
-                    ),
-                  ),
-                  icon: Icon(
-                    isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
-                    color: isDark ? const Color(0xFFFBBF24) : AppTheme.primaryTeal,
-                    size: 18,
-                  ),
-                  onPressed: () {
-                    state.toggleThemeMode();
-                  },
-                ),
               ],
             ),
           ),
@@ -145,19 +126,6 @@ class BluppMobileMenu extends StatelessWidget {
                     'Search accounts, logs, budgets...',
                     style: TextStyle(color: AppTheme.textMuted, fontSize: 13),
                   ),
-                  const Spacer(),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: AppTheme.surface,
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: AppTheme.surfaceBorder),
-                    ),
-                    child: Text(
-                      '⌘K',
-                      style: TextStyle(color: AppTheme.textMuted, fontSize: 10, fontWeight: FontWeight.bold),
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -168,20 +136,8 @@ class BluppMobileMenu extends StatelessWidget {
           _buildNavTile(
             context,
             index: 0,
-            icon: Icons.home_rounded,
+            icon: Icons.grid_view_rounded,
             title: 'Home',
-          ),
-          _buildNavTile(
-            context,
-            index: 1,
-            icon: Icons.receipt_long_rounded,
-            title: 'Activity',
-          ),
-          _buildNavTile(
-            context,
-            index: 2,
-            icon: Icons.insights_rounded,
-            title: 'Insights',
           ),
           _buildNavTile(
             context,
@@ -243,7 +199,7 @@ class BluppMobileMenu extends StatelessWidget {
           const SizedBox(height: 6),
           Center(
             child: Text(
-              'Blupp AI v1.0.0 • © ${DateTime.now().year} Blupp AI Inc.',
+              'Blupp v1.0.0 · Built by ApekDragon',
               style: TextStyle(color: AppTheme.textMuted, fontSize: 11),
             ),
           ),

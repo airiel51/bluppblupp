@@ -83,10 +83,12 @@ class _BluppLeatherWalletState extends State<BluppLeatherWallet> {
 
   @override
   Widget build(BuildContext context) {
-    final income = widget.state.totalIncomeThisMonth;
+    final budget = widget.state.monthlySpendingBudget > 0
+        ? widget.state.monthlySpendingBudget
+        : widget.state.totalIncomeThisMonth;
     final expense = widget.state.totalExpensesThisMonth;
-    final spendPct = income > 0 ? (expense / income * 100).clamp(0.0, 999.0) : 0.0;
-    final savePct = income > 0 ? ((income - expense) / income * 100).clamp(-99.0, 99.0) : 0.0;
+    final spendPct = budget > 0 ? (expense / budget * 100).clamp(0.0, 999.0) : 0.0;
+    final leftPct = budget > 0 ? ((budget - expense) / budget * 100).clamp(-99.0, 99.0) : 0.0;
 
     final banks = widget.state.bankAccounts;
     final safeIdx = banks.isNotEmpty ? _activeBankIndex % banks.length : 0;
@@ -171,7 +173,7 @@ class _BluppLeatherWalletState extends State<BluppLeatherWallet> {
                                   ],
                                 ),
                                 child: Text(
-                                  '${savePct >= 0 ? '+' : ''}${savePct.toStringAsFixed(1)}%',
+                                  '${leftPct >= 0 ? '+' : ''}${leftPct.toStringAsFixed(1)}%',
                                   style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: 11,
@@ -184,8 +186,8 @@ class _BluppLeatherWalletState extends State<BluppLeatherWallet> {
                         ),
                       ),
                       Text(
-                        income > 0
-                            ? 'You spend ${spendPct.toStringAsFixed(0)}% of monthly income'
+                        budget > 0
+                            ? 'You spend ${spendPct.toStringAsFixed(0)}% of monthly budget'
                             : 'Track your daily spending pace',
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
@@ -350,7 +352,9 @@ class BluppAccountTilesStrip extends StatelessWidget {
     final bankPct = ((banksTotal / grossAssets) * 100).clamp(0.0, 100.0).round();
     final invPct = ((invTotal / grossAssets) * 100).clamp(0.0, 100.0).round();
 
-    final budget = state.totalIncomeThisMonth;
+    final budget = state.monthlySpendingBudget > 0
+        ? state.monthlySpendingBudget
+        : state.totalIncomeThisMonth;
     final spent = state.totalExpensesThisMonth;
     final pacePct = budget > 0 ? ((spent / budget) * 100).clamp(0.0, 999.0).round() : 0;
 

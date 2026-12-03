@@ -1208,28 +1208,18 @@ class FinanceState extends ChangeNotifier {
   String get baseCurrency => _baseCurrency;
 
   Future<void> _loadSavedThemeMode() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final modeStr = prefs.getString('blupp_theme_mode');
-      if (modeStr != null) {
-        _themeMode = modeStr == 'light' ? ThemeMode.light : ThemeMode.dark;
-        AppTheme.isDark = (_themeMode == ThemeMode.dark);
-        notifyListeners();
-      }
-    } catch (_) {}
+    _themeMode = ThemeMode.dark;
+    AppTheme.isDark = true;
   }
 
   void setThemeMode(ThemeMode mode) {
-    _themeMode = mode;
-    AppTheme.isDark = (mode == ThemeMode.dark);
+    _themeMode = ThemeMode.dark;
+    AppTheme.isDark = true;
     notifyListeners();
-    SharedPreferences.getInstance().then((prefs) {
-      prefs.setString('blupp_theme_mode', mode == ThemeMode.light ? 'light' : 'dark');
-    }).catchError((_) {});
   }
 
   void toggleThemeMode() {
-    setThemeMode(_themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark);
+    setThemeMode(ThemeMode.dark);
   }
 
   /// Automatically converts all stored money values when changing currency in settings

@@ -356,17 +356,13 @@ class _BluppSearchDialogState extends State<BluppSearchDialog> {
                     children: [
                       Row(
                         children: [
-                          Icon(Icons.lightbulb_outline, size: 14, color: AppTheme.textMuted),
+                          Icon(Icons.search_rounded, size: 14, color: AppTheme.textMuted),
                           const SizedBox(width: 6),
                           Text(
-                            'Search anything across Blupp OS',
+                            'Search accounts, transactions, or budgets',
                             style: TextStyle(fontSize: 11, color: AppTheme.textMuted),
                           ),
                         ],
-                      ),
-                      const Text(
-                        'Ctrl+K / ⌘K',
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.primaryTeal),
                       ),
                     ],
                   ),
