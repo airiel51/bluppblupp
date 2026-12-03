@@ -137,6 +137,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
             _buildLavenderInsightBanner(context, dailyAllowance, remainingDays, budget, totalExpense),
             const SizedBox(height: 16),
 
+            _buildBudgetVsExpensesCard(context, budget, totalExpense),
+            const SizedBox(height: 16),
+
             _buildSpendingCheckCard(context),
             const SizedBox(height: 24),
 
@@ -384,6 +387,131 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
             ),
             const SizedBox(width: 8),
             const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 22),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBudgetVsExpensesCard(
+    BuildContext context,
+    double budget,
+    double totalExpense,
+  ) {
+    final ratio = budget > 0 ? (totalExpense / budget).clamp(0.0, 1.0) : 0.0;
+    final pct = budget > 0 ? (totalExpense / budget * 100) : 0.0;
+    final isOver = budget > 0 && totalExpense > budget;
+    final diff = (budget - totalExpense).abs();
+    final barColor = isOver ? AppTheme.expenseCoral : AppTheme.accentLime;
+
+    return InkWell(
+      onTap: () => CategoryBudgetSheet.show(context, state: widget.state),
+      borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+      child: Container(
+        padding: const EdgeInsets.all(18),
+        decoration: AppTheme.cardDecoration(radius: AppTheme.radiusLg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  "Monthly Budget vs Expenses",
+                  style: TextStyle(
+                    color: AppTheme.textPrimary,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.2,
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: barColor.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    budget > 0
+                        ? (isOver ? "${pct.toStringAsFixed(0)}% · Over" : "${pct.toStringAsFixed(0)}% used")
+                        : "No budget set",
+                    style: TextStyle(
+                      color: barColor,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text("Expenses", style: TextStyle(color: AppTheme.textMuted, fontSize: 11.5)),
+                      const SizedBox(height: 2),
+                      Text(
+                        AppTheme.formatCurrency(totalExpense),
+                        style: AppTheme.serifDisplay(
+                          size: 20,
+                          color: isOver ? AppTheme.expenseCoral : AppTheme.textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text("Monthly Budget", style: TextStyle(color: AppTheme.textMuted, fontSize: 11.5)),
+                      const SizedBox(height: 2),
+                      Text(
+                        AppTheme.formatCurrency(budget),
+                        style: AppTheme.serifDisplay(size: 20, color: AppTheme.textSecondary),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            AnimatedBuilder(
+              animation: _chartProgressAnim,
+              builder: (context, _) {
+                return ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: LinearProgressIndicator(
+                    value: ratio * _chartProgressAnim.value,
+                    minHeight: 8,
+                    backgroundColor: AppTheme.surfaceBorder.withValues(alpha: 0.4),
+                    valueColor: AlwaysStoppedAnimation<Color>(barColor),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 10),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  budget <= 0
+                      ? "Tap to set monthly category budgets"
+                      : (isOver
+                          ? "Over budget by ${AppTheme.formatCurrency(diff)}"
+                          : "${AppTheme.formatCurrency(diff)} remaining this month"),
+                  style: TextStyle(
+                    color: isOver ? AppTheme.expenseCoral : AppTheme.textSecondary,
+                    fontSize: 12,
+                    fontWeight: isOver ? FontWeight.w600 : FontWeight.w500,
+                  ),
+                ),
+                Icon(Icons.tune_rounded, size: 15, color: AppTheme.textMuted),
+              ],
+            ),
           ],
         ),
       ),

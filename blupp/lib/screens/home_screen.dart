@@ -4,7 +4,6 @@ import '../models/finance_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/blupp_states.dart';
 import '../widgets/blupp_forms.dart';
-import '../widgets/blupp_avatar.dart';
 import '../widgets/ai_receipt_scanner_sheet.dart';
 import '../widgets/blupp_mobile_menu.dart';
 import '../widgets/blupp_scroll_progress.dart';
@@ -279,12 +278,34 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ),
-        // Right circular profile avatar
-        BluppAvatar(
-          state: state,
-          size: isCompact ? 38 : 40,
-          showEditBadge: false,
-          onTap: () => onNavigateTab(3),
+        // Right circular AI Advisor cat avatar -> opens AI Advisor (FomoScreen)
+        Tooltip(
+          message: 'AI Advisor',
+          child: MouseRegion(
+            cursor: SystemMouseCursors.click,
+            child: GestureDetector(
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => FomoScreen(state: state)),
+              ),
+              child: Container(
+                width: isCompact ? 42 : 44,
+                height: isCompact ? 42 : 44,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white,
+                ),
+                child: ClipOval(
+                  child: Transform.scale(
+                    scale: 1.48,
+                    child: Image.asset(
+                      'assets/images/ai_advisor_cat.jpg',
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
       ],
     );

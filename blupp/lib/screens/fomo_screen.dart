@@ -30,6 +30,8 @@ class _FomoScreenState extends State<FomoScreen> {
   String? _inputErrorWhere;
   String? _inputErrorWhy;
   bool _isRealAiResult = false;
+  int _choiceTab = 0; // 0: AI Advice, 1: Alternatives
+  int _selectedAltIndex = 0;
 
   @override
   void initState() {
@@ -190,13 +192,13 @@ class _FomoScreenState extends State<FomoScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
                   color: GeminiService.instance.hasApiKey
-                      ? const Color(0xFF10B981).withValues(alpha: 0.15)
-                      : Colors.white.withValues(alpha: 0.08),
+                      ? AppTheme.accentLime.withValues(alpha: 0.16)
+                      : AppTheme.surfaceLight,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
                     color: GeminiService.instance.hasApiKey
-                        ? const Color(0xFF10B981).withValues(alpha: 0.4)
-                        : Colors.white12,
+                        ? AppTheme.accentLime.withValues(alpha: 0.45)
+                        : AppTheme.surfaceBorder,
                   ),
                 ),
                 child: Row(
@@ -206,16 +208,16 @@ class _FomoScreenState extends State<FomoScreen> {
                       Icons.auto_awesome_rounded,
                       size: 14,
                       color: GeminiService.instance.hasApiKey
-                          ? const Color(0xFF10B981)
-                          : Colors.amber,
+                          ? AppTheme.accentLime
+                          : AppTheme.textSecondary,
                     ),
                     const SizedBox(width: 6),
                     Text(
                       GeminiService.instance.hasApiKey ? "Gemini AI" : "AI Config",
                       style: TextStyle(
                         color: GeminiService.instance.hasApiKey
-                            ? const Color(0xFF10B981)
-                            : Colors.white70,
+                            ? AppTheme.accentLime
+                            : AppTheme.textSecondary,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
@@ -228,6 +230,9 @@ class _FomoScreenState extends State<FomoScreen> {
         ],
       ),
       body: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
+        ),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -859,87 +864,210 @@ class _FomoScreenState extends State<FomoScreen> {
           ),
           const SizedBox(height: 10),
 
-          ..._aiRecommendations.map((rec) {
-            final color = rec['color'] as Color;
-            return Container(
-              margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppTheme.surface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: color.withValues(alpha: 0.3)),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: color.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(8),
+          // Interactive Choice: AI Advice vs Smart Alternatives
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: AppTheme.surfaceLight,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: AppTheme.surfaceBorder),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () => setState(() => _choiceTab = 0),
+                    child: AnimatedContainer(
+                      duration: AppTheme.motionFast,
+                      padding: const EdgeInsets.symmetric(vertical: 9),
+                      decoration: BoxDecoration(
+                        color: _choiceTab == 0 ? AppTheme.accentLime : Colors.transparent,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Center(
+                        child: Text(
+                          "AI Advice",
+                          style: TextStyle(
+                            color: _choiceTab == 0 ? AppTheme.ink : AppTheme.textSecondary,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
                     ),
-                    child: Icon(rec['icon'] as IconData, size: 18, color: color),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
+                ),
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () => setState(() => _choiceTab = 1),
+                    child: AnimatedContainer(
+                      duration: AppTheme.motionFast,
+                      padding: const EdgeInsets.symmetric(vertical: 9),
+                      decoration: BoxDecoration(
+                        color: _choiceTab == 1 ? AppTheme.accentLime : Colors.transparent,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Center(
+                        child: Text(
+                          "AI Alternatives (${_aiRecommendations.length})",
+                          style: TextStyle(
+                            color: _choiceTab == 1 ? AppTheme.ink : AppTheme.textSecondary,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          if (_choiceTab == 1) ...[
+            ..._aiRecommendations.asMap().entries.map((entry) {
+              final idx = entry.key;
+              final rec = entry.value;
+              final color = rec['color'] as Color;
+              final isPicked = _selectedAltIndex == idx;
+              return GestureDetector(
+                onTap: () => setState(() => _selectedAltIndex = idx),
+                child: AnimatedContainer(
+                  duration: AppTheme.motionFast,
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: isPicked ? AppTheme.accentLime.withValues(alpha: 0.12) : AppTheme.surface,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: isPicked ? AppTheme.accentLime : AppTheme.surfaceBorder,
+                      width: isPicked ? 1.5 : 0.8,
+                    ),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: color.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Icon(rec['icon'] as IconData, size: 18, color: color),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Expanded(
-                              child: Text(
-                                rec['title'] as String,
-                                style: TextStyle(color: AppTheme.textPrimary, fontSize: 13, fontWeight: FontWeight.w700),
-                              ),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    rec['title'] as String,
+                                    style: TextStyle(color: AppTheme.textPrimary, fontSize: 13.5, fontWeight: FontWeight.w700),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: color.withValues(alpha: 0.14),
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    rec['tag'] as String,
+                                    style: TextStyle(color: color, fontSize: 9.5, fontWeight: FontWeight.w700),
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: color.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                rec['tag'] as String,
-                                style: TextStyle(color: color, fontSize: 9, fontWeight: FontWeight.w700),
-                              ),
+                            const SizedBox(height: 4),
+                            Text(
+                              rec['desc'] as String,
+                              style: TextStyle(color: AppTheme.textSecondary, fontSize: 11.5, height: 1.4),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          rec['desc'] as String,
-                          style: TextStyle(color: AppTheme.textSecondary, fontSize: 11, height: 1.4),
-                        ),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(width: 8),
+                      Icon(
+                        isPicked ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                        size: 20,
+                        color: isPicked ? AppTheme.accentLime : AppTheme.textMuted,
+                      ),
+                    ],
                   ),
-                ],
+                ),
+              );
+            }),
+            if (_aiRecommendations.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              SizedBox(
+                width: double.infinity,
+                height: 46,
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.accentLime,
+                    foregroundColor: AppTheme.ink,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    elevation: 0,
+                  ),
+                  icon: const Icon(Icons.check_rounded, size: 18),
+                  label: Text(
+                    "Choose: ${_aiRecommendations[_selectedAltIndex.clamp(0, _aiRecommendations.length - 1)]['title']}",
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5),
+                  ),
+                  onPressed: () {
+                    final chosen = _aiRecommendations[_selectedAltIndex.clamp(0, _aiRecommendations.length - 1)];
+                    widget.state.recordFomoAvoidance(
+                      "$_evaluatedItem → ${chosen['title']}",
+                      _evaluatedCost,
+                      _selectedCategory,
+                      _verdict,
+                      _whyNotNeed,
+                    );
+                    setState(() {
+                      _hasResult = false;
+                      _itemController.clear();
+                      _costController.clear();
+                    });
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text("Selected alternative: ${chosen['title']} (Saved ${AppTheme.formatCurrency(_evaluatedCost)})"),
+                        backgroundColor: AppTheme.accentLime,
+                      ),
+                    );
+                  },
+                ),
               ),
-            );
-          }),
-          const SizedBox(height: 12),
-
-          // Interactive "Ask AI Devil's Advocate" Button
-          SizedBox(
-            width: double.infinity,
-            height: 44,
-            child: OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF00E5FF),
-                side: BorderSide(color: const Color(0xFF00E5FF).withValues(alpha: 0.6)),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ],
+            const SizedBox(height: 12),
+          ] else ...[
+            // AI Advice view + Interactive Devil's Advocate
+            SizedBox(
+              width: double.infinity,
+              height: 44,
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppTheme.accentLime,
+                  side: BorderSide(color: AppTheme.accentLime.withValues(alpha: 0.6)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+                icon: const Icon(Icons.forum_rounded, size: 18),
+                label: const Text(
+                  "Ask AI Advisor: Debating This Purchase",
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+                ),
+                onPressed: () => _showAiDevilsAdvocateSheet(context),
               ),
-              icon: const Icon(Icons.forum_rounded, size: 18),
-              label: const Text(
-                "Ask AI Devil's Advocate: Convince Me NOT to Buy",
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
-              ),
-              onPressed: () => _showAiDevilsAdvocateSheet(context),
             ),
-          ),
+            const SizedBox(height: 14),
+          ],
           const SizedBox(height: 20),
 
           // Action decisions
