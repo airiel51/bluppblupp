@@ -12,7 +12,10 @@ class CategoryBudgetSheet extends StatefulWidget {
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      backgroundColor: AppTheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
       builder: (_) => CategoryBudgetSheet(state: state),
     );
   }
@@ -238,6 +241,9 @@ class _CategoryBudgetSheetState extends State<CategoryBudgetSheet> {
           // Main Scrollable Area
           Expanded(
             child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(
+                parent: AlwaysScrollableScrollPhysics(),
+              ),
               padding: EdgeInsets.fromLTRB(20, 0, 20, bottomInset + 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -556,26 +562,32 @@ class _CategoryBudgetSheetState extends State<CategoryBudgetSheet> {
 
           // Bottom Save Action
           Container(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-            decoration: BoxDecoration(
-              color: AppTheme.surface,
-              border: Border(top: BorderSide(color: AppTheme.surfaceBorder)),
-            ),
-            child: SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.primaryTeal,
-                  foregroundColor: Colors.black,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  elevation: 0,
+            color: AppTheme.surface,
+            child: SafeArea(
+              top: false,
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+                decoration: BoxDecoration(
+                  color: AppTheme.surface,
+                  border: Border(top: BorderSide(color: AppTheme.surfaceBorder)),
                 ),
-                onPressed: _saveBudgets,
-                icon: const Icon(Icons.check_rounded, size: 20),
-                label: const Text(
-                  "Save Category Budgets",
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.primaryTeal,
+                      foregroundColor: Colors.black,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      elevation: 0,
+                    ),
+                    onPressed: _saveBudgets,
+                    icon: const Icon(Icons.check_rounded, size: 20),
+                    label: const Text(
+                      "Save Category Budgets",
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                    ),
+                  ),
                 ),
               ),
             ),
