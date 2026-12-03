@@ -6,6 +6,8 @@ import '../widgets/blupp_states.dart';
 import '../widgets/blupp_forms.dart';
 import '../widgets/blupp_logo.dart';
 import '../widgets/blupp_avatar.dart';
+import '../widgets/blupp_avatar_crop_dialog.dart';
+import '../services/universal_image_picker/universal_image_picker.dart';
 import 'package:flutter/services.dart';
 import '../widgets/gemini_api_key_dialog.dart';
 import '../services/gemini_service.dart';
@@ -667,19 +669,23 @@ class ProfileScreen extends StatelessWidget {
                         Expanded(
                           child: InkWell(
                             onTap: () async {
-                              final ok = await state.pickProfilePictureFromGallery();
-                              if (ctx.mounted) {
-                                setSheetState(() {});
-                                if (ok) {
-                                  Navigator.pop(ctx);
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: const Text("Profile picture updated successfully!"),
-                                      backgroundColor: AppTheme.primaryTeal,
-                                      behavior: SnackBarBehavior.floating,
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                    ),
-                                  );
+                              final img = await UniversalImagePicker.pickImage(isCamera: false);
+                              if (img != null && img.bytes.isNotEmpty && ctx.mounted) {
+                                final cropped = await BluppAvatarCropDialog.show(ctx, img.bytes);
+                                if (cropped != null && cropped.isNotEmpty) {
+                                  state.setProfileImage(cropped);
+                                  if (ctx.mounted) {
+                                    setSheetState(() {});
+                                    Navigator.pop(ctx);
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: const Text("Profile picture updated & synced!"),
+                                        backgroundColor: AppTheme.primaryTeal,
+                                        behavior: SnackBarBehavior.floating,
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                      ),
+                                    );
+                                  }
                                 }
                               }
                             },
@@ -709,19 +715,23 @@ class ProfileScreen extends StatelessWidget {
                         Expanded(
                           child: InkWell(
                             onTap: () async {
-                              final ok = await state.pickProfilePictureFromCamera();
-                              if (ctx.mounted) {
-                                setSheetState(() {});
-                                if (ok) {
-                                  Navigator.pop(ctx);
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: const Text("Profile photo updated successfully!"),
-                                      backgroundColor: AppTheme.primaryTeal,
-                                      behavior: SnackBarBehavior.floating,
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                    ),
-                                  );
+                              final img = await UniversalImagePicker.pickImage(isCamera: true);
+                              if (img != null && img.bytes.isNotEmpty && ctx.mounted) {
+                                final cropped = await BluppAvatarCropDialog.show(ctx, img.bytes);
+                                if (cropped != null && cropped.isNotEmpty) {
+                                  state.setProfileImage(cropped);
+                                  if (ctx.mounted) {
+                                    setSheetState(() {});
+                                    Navigator.pop(ctx);
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: const Text("Profile photo updated & synced!"),
+                                        backgroundColor: AppTheme.primaryTeal,
+                                        behavior: SnackBarBehavior.floating,
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                      ),
+                                    );
+                                  }
                                 }
                               }
                             },
@@ -3925,26 +3935,6 @@ class ProfileScreen extends StatelessWidget {
                   ),
                   _buildDivider(),
                   _buildSettingRow(
-                    icon: Icons.palette_outlined,
-                    iconColor: AppTheme.primaryTeal,
-                    title: 'Appearance',
-                    subtitle: state.isDarkMode ? 'Blupp Fintech Obsidian (Dark)' : 'Blupp Fintech Clean (Light)',
-                    trailing: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: AppTheme.surfaceLight,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: AppTheme.surfaceBorder),
-                      ),
-                      child: Text(
-                        state.isDarkMode ? '🌙 Dark' : '☀️ Light',
-                        style: TextStyle(color: AppTheme.primaryTeal, fontSize: 11, fontWeight: FontWeight.w500),
-                      ),
-                    ),
-                    onTap: () => _showThemeSelectorSheet(context),
-                  ),
-                  _buildDivider(),
-                  _buildSettingRow(
                     icon: Icons.currency_exchange_rounded,
                     iconColor: AppTheme.incomeMint,
                     title: 'Currency & Locale',
@@ -4357,7 +4347,7 @@ class ProfileScreen extends StatelessWidget {
               padding: const EdgeInsets.all(9),
               decoration: BoxDecoration(
                 color: iconColor.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(12),
+                shape: BoxShape.circle,
               ),
               child: Icon(icon, color: iconColor, size: 20),
             ),

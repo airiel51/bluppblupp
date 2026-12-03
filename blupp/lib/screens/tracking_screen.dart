@@ -23,6 +23,7 @@ class _TrackingScreenState extends State<TrackingScreen>
   String _searchQuery = '';
   String _expenseTimeframe = 'daily'; // 'daily', 'weekly', 'monthly'
   bool _showSearch = false;
+  bool _showOlderDays = false;
 
   @override
   void initState() {
@@ -896,8 +897,8 @@ class _TrackingScreenState extends State<TrackingScreen>
 
         if (filteredExpenses.isEmpty)
           _buildEmptyState("No expenses recorded for this daily filter.")
-        else
-          ...sortedKeys.map((dateKey) {
+        else ...[
+          ...(_showOlderDays ? sortedKeys : sortedKeys.take(3)).map((dateKey) {
             final items = grouped[dateKey]!;
             final firstDate = items.first.date;
             final dayTotal = items.fold<double>(0.0, (sum, t) => sum + t.amount);
@@ -1015,6 +1016,45 @@ class _TrackingScreenState extends State<TrackingScreen>
               ),
             );
           }),
+          if (sortedKeys.length > 3)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => setState(() => _showOlderDays = !_showOlderDays),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  decoration: BoxDecoration(
+                    color: AppTheme.surfaceLight,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: AppTheme.surfaceBorder),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        _showOlderDays
+                            ? "Hide earlier days"
+                            : "Show ${sortedKeys.length - 3} earlier days",
+                        style: TextStyle(
+                          color: AppTheme.textSecondary,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Icon(
+                        _showOlderDays ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+                        size: 18,
+                        color: AppTheme.textSecondary,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
       ],
     );
   }
