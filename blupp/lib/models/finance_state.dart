@@ -516,7 +516,7 @@ class FinanceState extends ChangeNotifier {
       // No active session on this device: default to Sign In page (not demo account)
       _isAuthenticated = false;
       _isDemoAccount = false;
-      clearAllData(preserveProfileImage: true);
+      clearAllData(preserveProfileImage: false);
     }
 
     // Listen to session changes to dynamically preserve signed-in identity
@@ -552,7 +552,7 @@ class FinanceState extends ChangeNotifier {
       } else if (data.event == AuthChangeEvent.signedOut) {
         _isAuthenticated = false;
         _isDemoAccount = false;
-        clearAllData(preserveProfileImage: true);
+        clearAllData(preserveProfileImage: false);
         notifyListeners();
       }
     });
@@ -3362,7 +3362,7 @@ class FinanceState extends ChangeNotifier {
   }
 
   void signInDemo() {
-    clearAllData(preserveProfileImage: true);
+    clearAllData(preserveProfileImage: false);
     _isAuthenticated = true;
     _isDemoAccount = true;
     _userName = 'man';

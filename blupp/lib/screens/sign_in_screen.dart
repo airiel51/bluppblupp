@@ -229,24 +229,26 @@ class _SignInScreenState extends State<SignInScreen> {
       // 1. FULL SCREEN LAYOUT (Default for Web & Mobile)
       // The organic wave flows edge-to-edge across the entire browser viewport width
       return Scaffold(
-        backgroundColor: AppTheme.isDark ? const Color(0xFF08090D) : const Color(0xFFF3F4F6),
+        backgroundColor: AppTheme.background,
         body: Container(
           width: double.infinity,
           height: double.infinity,
           decoration: BoxDecoration(
-            color: AppTheme.isDark ? const Color(0xFF08090D) : const Color(0xFFF1F5F9),
+            color: AppTheme.background,
             gradient: RadialGradient(
-              center: const Alignment(0.0, -0.4),
-              radius: 1.4,
+              center: const Alignment(0.6, -0.7),
+              radius: 1.3,
               colors: [
-                AppTheme.primaryTeal.withValues(alpha: AppTheme.isDark ? 0.06 : 0.03),
-                const Color(0xFF5856D6).withValues(alpha: AppTheme.isDark ? 0.04 : 0.02),
+                AppTheme.accentLime.withValues(alpha: 0.16),
+                AppTheme.accentLavender.withValues(alpha: 0.06),
                 Colors.transparent,
               ],
             ),
           ),
           child: SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
+            physics: const BouncingScrollPhysics(
+              parent: AlwaysScrollableScrollPhysics(),
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -267,7 +269,42 @@ class _SignInScreenState extends State<SignInScreen> {
                         28,
                         isDesktop ? 48 : (bottomPadding + 24),
                       ),
-                      child: _buildFormBody(isSignUp),
+                      child: AnimatedSize(
+                        duration: MediaQuery.disableAnimationsOf(context)
+                            ? Duration.zero
+                            : const Duration(milliseconds: 260),
+                        curve: AppTheme.easeOut,
+                        alignment: Alignment.topCenter,
+                        child: AnimatedSwitcher(
+                          duration: MediaQuery.disableAnimationsOf(context)
+                              ? Duration.zero
+                              : const Duration(milliseconds: 300),
+                          switchInCurve: const Cubic(0.16, 1.0, 0.3, 1.0),
+                          switchOutCurve: Curves.easeInCubic,
+                          transitionBuilder: (child, anim) {
+                            final isIncoming = child.key == ValueKey(_currentView);
+                            final dir = _currentView == AuthView.signUp ? 1.0 : -1.0;
+                            final dx = (isIncoming ? 0.08 : -0.05) * dir;
+                            return FadeTransition(
+                              opacity: anim,
+                              child: SlideTransition(
+                                position: Tween<Offset>(
+                                  begin: Offset(dx, 0),
+                                  end: Offset.zero,
+                                ).animate(anim),
+                                child: ScaleTransition(
+                                  scale: Tween<double>(begin: 0.97, end: 1.0).animate(anim),
+                                  child: child,
+                                ),
+                              ),
+                            );
+                          },
+                          child: KeyedSubtree(
+                            key: ValueKey(_currentView),
+                            child: _buildFormBody(isSignUp),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -279,37 +316,37 @@ class _SignInScreenState extends State<SignInScreen> {
     } else {
       // 2. FOCUSED CARD VIEW (Customizable option for desktop web)
       return Scaffold(
-        backgroundColor: AppTheme.isDark ? const Color(0xFF08090D) : const Color(0xFFF3F4F6),
+        backgroundColor: AppTheme.background,
         body: Container(
           width: double.infinity,
           height: double.infinity,
           decoration: BoxDecoration(
-            color: AppTheme.isDark ? const Color(0xFF08090D) : const Color(0xFFF1F5F9),
+            color: AppTheme.background,
             gradient: RadialGradient(
-              center: const Alignment(0.0, -0.3),
+              center: const Alignment(0.5, -0.6),
               radius: 1.2,
               colors: [
-                AppTheme.primaryTeal.withValues(alpha: AppTheme.isDark ? 0.07 : 0.04),
-                const Color(0xFF5856D6).withValues(alpha: AppTheme.isDark ? 0.05 : 0.02),
+                AppTheme.accentLime.withValues(alpha: 0.16),
+                AppTheme.accentLavender.withValues(alpha: 0.06),
                 Colors.transparent,
               ],
             ),
           ),
           child: Center(
             child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
+              physics: const BouncingScrollPhysics(
+                parent: AlwaysScrollableScrollPhysics(),
+              ),
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 36),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 460),
                 child: Container(
                   decoration: BoxDecoration(
-                    color: AppTheme.isDark ? const Color(0xFF0D0E15) : Colors.white,
+                    color: AppTheme.surface,
                     borderRadius: BorderRadius.circular(28),
                     border: Border.all(
-                      color: AppTheme.isDark
-                          ? Colors.white.withValues(alpha: 0.09)
-                          : Colors.black.withValues(alpha: 0.08),
-                      width: 1.2,
+                      color: AppTheme.surfaceBorder,
+                      width: 1.0,
                     ),
                     boxShadow: [
                       BoxShadow(
@@ -336,7 +373,42 @@ class _SignInScreenState extends State<SignInScreen> {
                       ),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(32, 14, 32, 28),
-                        child: _buildFormBody(isSignUp),
+                        child: AnimatedSize(
+                        duration: MediaQuery.disableAnimationsOf(context)
+                            ? Duration.zero
+                            : const Duration(milliseconds: 260),
+                        curve: AppTheme.easeOut,
+                        alignment: Alignment.topCenter,
+                        child: AnimatedSwitcher(
+                          duration: MediaQuery.disableAnimationsOf(context)
+                              ? Duration.zero
+                              : const Duration(milliseconds: 300),
+                          switchInCurve: const Cubic(0.16, 1.0, 0.3, 1.0),
+                          switchOutCurve: Curves.easeInCubic,
+                          transitionBuilder: (child, anim) {
+                            final isIncoming = child.key == ValueKey(_currentView);
+                            final dir = _currentView == AuthView.signUp ? 1.0 : -1.0;
+                            final dx = (isIncoming ? 0.08 : -0.05) * dir;
+                            return FadeTransition(
+                              opacity: anim,
+                              child: SlideTransition(
+                                position: Tween<Offset>(
+                                  begin: Offset(dx, 0),
+                                  end: Offset.zero,
+                                ).animate(anim),
+                                child: ScaleTransition(
+                                  scale: Tween<double>(begin: 0.97, end: 1.0).animate(anim),
+                                  child: child,
+                                ),
+                              ),
+                            );
+                          },
+                          child: KeyedSubtree(
+                            key: ValueKey(_currentView),
+                            child: _buildFormBody(isSignUp),
+                          ),
+                        ),
+                      ),
                       ),
                     ],
                   ),
@@ -349,78 +421,148 @@ class _SignInScreenState extends State<SignInScreen> {
     }
   }
 
-  /// Curved Organic Black Swoop Banner (Shared seamlessly across Desktop & Mobile)
+  /// Editorial Hero Header with app logo, 1-sentence hook, and animated Sign In / Sign Up pill
   Widget _buildTopSwoopBanner({required double topPadding, required bool isSignUp}) {
-    return ClipPath(
-      clipper: OrganicTopSwoopClipper(),
-      child: Container(
-        width: double.infinity,
-        color: Colors.black,
-        padding: EdgeInsets.only(
-          top: topPadding + 16,
-          bottom: 46,
-          left: 28,
-          right: 28,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Wordmark Row: Fish Logo Icon + BLUPP Spaced Bold Text + Customizable Layout Mode Switch
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 36,
-                      height: 36,
-                      padding: const EdgeInsets.all(7),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.12),
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
-                      ),
-                      child: const BluppLogo(
-                        size: 22,
-                        iconOnly: true,
-                        isDark: true,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    const Text(
-                      'blupp',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 4.0,
-                      ),
+    final reduce = MediaQuery.disableAnimationsOf(context);
+    return Padding(
+      padding: EdgeInsets.only(
+        top: topPadding + 28,
+        bottom: 12,
+        left: 28,
+        right: 28,
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: Column(
+            children: [
+              // Circular app logo with subtle copper ambient glow
+              Container(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppTheme.accentLime.withValues(alpha: 0.30),
+                      blurRadius: 28,
+                      spreadRadius: 2,
                     ),
                   ],
                 ),
-                _buildLayoutModeToggle(),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Text(
-              isSignUp ? 'Create Account' : 'Welcome Back!',
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.2,
+                child: ClipOval(
+                  child: Image.asset(
+                    'assets/images/blupp_fish_white.png',
+                    fit: BoxFit.cover,
+                  ),
+                ),
               ),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              isSignUp ? 'Sign up to start tracking' : 'Login to continue',
-              style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.65),
-                fontSize: 13,
-                fontWeight: FontWeight.w400,
+              const SizedBox(height: 16),
+              Text(
+                'blupp',
+                style: AppTheme.serifDisplay(
+                  size: 34,
+                  color: AppTheme.cream,
+                  letterSpacing: -0.6,
+                ),
               ),
-            ),
-          ],
+              const SizedBox(height: 6),
+              Text(
+                "Know where every ringgit goes, before it's gone.",
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: AppTheme.textSecondary,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w500,
+                  height: 1.35,
+                ),
+              ),
+              const SizedBox(height: 24),
+              // Animated sliding segmented pill (Sign In | Sign Up)
+              Container(
+                height: 48,
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: AppTheme.surface,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: AppTheme.surfaceBorder),
+                ),
+                child: Stack(
+                  children: [
+                    AnimatedAlign(
+                      duration: reduce ? Duration.zero : const Duration(milliseconds: 260),
+                      curve: const Cubic(0.22, 1.0, 0.36, 1.0),
+                      alignment: isSignUp ? Alignment.centerRight : Alignment.centerLeft,
+                      child: FractionallySizedBox(
+                        widthFactor: 0.5,
+                        heightFactor: 1.0,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: AppTheme.cream,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () {
+                              if (isSignUp) {
+                                widget.state.clearAuthError();
+                                setState(() {
+                                  _currentView = AuthView.signIn;
+                                  _formErrorWhere = null;
+                                  _formErrorWhy = null;
+                                });
+                              }
+                            },
+                            child: Center(
+                              child: Text(
+                                'Sign In',
+                                style: TextStyle(
+                                  color: !isSignUp ? AppTheme.ink : AppTheme.textSecondary,
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () {
+                              if (!isSignUp) {
+                                widget.state.clearAuthError();
+                                setState(() {
+                                  _currentView = AuthView.signUp;
+                                  _formErrorWhere = null;
+                                  _formErrorWhy = null;
+                                });
+                              }
+                            },
+                            child: Center(
+                              child: Text(
+                                'Sign Up',
+                                style: TextStyle(
+                                  color: isSignUp ? AppTheme.ink : AppTheme.textSecondary,
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
