@@ -33,7 +33,7 @@ class _BluppAvatarCropDialogState extends State<BluppAvatarCropDialog> {
     try {
       final boundary = _cropKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
       if (boundary != null) {
-        final image = await boundary.toImage(pixelRatio: 2.0);
+        final image = await boundary.toImage(pixelRatio: 1.0);
         final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
         if (byteData != null && mounted) {
           final b64 = base64Encode(byteData.buffer.asUint8List());

@@ -231,31 +231,44 @@ class SupabaseService {
     }
   }
 
-  Future<bool> updateUserProfileImage(String? base64Image, {String? userId}) async {
-    if (!_isConfigured || client == null) return true;
-    final uid = userId ?? activeUserId;
+  /// Clears oversized base64 images from Auth user_metadata so the JWT
+  /// stays small and never triggers HTTP/2 header-size resets (ERR_HTTP2_PROTOCOL_ERROR).
+  Future<void> sanitizeBloatedAuthMetadata() async {
+    if (!_isConfigured || client == null) return;
+    final user = client!.auth.currentUser;
+    if (user == null) return;
+    final meta = user.userMetadata ?? {};
+    final pImg = meta['profile_image'];
+    final aUrl = meta['avatar_url'];
+    final isBloated = (pImg is String && pImg.length > 500) ||
+        (aUrl is String && aUrl.length > 500);
+    if (!isBloated) return;
 
-    // 1. Persist directly to Supabase Auth user metadata so it travels across all sessions/devices
     try {
       await client!.auth.updateUser(
         UserAttributes(
           data: {
-            'profile_image': base64Image,
-            'avatar_url': base64Image,
+            'profile_image': null,
+            'avatar_url': null,
           },
         ),
       );
-      debugPrint('[SupabaseService] Profile image metadata saved to Auth user session');
+      await client!.auth.refreshSession();
+      debugPrint('[SupabaseService] Cleared bloated base64 from Auth JWT metadata');
     } catch (e) {
-      debugPrint('[SupabaseService] updateUser Auth metadata notice: $e');
+      debugPrint('[SupabaseService] sanitizeBloatedAuthMetadata notice: $e');
     }
+  }
 
-    // 2. Also upsert to profiles table
+  Future<bool> updateUserProfileImage(String? base64Image, {String? userId}) async {
+    if (!_isConfigured || client == null) return true;
+    final uid = userId ?? activeUserId;
+
+    // Store profile image ONLY in the profiles table (never in Auth JWT user_metadata)
     try {
       await client!.from('profiles').upsert({
         'id': uid,
         'profile_image': base64Image,
-        'avatar_url': base64Image,
         'updated_at': DateTime.now().toIso8601String(),
       });
       return true;

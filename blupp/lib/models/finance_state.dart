@@ -2231,6 +2231,9 @@ class FinanceState extends ChangeNotifier {
   bool get isInitialSyncDone => _isInitialSyncDone;
 
   Future<void> syncWithSupabase() async {
+    if (_isLoadingFromSupabase && _syncCompleter != null && !_syncCompleter!.isCompleted) {
+      return _syncCompleter!.future;
+    }
     if (!SupabaseService.instance.isConfigured || _isDemoAccount) {
       _isInitialSyncDone = true;
       if (_syncCompleter != null && !_syncCompleter!.isCompleted) {
@@ -2247,26 +2250,18 @@ class FinanceState extends ChangeNotifier {
     notifyListeners();
 
     try {
-      // Execute all Supabase table queries concurrently in parallel with Future.wait
-      final results = await Future.wait([
-        SupabaseService.instance.fetchUserProfile(),
-        SupabaseService.instance.fetchBankAccounts(),
-        SupabaseService.instance.fetchTransactions(),
-        SupabaseService.instance.fetchInvestments(),
-        SupabaseService.instance.fetchLoans(),
-        SupabaseService.instance.fetchPlannedExpenses(),
-        SupabaseService.instance.fetchWishlist(),
-        SupabaseService.instance.fetchRecurringExpenses(),
-      ]);
+      // Self-heal oversized Auth JWTs before REST calls
+      await SupabaseService.instance.sanitizeBloatedAuthMetadata();
 
-      final profile = results[0] as Map<String, dynamic>?;
-      final supaBanks = results[1] as List<BankAccount>;
-      final supaTransactions = results[2] as List<TransactionItem>;
-      final supaInvestments = results[3] as List<InvestmentItem>;
-      final supaLoans = results[4] as List<LoanItem>;
-      final supaPlans = results[5] as List<PlannedExpense>;
-      final supaWishlist = results[6] as List<WishlistItem>;
-      final supaRecurring = results[7] as List<RecurringExpense>;
+      // Execute Supabase queries sequentially to avoid HTTP/2 stream resets on web/iOS
+      final profile = await SupabaseService.instance.fetchUserProfile();
+      final supaBanks = await SupabaseService.instance.fetchBankAccounts();
+      final supaTransactions = await SupabaseService.instance.fetchTransactions();
+      final supaInvestments = await SupabaseService.instance.fetchInvestments();
+      final supaLoans = await SupabaseService.instance.fetchLoans();
+      final supaPlans = await SupabaseService.instance.fetchPlannedExpenses();
+      final supaWishlist = await SupabaseService.instance.fetchWishlist();
+      final supaRecurring = await SupabaseService.instance.fetchRecurringExpenses();
 
       // 1. Process User Profile & Settings
       if (profile != null) {
@@ -3117,9 +3112,6 @@ class FinanceState extends ChangeNotifier {
     _authError = null;
     notifyListeners();
 
-    // Wipe any existing/mock data before signing into actual user session
-    clearAllData();
-
     try {
       if (SupabaseService.instance.isConfigured) {
         final res = await SupabaseService.instance.signInWithPassword(
@@ -3127,6 +3119,7 @@ class FinanceState extends ChangeNotifier {
           password: password,
         );
         if (res?.user != null) {
+          clearAllData();
           _userEmail = res!.user!.email ?? email.trim();
           final metaName = res.user!.userMetadata?['full_name'];
           if (metaName is String && metaName.isNotEmpty) {
