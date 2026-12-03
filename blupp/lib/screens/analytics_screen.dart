@@ -341,8 +341,19 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
         decoration: BoxDecoration(
-          color: AppTheme.accentLavender,
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFC46B5C), Color(0xFFE88B42)],
+          ),
           borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFFE88B42).withValues(alpha: 0.28),
+              blurRadius: 18,
+              offset: const Offset(0, 6),
+            ),
+          ],
         ),
         child: Row(
           children: [
@@ -355,7 +366,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
                     style: AppTheme.numeric(
                       size: 18,
                       weight: FontWeight.w800,
-                      color: const Color(0xFF0B0B0D),
+                      color: Colors.white,
                       letterSpacing: -0.4,
                     ),
                   ),
@@ -363,7 +374,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
                   Text(
                     "Safe daily allowance · ${pctUsed.toStringAsFixed(0)}% of budget used (${onTrack ? 'On track' : 'Tight budget'})",
                     style: const TextStyle(
-                      color: Color(0xCC0B0B0D),
+                      color: Colors.white70,
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                     ),
@@ -372,7 +383,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
               ),
             ),
             const SizedBox(width: 8),
-            const Icon(Icons.chevron_right_rounded, color: Color(0xFF0B0B0D), size: 22),
+            const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 22),
           ],
         ),
       ),

@@ -45,10 +45,10 @@ class _TrackingScreenState extends State<TrackingScreen>
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         title: Text(
-          "Activity",
+          "Transactions",
           style: TextStyle(
             color: AppTheme.textPrimary,
-            fontSize: 26,
+            fontSize: 28,
             fontWeight: FontWeight.w700,
             letterSpacing: -0.9,
           ),

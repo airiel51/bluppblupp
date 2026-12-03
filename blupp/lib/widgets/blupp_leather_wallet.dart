@@ -3,23 +3,23 @@ import 'package:flutter/services.dart';
 import '../models/finance_state.dart';
 import '../theme/app_theme.dart';
 
-/// Tactile iOS spring-press wrapper: subtle 0.97 scale down on press.
-class _SpringPressable extends StatefulWidget {
+/// Tactile iOS spring-press wrapper: subtle scale + optional tilt straighten on press.
+class _EditorialPressable extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap;
-  final double pressedScale;
+  final double tiltRadians;
 
-  const _SpringPressable({
+  const _EditorialPressable({
     required this.child,
     this.onTap,
-    this.pressedScale = 0.97,
+    this.tiltRadians = 0.0,
   });
 
   @override
-  State<_SpringPressable> createState() => _SpringPressableState();
+  State<_EditorialPressable> createState() => _EditorialPressableState();
 }
 
-class _SpringPressableState extends State<_SpringPressable> {
+class _EditorialPressableState extends State<_EditorialPressable> {
   bool _pressed = false;
 
   @override
@@ -37,17 +37,23 @@ class _SpringPressableState extends State<_SpringPressable> {
         },
         onTapCancel: () => setState(() => _pressed = false),
         child: AnimatedScale(
-          scale: _pressed && !reduce ? widget.pressedScale : 1.0,
-          duration: reduce ? Duration.zero : const Duration(milliseconds: 140),
+          scale: _pressed && !reduce ? 0.97 : 1.0,
+          duration: reduce ? Duration.zero : const Duration(milliseconds: 150),
           curve: const Cubic(0.22, 1.0, 0.36, 1.0),
-          child: widget.child,
+          child: AnimatedRotation(
+            turns: (_pressed || reduce) ? 0.0 : widget.tiltRadians / (2 * 3.14159265),
+            duration: reduce ? Duration.zero : const Duration(milliseconds: 220),
+            curve: const Cubic(0.22, 1.0, 0.36, 1.0),
+            child: widget.child,
+          ),
         ),
       ),
     );
   }
 }
 
-/// Signature tactile leather cardholder with interactive animated metallic cards.
+/// Editorial 2-column Bento Hero matching reference Screen 1:
+/// Left bright ivory sparkline insight card + Right smoked espresso wallet card.
 class BluppLeatherWallet extends StatefulWidget {
   final FinanceState state;
   final VoidCallback onOpenAccounts;
@@ -63,327 +69,266 @@ class BluppLeatherWallet extends StatefulWidget {
 }
 
 class _BluppLeatherWalletState extends State<BluppLeatherWallet> {
-  int _activeIndex = 0;
-  bool _lifted = false;
+  int _activeBankIndex = 0;
 
-  void _cycleCard() {
+  void _cycleBank() {
     HapticFeedback.lightImpact();
     final count = widget.state.bankAccounts.length;
-    setState(() {
-      if (count > 1) {
-        _activeIndex = (_activeIndex + 1) % count;
-      }
-      _lifted = !_lifted;
-    });
+    if (count > 1) {
+      setState(() => _activeBankIndex = (_activeBankIndex + 1) % count);
+    } else {
+      widget.onOpenAccounts();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final reduce = MediaQuery.disableAnimationsOf(context);
+    final income = widget.state.totalIncomeThisMonth;
+    final expense = widget.state.totalExpensesThisMonth;
+    final spendPct = income > 0 ? (expense / income * 100).clamp(0.0, 999.0) : 0.0;
+    final savePct = income > 0 ? ((income - expense) / income * 100).clamp(-99.0, 99.0) : 0.0;
+
     final banks = widget.state.bankAccounts;
-    final hasBanks = banks.isNotEmpty;
-    final safeIdx = hasBanks ? _activeIndex % banks.length : 0;
-    final frontBank = hasBanks ? banks[safeIdx] : null;
-    final backBank = banks.length > 1 ? banks[(safeIdx + 1) % banks.length] : null;
+    final safeIdx = banks.isNotEmpty ? _activeBankIndex % banks.length : 0;
+    final bank = banks.isNotEmpty ? banks[safeIdx] : null;
+    final bankName = bank?.name ?? 'Main Wallet';
+    final bankBal = widget.state.isNetWorthHidden
+        ? '••••••'
+        : AppTheme.formatCurrency(bank?.balance ?? widget.state.totalBankBalance);
 
-    final frontName = frontBank?.name ?? 'Blupp Main';
-    final frontBalance = frontBank != null
-        ? (widget.state.isNetWorthHidden ? '••••••' : AppTheme.formatCurrency(frontBank.balance))
-        : (widget.state.isNetWorthHidden ? '••••••' : AppTheme.formatCurrency(widget.state.totalBankBalance));
-    final backName = backBank?.name ?? 'Savings Vault';
-
-    return _SpringPressable(
-      onTap: _cycleCard,
-      pressedScale: 0.985,
-      child: SizedBox(
-        height: 224,
-        width: double.infinity,
-        child: Stack(
-          alignment: Alignment.bottomCenter,
-          clipBehavior: Clip.none,
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        // Subtle warm copper ambient glow behind the bento hero
+        Positioned(
+          top: -18,
+          right: -12,
+          child: IgnorePointer(
+            child: Container(
+              width: 190,
+              height: 190,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    AppTheme.accentLime.withValues(alpha: AppTheme.isDark ? 0.20 : 0.10),
+                    Colors.transparent,
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        Row(
           children: [
-            // Soft ambient floor shadow
-            Positioned(
-              bottom: 6,
-              left: 24,
-              right: 24,
-              child: Container(
-                height: 24,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(32),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: AppTheme.isDark ? 0.55 : 0.18),
-                      blurRadius: 28,
-                      spreadRadius: 2,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-            // Back brushed-silver card
-            AnimatedPositioned(
-              duration: reduce ? Duration.zero : const Duration(milliseconds: 360),
-              curve: Curves.easeOutBack,
-              top: _lifted ? 0 : 8,
-              left: 16,
-              right: 16,
-              height: 112,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      Color(0xFFF3F4F6),
-                      Color(0xFFD5D8DF),
-                      Color(0xFFE5E7EB),
+            // Left: High-contrast Warm Ivory sparkline card
+            Expanded(
+              child: _EditorialPressable(
+                onTap: widget.onOpenAccounts,
+                child: Container(
+                  height: 164,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppTheme.cream,
+                    borderRadius: BorderRadius.circular(24),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: AppTheme.isDark ? 0.30 : 0.06),
+                        blurRadius: 18,
+                        offset: const Offset(0, 8),
+                      ),
                     ],
                   ),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.75),
-                    width: 1,
-                  ),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      backName,
-                      style: const TextStyle(
-                        color: Color(0xFF4B5563),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const Text(
-                      'Vault',
-                      style: TextStyle(
-                        color: Color(0xFF6B7280),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-            // Front brushed rose-gold / champagne card
-            AnimatedPositioned(
-              duration: reduce ? Duration.zero : const Duration(milliseconds: 380),
-              curve: Curves.easeOutBack,
-              top: _lifted ? 18 : 30,
-              left: 10,
-              right: 10,
-              height: 126,
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(22, 16, 22, 14),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(22),
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    stops: [0.0, 0.42, 0.68, 1.0],
-                    colors: [
-                      Color(0xFFD8B899),
-                      Color(0xFFF7E9DA),
-                      Color(0xFFE3C2A8),
-                      Color(0xFFCBA285),
-                    ],
-                  ),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.65),
-                    width: 1.2,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.14),
-                      blurRadius: 16,
-                      offset: const Offset(0, -4),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            frontName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Color(0xFF3E2B22),
-                              fontSize: 20,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.5,
-                            ),
-                          ),
-                        ),
-                        const Text(
-                          'Personal',
-                          style: TextStyle(
-                            color: Color(0xFF5C4438),
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      frontBalance,
-                      style: AppTheme.numeric(
-                        size: 16,
-                        weight: FontWeight.w600,
-                        color: const Color(0xFF3E2B22).withValues(alpha: 0.85),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-            // Front espresso leather pocket
-            Positioned(
-              bottom: 0,
-              left: 0,
-              right: 0,
-              height: 128,
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(18),
-                    topRight: Radius.circular(18),
-                    bottomLeft: Radius.circular(30),
-                    bottomRight: Radius.circular(30),
-                  ),
-                  gradient: const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      AppTheme.leatherMid,
-                      Color(0xFF352824),
-                      AppTheme.leatherDark,
-                    ],
-                  ),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.08),
-                    width: 1,
-                  ),
-                ),
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    // Subtle top leather lip highlight
-                    Positioned(
-                      top: 0,
-                      left: 16,
-                      right: 16,
-                      child: Container(
-                        height: 2,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              Colors.white.withValues(alpha: 0.0),
-                              Colors.white.withValues(alpha: 0.14),
-                              Colors.white.withValues(alpha: 0.0),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    // Inner stitched border frame
-                    Positioned.fill(
-                      child: Padding(
-                        padding: const EdgeInsets.all(7),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            borderRadius: const BorderRadius.only(
-                              topLeft: Radius.circular(13),
-                              topRight: Radius.circular(13),
-                              bottomLeft: Radius.circular(24),
-                              bottomRight: Radius.circular(24),
-                            ),
-                            border: Border.all(
-                              color: Colors.black.withValues(alpha: 0.25),
-                              width: 1,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    // Embossed center leather emblem + tap hint
-                    Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          width: 46,
-                          height: 28,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(14),
-                            color: AppTheme.leatherDark.withValues(alpha: 0.55),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.09),
-                              width: 1,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.40),
-                                blurRadius: 8,
-                                offset: const Offset(0, 3),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      // Sparkline + floating copper badge
+                      SizedBox(
+                        height: 58,
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Positioned.fill(
+                              child: CustomPaint(
+                                painter: _CopperSparklinePainter(color: AppTheme.accentLime),
                               ),
-                            ],
-                          ),
-                          child: Center(
-                            child: Container(
-                              width: 24,
-                              height: 10,
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(6),
-                                border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.16),
-                                  width: 1.5,
+                            ),
+                            Positioned(
+                              right: -4,
+                              bottom: 0,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.accentLime,
+                                  borderRadius: BorderRadius.circular(999),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: AppTheme.accentLime.withValues(alpha: 0.35),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ],
+                                ),
+                                child: Text(
+                                  '${savePct >= 0 ? '+' : ''}${savePct.toStringAsFixed(1)}%',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
+                          ],
                         ),
-                        const SizedBox(height: 12),
-                        GestureDetector(
-                          onTap: widget.onOpenAccounts,
-                          child: Text(
-                            banks.length > 1
-                                ? '${safeIdx + 1}/${banks.length} wallets · tap to cycle'
-                                : 'Tap to manage wallets',
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.45),
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
+                      ),
+                      Text(
+                        income > 0
+                            ? 'You spend ${spendPct.toStringAsFixed(0)}% of monthly income'
+                            : 'Track your daily spending pace',
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppTheme.ink,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          height: 1.25,
+                          letterSpacing: -0.2,
                         ),
-                      ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            // Right: Smoked Espresso wallet card (tap to cycle wallets)
+            Expanded(
+              child: _EditorialPressable(
+                onTap: _cycleBank,
+                child: Container(
+                  height: 164,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppTheme.isDark ? const Color(0xFF231711) : const Color(0xFF211510),
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(
+                      color: const Color(0x1AF5E6D3),
+                      width: 1,
                     ),
-                  ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Container(
+                        width: 30,
+                        height: 30,
+                        decoration: BoxDecoration(
+                          color: AppTheme.accentLime.withValues(alpha: 0.16),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.account_balance_wallet_rounded,
+                          color: AppTheme.accentLime,
+                          size: 15,
+                        ),
+                      ),
+                      AnimatedSwitcher(
+                        duration: MediaQuery.disableAnimationsOf(context)
+                            ? Duration.zero
+                            : AppTheme.motionBase,
+                        child: Column(
+                          key: ValueKey(bankName),
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              bankName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AppTheme.cream,
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.2,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              banks.length > 1
+                                  ? 'Wallet ${safeIdx + 1} of ${banks.length}'
+                                  : 'Active wallet',
+                              style: const TextStyle(
+                                color: Color(0xFF9E8C80),
+                                fontSize: 11,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Text(
+                        bankBal,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTheme.serifDisplay(
+                          size: 18,
+                          color: AppTheme.cream,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
           ],
         ),
-      ),
+      ],
     );
   }
 }
 
-/// Horizontal account category tiles matching reference (`Main Account`, `Investment`, `Loans`).
+class _CopperSparklinePainter extends CustomPainter {
+  final Color color;
+  _CopperSparklinePainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 2.0
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    final pts = [
+      Offset(0, size.height * 0.72),
+      Offset(size.width * 0.15, size.height * 0.80),
+      Offset(size.width * 0.28, size.height * 0.50),
+      Offset(size.width * 0.44, size.height * 0.56),
+      Offset(size.width * 0.62, size.height * 0.26),
+      Offset(size.width * 0.78, size.height * 0.34),
+      Offset(size.width * 0.96, size.height * 0.14),
+    ];
+
+    final path = Path()..moveTo(pts.first.dx, pts.first.dy);
+    for (int i = 1; i < pts.length; i++) {
+      final prev = pts[i - 1];
+      final curr = pts[i];
+      final mid = Offset((prev.dx + curr.dx) / 2, (prev.dy + curr.dy) / 2);
+      path.quadraticBezierTo(prev.dx, prev.dy, mid.dx, mid.dy);
+    }
+    path.lineTo(pts.last.dx, pts.last.dy);
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _CopperSparklinePainter oldDelegate) =>
+      oldDelegate.color != color;
+}
+
+/// Editorial stacked & subtly tilted category cards matching reference Screen 1:
+/// Warm Ivory card -> Smoked Espresso card -> Burnt Copper-Rose Gradient card.
 class BluppAccountTilesStrip extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onSelect;
@@ -396,91 +341,127 @@ class BluppAccountTilesStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final items = [
-      (Icons.wallet_rounded, 'Main Account', AppTheme.charcoalActive),
-      (Icons.pie_chart_rounded, 'Investment', const Color(0xFFC59B5F)),
-      (Icons.percent_rounded, 'Loans & Bills', const Color(0xFF7A7A82)),
-      (Icons.savings_rounded, 'Savings', AppTheme.iosGreen),
+    final cards = [
+      (
+        title: 'Main Wallets',
+        subtitle: 'Liquid bank accounts',
+        badge: '01',
+        tilt: 0.016,
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFF7F3ED), Color(0xFFDDD6CC)],
+        ),
+        textColor: AppTheme.ink,
+        subColor: const Color(0xFF6B5A50),
+        numColor: AppTheme.ink,
+      ),
+      (
+        title: 'Investments',
+        subtitle: 'Long-term portfolio',
+        badge: '02',
+        tilt: -0.012,
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF261913), Color(0xFF1A100B)],
+        ),
+        textColor: AppTheme.cream,
+        subColor: const Color(0xFF9E8C80),
+        numColor: AppTheme.cream,
+      ),
+      (
+        title: 'Monthly Pace',
+        subtitle: 'Budget & cashflow',
+        badge: '03',
+        tilt: 0.010,
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFC46B5C), Color(0xFFE88B42)],
+        ),
+        textColor: Colors.white,
+        subColor: Colors.white70,
+        numColor: Colors.white,
+      ),
     ];
 
-    return SizedBox(
-      height: 92,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        physics: const BouncingScrollPhysics(),
-        itemCount: items.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 10),
-        itemBuilder: (context, index) {
-          final (icon, label, tint) = items[index];
-          final active = index == selectedIndex;
-          return _SpringPressable(
+    return Column(
+      children: List.generate(cards.length, (index) {
+        final c = cards[index];
+        final isSelected = selectedIndex == index;
+        return Padding(
+          padding: EdgeInsets.only(bottom: index == cards.length - 1 ? 0 : 10),
+          child: _EditorialPressable(
+            tiltRadians: isSelected ? 0.0 : c.tilt,
             onTap: () => onSelect(index),
-            child: AnimatedContainer(
-              duration: MediaQuery.disableAnimationsOf(context)
-                  ? Duration.zero
-                  : AppTheme.motionBase,
-              curve: AppTheme.easeOut,
-              width: active ? 132 : 112,
-              padding: const EdgeInsets.all(14),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
               decoration: BoxDecoration(
-                color: active
-                    ? (AppTheme.isDark ? Colors.white : AppTheme.charcoalActive)
-                    : AppTheme.surface,
-                borderRadius: BorderRadius.circular(20),
+                gradient: c.gradient,
+                borderRadius: BorderRadius.circular(24),
                 border: Border.all(
-                  color: active
-                      ? Colors.transparent
-                      : AppTheme.surfaceBorder.withValues(alpha: 0.7),
-                  width: 0.8,
+                  color: isSelected
+                      ? AppTheme.accentLime.withValues(alpha: 0.65)
+                      : Colors.white.withValues(alpha: 0.08),
+                  width: isSelected ? 1.4 : 0.8,
                 ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: AppTheme.isDark ? 0.28 : 0.08),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Container(
-                    width: 30,
-                    height: 30,
-                    decoration: BoxDecoration(
-                      color: active
-                          ? (AppTheme.isDark
-                              ? Colors.black.withValues(alpha: 0.10)
-                              : Colors.white.withValues(alpha: 0.14))
-                          : (AppTheme.isDark ? AppTheme.surfaceLight : Colors.white),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(
-                      icon,
-                      size: 16,
-                      color: active
-                          ? (AppTheme.isDark ? AppTheme.ink : Colors.white)
-                          : tint,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          c.title,
+                          style: TextStyle(
+                            color: c.textColor,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.3,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          c.subtitle,
+                          style: TextStyle(
+                            color: c.subColor,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: active
-                          ? (AppTheme.isDark ? AppTheme.ink : Colors.white)
-                          : AppTheme.textPrimary,
-                      fontSize: 13,
-                      fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-                      letterSpacing: -0.2,
+                    c.badge,
+                    style: AppTheme.serifDisplay(
+                      size: 32,
+                      color: c.numColor,
+                      letterSpacing: -1.0,
                     ),
                   ),
                 ],
               ),
             ),
-          );
-        },
-      ),
+          ),
+        );
+      }),
     );
   }
 }
 
-/// Crisp Cashflow card matching reference: Income (blue progress slider) + Outcome (tick meter).
+/// Editorial Cashflow Hero Card matching reference Screen 2:
+/// Dark espresso container + glowing amber orb + sculptural Playfair percentage + ivory pill CTA.
 class BluppCashflowCard extends StatelessWidget {
   final FinanceState state;
   final VoidCallback onOpenAnalytics;
@@ -491,257 +472,167 @@ class BluppCashflowCard extends StatelessWidget {
     required this.onOpenAnalytics,
   });
 
-  Widget _splitCurrency(double amount, {bool hidden = false}) {
-    if (hidden) {
-      return Text(
-        '••••••',
-        style: AppTheme.numeric(size: 18, weight: FontWeight.w700),
-      );
-    }
-    final formatted = AppTheme.formatCurrency(amount);
-    final dotIdx = formatted.lastIndexOf('.');
-    if (dotIdx == -1) {
-      return Text(
-        formatted,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: AppTheme.numeric(size: 18, weight: FontWeight.w700),
-      );
-    }
-    return Text.rich(
-      TextSpan(
-        children: [
-          TextSpan(
-            text: formatted.substring(0, dotIdx),
-            style: AppTheme.numeric(size: 18, weight: FontWeight.w700),
-          ),
-          TextSpan(
-            text: formatted.substring(dotIdx),
-            style: AppTheme.numeric(
-              size: 18,
-              weight: FontWeight.w600,
-              color: AppTheme.textMuted,
-            ),
-          ),
-        ],
-      ),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final income = state.totalIncomeThisMonth;
     final expense = state.totalExpensesThisMonth;
-    final total = (income + expense).clamp(1.0, double.infinity);
-    final incomeRatio = (income / total).clamp(0.08, 0.95);
-    final savingsRate = income > 0 ? ((income - expense) / income * 100).clamp(-99.0, 99.0) : 0.0;
-    final expenseRate = income > 0 ? (expense / income * 100).clamp(0.0, 99.0) : 0.0;
+    final retainedPct = income > 0
+        ? (((income - expense) / income) * 100).clamp(0.0, 100.0).round()
+        : 0;
 
-    return _SpringPressable(
+    return _EditorialPressable(
       onTap: onOpenAnalytics,
-      pressedScale: 0.985,
       child: Container(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: AppTheme.surface,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(
-            color: AppTheme.surfaceBorder.withValues(alpha: 0.7),
-            width: 0.8,
-          ),
+          color: AppTheme.isDark ? const Color(0xFF1F140E) : const Color(0xFF211510),
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(color: const Color(0x1AF5E6D3), width: 1),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.25),
+              blurRadius: 20,
+              offset: const Offset(0, 8),
+            ),
+          ],
         ),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Glowing sunset amber orb (signature motif from Screen 2)
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xFFF6C26B), Color(0xFFE58545)],
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppTheme.accentLime.withValues(alpha: 0.45),
+                    blurRadius: 18,
+                    spreadRadius: 2,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            // Sculptural Playfair percentage (`81` ivory + `%` muted taupe)
+            Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: '$retainedPct',
+                    style: AppTheme.serifDisplay(
+                      size: 56,
+                      color: AppTheme.cream,
+                      letterSpacing: -2.0,
+                    ),
+                  ),
+                  TextSpan(
+                    text: '%',
+                    style: AppTheme.serifDisplay(
+                      size: 52,
+                      color: const Color(0xFF6E5E54),
+                      letterSpacing: -1.0,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Text(
+              'Monthly cashflow retained',
+              style: TextStyle(
+                color: Color(0xFF9E8C80),
+                fontSize: 12.5,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            const SizedBox(height: 18),
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'Cashflow',
-                  style: TextStyle(
-                    color: AppTheme.textPrimary,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: -0.2,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Income',
+                        style: TextStyle(color: Color(0xFF9E8C80), fontSize: 11.5),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        state.isNetWorthHidden ? '••••' : AppTheme.formatCurrency(income),
+                        style: AppTheme.serifDisplay(size: 18, color: AppTheme.cream),
+                      ),
+                    ],
                   ),
                 ),
-                Container(
-                  width: 28,
-                  height: 28,
-                  decoration: BoxDecoration(
-                    color: AppTheme.isDark ? AppTheme.surfaceLight : const Color(0xFFE8E8ED),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.play_arrow_rounded,
-                    size: 16,
-                    color: AppTheme.textSecondary,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      const Text(
+                        'Expenses',
+                        style: TextStyle(color: Color(0xFF9E8C80), fontSize: 11.5),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        state.isNetWorthHidden ? '••••' : AppTheme.formatCurrency(expense),
+                        style: AppTheme.serifDisplay(size: 18, color: AppTheme.accentLime),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                // Left column: Income
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _splitCurrency(income, hidden: state.isNetWorthHidden),
-                      const SizedBox(height: 6),
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: AppTheme.iosGreen,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              '▲ ${savingsRate.abs().toStringAsFixed(0)}%',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Flexible(
-                            child: Text(
-                              'this month',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: AppTheme.textMuted,
-                                fontSize: 11,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      // Sky-blue progress slider bar
-                      LayoutBuilder(
-                        builder: (context, c) {
-                          final fillW = (c.maxWidth * incomeRatio).clamp(18.0, c.maxWidth);
-                          return Stack(
-                            alignment: Alignment.centerLeft,
-                            children: [
-                              Container(
-                                height: 8,
-                                width: c.maxWidth,
-                                decoration: BoxDecoration(
-                                  color: AppTheme.isDark
-                                      ? AppTheme.surfaceLight
-                                      : const Color(0xFFE5E5EA),
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                              ),
-                              AnimatedContainer(
-                                duration: MediaQuery.disableAnimationsOf(context)
-                                    ? Duration.zero
-                                    : const Duration(milliseconds: 420),
-                                curve: AppTheme.easeOut,
-                                height: 8,
-                                width: fillW,
-                                decoration: BoxDecoration(
-                                  color: AppTheme.iosBlue,
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                              ),
-                              AnimatedPositioned(
-                                duration: MediaQuery.disableAnimationsOf(context)
-                                    ? Duration.zero
-                                    : const Duration(milliseconds: 420),
-                                curve: AppTheme.easeOut,
-                                left: (fillW - 10).clamp(0.0, c.maxWidth - 12),
-                                child: Container(
-                                  width: 12,
-                                  height: 12,
-                                  decoration: BoxDecoration(
-                                    color: AppTheme.iosBlue,
-                                    shape: BoxShape.circle,
-                                    border: Border.all(color: Colors.white, width: 2),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          );
-                        },
-                      ),
-                    ],
+            const SizedBox(height: 18),
+            // Editorial pill CTA matching Screen 2 bottom bar
+            Container(
+              height: 48,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              decoration: BoxDecoration(
+                color: const Color(0xFF2D1E17),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: const BoxDecoration(
+                      color: AppTheme.cream,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.auto_graph_rounded,
+                      color: AppTheme.accentLime,
+                      size: 18,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 16),
-                // Right column: Expense
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _splitCurrency(expense, hidden: state.isNetWorthHidden),
-                      const SizedBox(height: 6),
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: AppTheme.textSecondary,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              '▼ ${expenseRate.toStringAsFixed(0)}%',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Flexible(
-                            child: Text(
-                              'of income',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: AppTheme.textMuted,
-                                fontSize: 11,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      // Subtle vertical tick meter matching reference
-                      SizedBox(
-                        height: 12,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: List.generate(18, (i) {
-                            final activeTicks = (expenseRate / 100 * 18).round();
-                            return Container(
-                              width: 2.5,
-                              height: 10,
-                              decoration: BoxDecoration(
-                                color: i < activeTicks
-                                    ? AppTheme.textSecondary.withValues(alpha: 0.55)
-                                    : (AppTheme.isDark
-                                        ? AppTheme.surfaceLight
-                                        : const Color(0xFFDCDCE2)),
-                                borderRadius: BorderRadius.circular(2),
-                              ),
-                            );
-                          }),
+                  const Expanded(
+                    child: Center(
+                      child: Text(
+                        'Open Analytics',
+                        style: TextStyle(
+                          color: AppTheme.cream,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
-                    ],
+                    ),
                   ),
-                ),
-              ],
+                  const Padding(
+                    padding: EdgeInsets.only(right: 12),
+                    child: Icon(
+                      Icons.arrow_forward_rounded,
+                      color: Color(0xFF9E8C80),
+                      size: 18,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),

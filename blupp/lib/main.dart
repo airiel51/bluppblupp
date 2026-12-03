@@ -27,8 +27,8 @@ void main() async {
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
-      statusBarBrightness: Brightness.light,
-      statusBarIconBrightness: Brightness.dark,
+      statusBarBrightness: Brightness.dark,
+      statusBarIconBrightness: Brightness.light,
     ),
   );
   // Load Gemini preferences in background; never block first frame.
@@ -267,15 +267,22 @@ class _MainNavigationShellState extends State<MainNavigationShell> with WidgetsB
             child: AnimatedSwitcher(
               duration: MediaQuery.disableAnimationsOf(context)
                   ? Duration.zero
-                  : AppTheme.motionBase,
-              switchInCurve: AppTheme.easeOut,
-              switchOutCurve: AppTheme.easeOut,
+                  : const Duration(milliseconds: 260),
+              switchInCurve: const Cubic(0.22, 1.0, 0.36, 1.0),
+              switchOutCurve: Curves.easeIn,
               transitionBuilder: (child, animation) {
+                final slide = Tween<Offset>(
+                  begin: const Offset(0, 0.03),
+                  end: Offset.zero,
+                ).animate(animation);
                 return FadeTransition(
                   opacity: animation,
-                  child: ScaleTransition(
-                    scale: Tween<double>(begin: 0.97, end: 1.0).animate(animation),
-                    child: child,
+                  child: SlideTransition(
+                    position: slide,
+                    child: ScaleTransition(
+                      scale: Tween<double>(begin: 0.96, end: 1.0).animate(animation),
+                      child: child,
+                    ),
                   ),
                 );
               },
@@ -330,19 +337,19 @@ class _MainNavigationShellState extends State<MainNavigationShell> with WidgetsB
                               padding: const EdgeInsets.all(5),
                               decoration: BoxDecoration(
                                 color: AppTheme.isDark
-                                    ? const Color(0xCC1C1C1E)
-                                    : const Color(0xDCF2F2F5),
+                                    ? const Color(0xD9241711)
+                                    : const Color(0xE6EAE4DB),
                                 borderRadius: BorderRadius.circular(30),
                                 border: Border.all(
-                                  color: Colors.white.withValues(
-                                    alpha: AppTheme.isDark ? 0.12 : 0.70,
-                                  ),
+                                  color: AppTheme.isDark
+                                      ? const Color(0x22F5E6D3)
+                                      : Colors.white.withValues(alpha: 0.70),
                                   width: 1.0,
                                 ),
                               ),
                               child: Stack(
                                 children: [
-                                  // Sliding white active pill
+                                  // Sliding warm-ivory active pill
                                   AnimatedOpacity(
                                     duration: MediaQuery.disableAnimationsOf(context)
                                         ? Duration.zero
@@ -364,15 +371,15 @@ class _MainNavigationShellState extends State<MainNavigationShell> with WidgetsB
                                         child: Container(
                                           decoration: BoxDecoration(
                                             color: AppTheme.isDark
-                                                ? const Color(0xFF2C2C32)
-                                                : Colors.white,
+                                                ? AppTheme.cream
+                                                : AppTheme.ink,
                                             borderRadius: BorderRadius.circular(25),
                                             boxShadow: [
                                               BoxShadow(
-                                                color: Colors.black.withValues(
-                                                  alpha: AppTheme.isDark ? 0.30 : 0.08,
+                                                color: AppTheme.accentLime.withValues(
+                                                  alpha: AppTheme.isDark ? 0.22 : 0.10,
                                                 ),
-                                                blurRadius: 10,
+                                                blurRadius: 12,
                                                 offset: const Offset(0, 2),
                                               ),
                                             ],
@@ -451,8 +458,8 @@ class _MainNavigationShellState extends State<MainNavigationShell> with WidgetsB
                   isSelected ? activeIcon : icon,
                   size: 22,
                   color: isSelected
-                      ? (AppTheme.isDark ? Colors.white : AppTheme.ink)
-                      : (AppTheme.isDark ? Colors.white54 : const Color(0xFF7A7A82)),
+                      ? (AppTheme.isDark ? AppTheme.ink : AppTheme.cream)
+                      : (AppTheme.isDark ? const Color(0xFF9E8C80) : const Color(0xFF6B5A50)),
                 ),
               ),
             ),
@@ -491,20 +498,23 @@ class _MainNavigationShellState extends State<MainNavigationShell> with WidgetsB
                 filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
                 child: Container(
                   decoration: BoxDecoration(
-                    color: AppTheme.isDark
-                        ? const Color(0xCC1C1C1E)
-                        : const Color(0xDCF2F2F5),
+                    color: AppTheme.isDark ? AppTheme.cream : AppTheme.ink,
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: Colors.white.withValues(
-                        alpha: AppTheme.isDark ? 0.12 : 0.70,
-                      ),
-                      width: 1.0,
+                      color: AppTheme.accentLime.withValues(alpha: 0.35),
+                      width: 1.2,
                     ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppTheme.accentLime.withValues(alpha: 0.25),
+                        blurRadius: 16,
+                        spreadRadius: 1,
+                      ),
+                    ],
                   ),
                   child: Icon(
                     Icons.add_rounded,
-                    color: AppTheme.isDark ? Colors.white : const Color(0xFF5A5A62),
+                    color: AppTheme.isDark ? AppTheme.ink : AppTheme.cream,
                     size: 26,
                   ),
                 ),
