@@ -51,6 +51,7 @@ class _SignInScreenState extends State<SignInScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _nameController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
 
   AuthView _currentView = AuthView.signIn;
   bool _obscurePassword = true;
@@ -79,6 +80,7 @@ class _SignInScreenState extends State<SignInScreen> {
     _emailController.dispose();
     _passwordController.dispose();
     _nameController.dispose();
+    _confirmPasswordController.dispose();
     super.dispose();
   }
 
@@ -132,6 +134,14 @@ class _SignInScreenState extends State<SignInScreen> {
     }
 
     FocusScope.of(context).unfocus();
+
+    if (isSignUp && _passwordController.text != _confirmPasswordController.text) {
+      setState(() {
+        _formErrorWhere = "Confirm password";
+        _formErrorWhy = "Passwords don't match. Type the same one twice.";
+      });
+      return;
+    }
 
     if (isSignUp) {
       final success = await widget.state.signUp(
@@ -436,45 +446,88 @@ class _SignInScreenState extends State<SignInScreen> {
           constraints: const BoxConstraints(maxWidth: 440),
           child: Column(
             children: [
-              // Circular app logo with subtle copper ambient glow
-              Container(
-                width: 72,
-                height: 72,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppTheme.accentLime.withValues(alpha: 0.30),
-                      blurRadius: 28,
-                      spreadRadius: 2,
+              // Top bar: 3-dot emblem left, Need help? right
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: AppTheme.surface,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppTheme.surfaceBorder),
+                    ),
+                    child: const Icon(
+                      Icons.workspaces_rounded,
+                      color: AppTheme.cream,
+                      size: 20,
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: () => widget.state.signInDemo(),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: AppTheme.surface,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: AppTheme.surfaceBorder),
+                      ),
+                      child: Text(
+                        'Need help?',
+                        style: TextStyle(
+                          color: AppTheme.textSecondary,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 22),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: isSignUp ? 'Start ' : 'Welcome ',
+                            style: TextStyle(
+                              color: AppTheme.cream,
+                              fontSize: 36,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -1.0,
+                            ),
+                          ),
+                          TextSpan(
+                            text: isSignUp ? 'tracking' : 'back',
+                            style: TextStyle(
+                              color: AppTheme.textMuted,
+                              fontSize: 36,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -1.0,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      isSignUp
+                          ? 'Set up your wallets, budget and investments in minutes.'
+                          : "Log in to see your net worth and this month's spending.",
+                      style: TextStyle(
+                        color: AppTheme.textSecondary,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w500,
+                        height: 1.4,
+                      ),
                     ),
                   ],
-                ),
-                child: ClipOval(
-                  child: Image.asset(
-                    'assets/images/blupp_fish_white.png',
-                    fit: BoxFit.cover,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'blupp',
-                style: AppTheme.serifDisplay(
-                  size: 34,
-                  color: AppTheme.cream,
-                  letterSpacing: -0.6,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                "Know where every ringgit goes, before it's gone.",
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: AppTheme.textSecondary,
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w500,
-                  height: 1.35,
                 ),
               ),
               const SizedBox(height: 24),
@@ -500,6 +553,7 @@ class _SignInScreenState extends State<SignInScreen> {
                           decoration: BoxDecoration(
                             color: AppTheme.cream,
                             borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: AppTheme.accentLime, width: 1.4),
                           ),
                         ),
                       ),
@@ -510,7 +564,15 @@ class _SignInScreenState extends State<SignInScreen> {
                           child: GestureDetector(
                             behavior: HitTestBehavior.opaque,
                             onTap: () {
-                              if (isSignUp) {
+                              if (isSignUp && _passwordController.text != _confirmPasswordController.text) {
+      setState(() {
+        _formErrorWhere = "Confirm password";
+        _formErrorWhy = "Passwords don't match. Type the same one twice.";
+      });
+      return;
+    }
+
+    if (isSignUp) {
                                 widget.state.clearAuthError();
                                 setState(() {
                                   _currentView = AuthView.signIn;
@@ -620,17 +682,6 @@ class _SignInScreenState extends State<SignInScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            isSignUp ? "Sign Up" : "Login",
-            style: TextStyle(
-              color: AppTheme.isDark ? Colors.white : const Color(0xFF111827),
-              fontSize: 30,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.8,
-            ),
-          ),
-          const SizedBox(height: 20),
-
           // Error Banners
           if (widget.state.authError != null) ...[
             BluppErrorCard(
@@ -693,9 +744,22 @@ class _SignInScreenState extends State<SignInScreen> {
             ),
           ),
 
-          // Forgot Password Link (right-aligned)
+          // Confirm Password Field (Sign Up only)
+          if (isSignUp) ...[
+            const SizedBox(height: 16),
+            _buildSoftInputField(
+              label: "Confirm password",
+              hint: "Type it again",
+              controller: _confirmPasswordController,
+              obscureText: _obscurePassword,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _handleSubmit(),
+            ),
+          ],
+
+          // Forgot Password Link (right-aligned like reference)
           if (!isSignUp) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
             Align(
               alignment: Alignment.centerRight,
               child: GestureDetector(
@@ -703,7 +767,7 @@ class _SignInScreenState extends State<SignInScreen> {
                 child: Text(
                   "Forgot password?",
                   style: TextStyle(
-                    color: AppTheme.textMuted,
+                    color: AppTheme.textSecondary,
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
                   ),
@@ -712,58 +776,95 @@ class _SignInScreenState extends State<SignInScreen> {
             ),
           ],
 
-          const SizedBox(height: 22),
+          const SizedBox(height: 20),
 
-          // Solid Black Pill Button: "Login" / "Sign Up"
-          SizedBox(
-            width: double.infinity,
-            height: 52,
-            child: ElevatedButton(
-              onPressed: widget.state.isAuthLoading ? null : _handleSubmit,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.black,
-                foregroundColor: Colors.white,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(26),
-                  side: BorderSide(
-                    color: AppTheme.isDark ? Colors.white.withValues(alpha: 0.15) : Colors.transparent,
-                  ),
-                ),
+          // Signature Warm-Ivory Pill CTA with Burnt-Copper Circle Arrow
+          GestureDetector(
+            onTap: widget.state.isAuthLoading ? null : _handleSubmit,
+            child: Container(
+              width: double.infinity,
+              height: 58,
+              padding: const EdgeInsets.fromLTRB(24, 6, 8, 6),
+              decoration: BoxDecoration(
+                color: AppTheme.cream,
+                borderRadius: BorderRadius.circular(999),
               ),
-              child: widget.state.isAuthLoading
-                  ? const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white),
-                    )
-                  : Text(
-                      isSignUp ? "Sign Up" : "Login",
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    isSignUp ? "Create account" : "Log in",
+                    style: const TextStyle(
+                      color: AppTheme.ink,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
                     ),
+                  ),
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: const BoxDecoration(
+                      color: AppTheme.accentLime,
+                      shape: BoxShape.circle,
+                    ),
+                    child: widget.state.isAuthLoading
+                        ? const Padding(
+                            padding: EdgeInsets.all(12),
+                            child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.ink),
+                          )
+                        : const Icon(Icons.north_east_rounded, size: 20, color: AppTheme.ink),
+                  ),
+                ],
+              ),
             ),
           ),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
 
-          // Instant Demo Mode Pill (Seamless testing & preview)
-          Center(
-            child: TextButton.icon(
-              onPressed: widget.state.isAuthLoading
-                  ? null
-                  : () => widget.state.signInDemo(),
-              icon: Icon(Icons.flash_on_rounded, size: 16, color: AppTheme.primaryTeal),
-              label: Text(
-                "Try Instant Demo Mode",
-                style: TextStyle(
-                  color: AppTheme.primaryTeal,
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
+          // Copper-Rose Gradient Face ID / Demo Banner matching reference
+          GestureDetector(
+            onTap: widget.state.isAuthLoading ? null : () => widget.state.signInDemo(),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFFC46B5C), Color(0xFFE88B42)],
                 ),
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          "Continue with Face ID",
+                          style: TextStyle(
+                            color: AppTheme.ink,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.4,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          "Skip the password next time",
+                          style: TextStyle(
+                            color: AppTheme.ink.withValues(alpha: 0.72),
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.center_focus_weak_rounded, size: 28, color: AppTheme.ink),
+                ],
               ),
             ),
           ),
@@ -817,52 +918,53 @@ class _SignInScreenState extends State<SignInScreen> {
     Widget? suffix,
     void Function(String)? onSubmitted,
   }) {
-    final isDark = AppTheme.isDark;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
           style: TextStyle(
-            color: isDark ? Colors.white70 : const Color(0xFF374151),
+            color: AppTheme.textSecondary,
             fontSize: 13,
             fontWeight: FontWeight.w600,
           ),
         ),
         const SizedBox(height: 8),
-        Container(
-          decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1E202B) : const Color(0xFFF4F5F7),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: isDark ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFE5E7EB),
-              width: 1.0,
-            ),
+        TextField(
+          controller: controller,
+          keyboardType: keyboardType,
+          textInputAction: textInputAction,
+          obscureText: obscureText,
+          onSubmitted: onSubmitted,
+          style: TextStyle(
+            color: AppTheme.textPrimary,
+            fontSize: 14.5,
+            fontWeight: FontWeight.w500,
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          child: TextField(
-            controller: controller,
-            keyboardType: keyboardType,
-            textInputAction: textInputAction,
-            obscureText: obscureText,
-            onSubmitted: onSubmitted,
-            style: TextStyle(
-              color: isDark ? Colors.white : const Color(0xFF111827),
-              fontSize: 15,
-              fontWeight: FontWeight.w500,
+          decoration: InputDecoration(
+            isDense: true,
+            filled: true,
+            fillColor: AppTheme.surface,
+            hintText: hint,
+            hintStyle: TextStyle(
+              color: AppTheme.textMuted,
+              fontSize: 14,
             ),
-            decoration: InputDecoration(
-              isDense: true,
-              hintText: hint,
-              hintStyle: TextStyle(
-                color: isDark ? Colors.white38 : const Color(0xFF9CA3AF),
-                fontSize: 14,
-              ),
-              border: InputBorder.none,
-              contentPadding: const EdgeInsets.symmetric(vertical: 12),
-              suffixIcon: suffix,
-              suffixIconConstraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(999),
+              borderSide: BorderSide(color: AppTheme.surfaceBorder),
             ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(999),
+              borderSide: BorderSide(color: AppTheme.surfaceBorder),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(999),
+              borderSide: const BorderSide(color: AppTheme.accentLime, width: 1.2),
+            ),
+            suffixIcon: suffix,
+            suffixIconConstraints: const BoxConstraints(minWidth: 44, minHeight: 44),
           ),
         ),
       ],

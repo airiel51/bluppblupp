@@ -240,7 +240,22 @@ class _BluppLeatherWalletState extends State<BluppLeatherWallet> {
                       AnimatedSwitcher(
                         duration: MediaQuery.disableAnimationsOf(context)
                             ? Duration.zero
-                            : AppTheme.motionBase,
+                            : const Duration(milliseconds: 320),
+                        switchInCurve: const Cubic(0.16, 1.0, 0.3, 1.0),
+                        switchOutCurve: Curves.easeIn,
+                        transitionBuilder: (child, anim) => FadeTransition(
+                          opacity: anim,
+                          child: SlideTransition(
+                            position: Tween<Offset>(
+                              begin: const Offset(0.08, 0),
+                              end: Offset.zero,
+                            ).animate(anim),
+                            child: ScaleTransition(
+                              scale: Tween<double>(begin: 0.92, end: 1.0).animate(anim),
+                              child: child,
+                            ),
+                          ),
+                        ),
                         child: Column(
                           key: ValueKey(bankName),
                           crossAxisAlignment: CrossAxisAlignment.start,

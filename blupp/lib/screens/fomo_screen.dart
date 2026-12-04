@@ -50,14 +50,13 @@ class _FomoScreenState extends State<FomoScreen> {
       _KamaliaMsg(
         isUser: false,
         text:
-            "Meow, adjust your spectacles. I am Professor Kamalia.\n\n"
-            "You have $left left in your spending balance this month. "
-            "Tell me what you want to buy and its price (e.g. \"AirPods 799\"), "
-            "and I will calculate the budget impact and offer you smart alternatives.",
+            "Meowww~ Aku Professor Kamalia. 😼\n\n"
+            "Baki kau bulan ni tinggal $left je tau. Nak beli apa pulak kali ni? "
+            "Atau kalau kau bosan, stress, nak sembang kosong ke tanya apa-apa soalan hidup pun boleh—meow layan je!",
         choices: const [
-          'Coffee 18',
-          'Mechanical keyboard 350',
-          'New sneakers 480',
+          'Coffee RM18',
+          'Bosan lah, borak jom',
+          'Patut ke aku beli kasut RM480?',
         ],
       ),
     );
@@ -104,7 +103,7 @@ class _FomoScreenState extends State<FomoScreen> {
     try {
       final res = await GeminiService.instance.generateDevilsAdvocateChat(
         userMessage:
-            "[Respond in character as Professor Kamalia, a wise, witty cat professor who uses occasional 'Meow' and academic precision. Give clear budget math AND 2 concise practical alternatives the user can choose.] $text",
+            "[IMPORTANT PERSONA: Reply in casual, slightly annoying, sassy Malaysian Malay (Bahasa Melayu santai + occasional 'meow~', 'ish', 'kau ni'). You are Kamalia, a clingy-yet-clever cat companion. Answer ANY question the user asks—whether about life, stress, random chat, or money. If they mention buying something, give budget math + 2 alternatives. Keep it natural and conversational.] $text",
         state: widget.state,
         currentItem: _activeItem,
         currentPrice: _activePrice,
