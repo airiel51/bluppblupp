@@ -124,9 +124,16 @@ class _BluppAppState extends State<BluppApp> {
           home: AnimatedSwitcher(
             duration: MediaQuery.disableAnimationsOf(context)
                 ? Duration.zero
-                : const Duration(milliseconds: 220),
-            switchInCurve: AppTheme.easeOut,
-            switchOutCurve: AppTheme.easeOut,
+                : const Duration(milliseconds: 420),
+            switchInCurve: const Cubic(0.16, 1.0, 0.3, 1.0),
+            switchOutCurve: Curves.easeInCubic,
+            transitionBuilder: (child, anim) => FadeTransition(
+              opacity: anim,
+              child: ScaleTransition(
+                scale: Tween<double>(begin: 0.94, end: 1.0).animate(anim),
+                child: child,
+              ),
+            ),
             child: _isSplashVisible
                 ? SplashScreen(
                     key: const ValueKey('splash_screen'),

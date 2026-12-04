@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../services/universal_face_id/universal_face_id.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/finance_state.dart';
 import '../services/supabase_service.dart';
@@ -164,9 +166,49 @@ class _SignInScreenState extends State<SignInScreen> {
         password: password,
       );
       if (!mounted) return;
-      if (!success && widget.state.authError != null) {
+      if (success) {
+        SharedPreferences.getInstance().then((prefs) {
+          prefs.setString('blupp_saved_email', email);
+          prefs.setString('blupp_saved_password', password);
+        }).catchError((_) {});
+      } else if (widget.state.authError != null) {
         _showErrorSnackBar(widget.state.authError!);
       }
+    }
+  }
+
+  Future<void> _handleFaceIdSignIn() async {
+    if (widget.state.isAuthLoading) return;
+    final prefs = await SharedPreferences.getInstance();
+    final savedEmail = prefs.getString('blupp_saved_email') ?? '';
+    final savedPassword = prefs.getString('blupp_saved_password') ?? '';
+
+    if (savedEmail.isEmpty || savedPassword.isEmpty) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Log in with email & password once to link Face ID'),
+          backgroundColor: AppTheme.surfaceElevated,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+      );
+      return;
+    }
+
+    final ok = await UniversalFaceId.authenticate();
+    if (!mounted) return;
+    if (ok) {
+      await widget.state.signIn(email: savedEmail, password: savedPassword);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Face ID authentication failed'),
+          backgroundColor: AppTheme.surfaceElevated,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+      );
     }
   }
 
@@ -821,9 +863,9 @@ class _SignInScreenState extends State<SignInScreen> {
 
           const SizedBox(height: 18),
 
-          // Copper-Rose Gradient Face ID / Demo Banner matching reference
+          // Copper-Rose Gradient Face ID Banner (real WebAuthn Face ID -> real account)
           GestureDetector(
-            onTap: widget.state.isAuthLoading ? null : () => widget.state.signInDemo(),
+            onTap: widget.state.isAuthLoading ? null : _handleFaceIdSignIn,
             child: Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
