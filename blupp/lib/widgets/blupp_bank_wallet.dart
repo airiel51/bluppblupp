@@ -1,4 +1,4 @@
-import 'dart:math' as math;
+﻿import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -284,19 +284,28 @@ class _BankCardProfile {
       );
     }
 
-    // 4. RHB Bank - Fluid Wave Card
+    // 4. RHB Bank - MySISWA Islamic MyDebit VISA Debit
     if (nameLower.contains('rhb')) {
       return _BankCardProfile(
         brandName: bank.name,
         cardNetwork: 'VISA',
         expiry: '06/28',
-        accentColor: baseColor,
-        isLight: isLuminanceLight,
+        accentColor: const Color(0xFF0E4A7B),
+        isLight: true,
         isGoldChip: false,
         watermark: _WatermarkType.waves,
-        cardTier: 'VISA SIGNATURE',
+        cardTier: 'ISLAMIC MyDebit \u2022 VISA Debit',
         brandIcon: Icons.account_balance_rounded,
-        gradient: cardGradient,
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color(0xFFDDF1FA),
+            Color(0xFFB7E2F4),
+            Color(0xFF93D1EC),
+          ],
+          stops: [0.0, 0.55, 1.0],
+        ),
       );
     }
 
@@ -370,28 +379,13 @@ class BluppBankWallet extends StatefulWidget {
   State<BluppBankWallet> createState() => _BluppBankWalletState();
 }
 
-class _BluppBankWalletState extends State<BluppBankWallet>
-    with SingleTickerProviderStateMixin {
+class _BluppBankWalletState extends State<BluppBankWallet> {
   int _activeIndex = 0;
-  int? _fromIndex;
-  int? _toIndex;
-  Offset _dragOffset = Offset.zero;
-
-  late final AnimationController _animController;
-  late final Animation<double> _curvedAnim;
+  late final PageController _pageController;
 
   @override
   void initState() {
     super.initState();
-    _animController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 380),
-    );
-    _curvedAnim = CurvedAnimation(
-      parent: _animController,
-      curve: Curves.easeOutCubic,
-    );
-
     widget.state.addListener(_onStateChanged);
 
     // Sync initial selectedBankId if set in state
@@ -400,6 +394,10 @@ class _BluppBankWalletState extends State<BluppBankWallet>
       final idx = widget.state.bankAccounts.indexWhere((b) => b.id == selectedId);
       if (idx != -1) _activeIndex = idx;
     }
+    _pageController = PageController(
+      initialPage: _activeIndex,
+      viewportFraction: 0.92,
+    );
   }
 
   @override
@@ -415,7 +413,7 @@ class _BluppBankWalletState extends State<BluppBankWallet>
   @override
   void dispose() {
     widget.state.removeListener(_onStateChanged);
-    _animController.dispose();
+    _pageController.dispose();
     super.dispose();
   }
 
@@ -430,7 +428,7 @@ class _BluppBankWalletState extends State<BluppBankWallet>
     final selectedId = widget.state.selectedBankId;
     if (selectedId != null) {
       final idx = accounts.indexWhere((b) => b.id == selectedId);
-      if (idx != -1 && idx != _activeIndex && !_animController.isAnimating) {
+      if (idx != -1 && idx != _activeIndex) {
         _bringToFront(idx);
       }
     } else if (_activeIndex >= accounts.length) {
@@ -438,33 +436,22 @@ class _BluppBankWalletState extends State<BluppBankWallet>
     }
   }
 
-  /// Brings the designated card physically from its slot in the back to the front
   void _bringToFront(int targetIndex) {
     final accounts = widget.state.bankAccounts;
     if (accounts.isEmpty) return;
     final normalized = targetIndex % accounts.length;
-    if (normalized == _activeIndex && _toIndex == null) return;
-    if (_animController.isAnimating) return;
+    if (normalized == _activeIndex) return;
 
     HapticFeedback.selectionClick();
-
-    setState(() {
-      _dragOffset = Offset.zero;
-      _fromIndex = _activeIndex;
-      _toIndex = normalized;
-    });
-
-    _animController.forward(from: 0.0).then((_) {
-      if (mounted) {
-        setState(() {
-          _activeIndex = normalized;
-          _fromIndex = null;
-          _toIndex = null;
-        });
-        _animController.reset();
-        widget.state.setSelectedBankId(accounts[_activeIndex].id);
-      }
-    });
+    setState(() => _activeIndex = normalized);
+    if (_pageController.hasClients) {
+      _pageController.animateToPage(
+        normalized,
+        duration: const Duration(milliseconds: 360),
+        curve: Curves.easeOutCubic,
+      );
+    }
+    widget.state.setSelectedBankId(accounts[normalized].id);
   }
 
   void _nextCard() {
@@ -513,7 +500,7 @@ class _BluppBankWalletState extends State<BluppBankWallet>
     final defaultBank = BankAccount(
       id: 'mb_1',
       name: 'Maybank',
-      accountNumber: '•••• 8921',
+      accountNumber: '\u2022\u2022\u2022\u2022 8921',
       balance: 4250.00,
       color: const Color(0xFFFFB800),
       icon: Icons.account_balance,
@@ -528,303 +515,100 @@ class _BluppBankWalletState extends State<BluppBankWallet>
         final cardHeight = (cardWidth * 0.56).clamp(168.0, 215.0);
         final cutoutWidth = (cardWidth * 0.35).clamp(115.0, 140.0);
         const cutoutHeight = 46.0;
-        final deckHeight = cardHeight + 72.0;
-
         return Center(
           child: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: cardWidth),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Gesture-enabled horizontal swipe & stacked card deck (clean drag with zero tap conflict)
-                GestureDetector(
-                  behavior: HitTestBehavior.translucent,
-                  onHorizontalDragStart: (_) {
-                    if (_animController.isAnimating) return;
-                    _dragOffset = Offset.zero;
-                  },
-                  onHorizontalDragUpdate: (details) {
-                    if (_animController.isAnimating) return;
-                    setState(() {
-                      _dragOffset = Offset(_dragOffset.dx + details.delta.dx, 0.0);
-                    });
-                  },
-                  onHorizontalDragEnd: (details) {
-                    if (_animController.isAnimating) return;
-                    final dx = _dragOffset.dx;
-                    final vx = details.primaryVelocity ?? 0.0;
-                    if (dx < -55 || vx < -220) {
-                      _nextCard();
-                    } else if (dx > 55 || vx > 220) {
-                      _prevCard();
-                    }
-                    if (_dragOffset != Offset.zero) {
-                      setState(() {
-                        _dragOffset = Offset.zero;
-                      });
-                    }
-                  },
-                  child: SizedBox(
-                    height: deckHeight,
-                    child: AnimatedBuilder(
-                      animation: _curvedAnim,
-                      builder: (context, _) {
-                        final t = _curvedAnim.value;
-                        final isAnimating = _toIndex != null && _fromIndex != null;
-
-                        // Build list of stack children with correct physical Z-ordering
-                        final List<Widget> stackChildren = [];
-
-                        if (!hasRealAccounts) {
-                          // Single default card
-                          stackChildren.add(
-                            Positioned(
-                              top: 56.0,
-                              left: 0,
-                              right: 0,
-                              height: cardHeight,
-                              child: _buildCardFace(
-                                context: context,
-                                bank: defaultBank,
-                                cardIndex: 0,
-                                isFront: true,
-                                cardWidth: cardWidth,
-                                cardHeight: cardHeight,
-                                cutoutWidth: cutoutWidth,
-                                cutoutHeight: cutoutHeight,
-                              ),
-                            ),
-                          );
-                        } else if (!isAnimating) {
-                          // Rest state: Order from back (slot >= 2) -> middle (slot 1) -> front (slot 0)
-                          final cardIndices = List.generate(totalAccounts, (i) => i);
-                          cardIndices.sort((a, b) {
-                            final slotA = _calculateSlot(a, _activeIndex, totalAccounts);
-                            final slotB = _calculateSlot(b, _activeIndex, totalAccounts);
-                            return slotB.compareTo(slotA); // Higher slot (back) rendered first
-                          });
-
-                          final isDragging = _dragOffset != Offset.zero;
-                          final dragProgress = (_dragOffset.dx.abs() / 160.0).clamp(0.0, 1.0);
-
-                          for (final idx in cardIndices) {
-                            final slot = _calculateSlot(idx, _activeIndex, totalAccounts);
-                            if (slot > 2) continue; // Only peek up to 3 cards in the deck
-
-                            double top = _getSlotTop(slot);
-                            double scale = _getSlotScale(slot);
-                            final isFront = slot == 0;
-
-                            // Dynamic lift of card beneath while user drags the front card
-                            if (slot == 1 && isDragging) {
-                              top = lerpDouble(top, 46.0, dragProgress * 0.7)!;
-                              scale = lerpDouble(scale, 1.0, dragProgress * 0.6)!;
-                            }
-
-                            Widget cardWidget = _buildCardFace(
-                              context: context,
-                              bank: accounts[idx],
-                              cardIndex: idx,
-                              isFront: isFront,
-                              cardWidth: cardWidth,
-                              cardHeight: cardHeight,
-                              cutoutWidth: cutoutWidth,
-                              cutoutHeight: cutoutHeight,
-                            );
-
-                            // Interactive live tilt and translation on the front card while dragging
-                            if (isFront && isDragging) {
-                              final dragAngle = (_dragOffset.dx / 550.0).clamp(-0.16, 0.16);
-                              cardWidget = Transform(
-                                alignment: Alignment.center,
-                                transform: Matrix4.translationValues(
-                                  _dragOffset.dx * 0.85,
-                                  _dragOffset.dy * 0.25,
-                                  0.0,
-                                )..rotateZ(dragAngle),
-                                child: cardWidget,
-                              );
-                            }
-
-                            stackChildren.add(
-                              Positioned(
-                                top: top,
-                                left: 0,
-                                right: 0,
-                                height: cardHeight,
-                                child: Transform.scale(
-                                  scale: scale,
-                                  alignment: Alignment.topCenter,
-                                  child: cardWidget,
-                                ),
-                              ),
-                            );
-                          }
-                        } else {
-                      // Transition state: Incoming card physically lifts and flies on top!
-                      final incomingIdx = _toIndex!;
-                      final outgoingIdx = _fromIndex!;
-
-                      // 1. Static/background cards (rendered first at bottom of stack)
-                      for (int idx = 0; idx < totalAccounts; idx++) {
-                        if (idx == incomingIdx || idx == outgoingIdx) continue;
-
-                        final startSlot = _calculateSlot(idx, outgoingIdx, totalAccounts);
-                        final endSlot = _calculateSlot(idx, incomingIdx, totalAccounts);
-                        if (startSlot > 2 && endSlot > 2) continue;
-
-                        final top = lerpDouble(_getSlotTop(startSlot), _getSlotTop(endSlot), t)!;
-                        final scale = lerpDouble(_getSlotScale(startSlot), _getSlotScale(endSlot), t)!;
-
-                        stackChildren.add(
-                          Positioned(
-                            top: top,
-                            left: 0,
-                            right: 0,
-                            height: cardHeight,
-                            child: Transform.scale(
-                              scale: scale,
-                              alignment: Alignment.topCenter,
-                              child: _buildCardFace(
-                                context: context,
-                                bank: accounts[idx],
-                                cardIndex: idx,
-                                isFront: false,
-                                cardWidth: cardWidth,
-                                cardHeight: cardHeight,
-                                cutoutWidth: cutoutWidth,
-                                cutoutHeight: cutoutHeight,
-                              ),
-                            ),
-                          ),
-                        );
+                SizedBox(
+                  height: cardHeight + 8,
+                  child: PageView.builder(
+                    controller: _pageController,
+                    physics: const BouncingScrollPhysics(),
+                    itemCount: totalAccounts,
+                    onPageChanged: (index) {
+                      HapticFeedback.selectionClick();
+                      setState(() => _activeIndex = index);
+                      if (hasRealAccounts) {
+                        widget.state.setSelectedBankId(accounts[index].id);
                       }
-
-                      // 2. Outgoing card (glides back into the stack)
-                      final outStartSlot = 0;
-                      final outEndSlot = _calculateSlot(outgoingIdx, incomingIdx, totalAccounts);
-                      final outTop = lerpDouble(_getSlotTop(outStartSlot), _getSlotTop(outEndSlot), t)!;
-                      final outScale = lerpDouble(_getSlotScale(outStartSlot), _getSlotScale(outEndSlot), t)!;
-
-                      stackChildren.add(
-                        Positioned(
-                          top: outTop,
-                          left: 0,
-                          right: 0,
-                          height: cardHeight,
-                          child: Transform.scale(
-                            scale: outScale,
-                            alignment: Alignment.topCenter,
-                            child: _buildCardFace(
-                              context: context,
-                              bank: accounts[outgoingIdx],
-                              cardIndex: outgoingIdx,
-                              isFront: t < 0.45,
-                              cardWidth: cardWidth,
-                              cardHeight: cardHeight,
-                              cutoutWidth: cutoutWidth,
-                              cutoutHeight: cutoutHeight,
+                    },
+                    itemBuilder: (context, index) {
+                      final bank = hasRealAccounts ? accounts[index] : defaultBank;
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Positioned.fill(
+                              child: _buildCardFace(
+                                context: context,
+                                bank: bank,
+                                cardIndex: index,
+                                isFront: index == _activeIndex,
+                                cardWidth: cardWidth * 0.92,
+                                cardHeight: cardHeight,
+                                cutoutWidth: cutoutWidth,
+                                cutoutHeight: cutoutHeight,
+                              ),
                             ),
-                          ),
-                        ),
-                      );
-
-                      // 3. Incoming card (physically arcs up in 3D and swoops to front, on TOP of all cards!)
-                      final inStartSlot = _calculateSlot(incomingIdx, outgoingIdx, totalAccounts);
-                      final inStartTop = _getSlotTop(inStartSlot);
-                      final inStartScale = _getSlotScale(inStartSlot);
-
-                      // High arc-lift so the card visibly peels out of the deck and glides over
-                      final arcLift = math.sin(t * math.pi) * 36.0;
-                      final inTop = lerpDouble(inStartTop, 56.0, t)! - arcLift;
-                      final inScale = lerpDouble(inStartScale, 1.0, t)! + (math.sin(t * math.pi) * 0.05);
-
-                      stackChildren.add(
-                        Positioned(
-                          top: inTop,
-                          left: 0,
-                          right: 0,
-                          height: cardHeight,
-                          child: Transform.scale(
-                            scale: inScale,
-                            alignment: Alignment.topCenter,
-                            child: _buildCardFace(
-                              context: context,
-                              bank: accounts[incomingIdx],
-                              cardIndex: incomingIdx,
-                              isFront: t > 0.40,
-                              cardWidth: cardWidth,
-                              cardHeight: cardHeight,
-                              cutoutWidth: cutoutWidth,
-                              cutoutHeight: cutoutHeight,
-                            ),
-                          ),
-                        ),
-                      );
-                    }
-
-                    // 4. DOCKED "+ Add Card" PILL BUTTON (Nestled in the front card's notch)
-                    stackChildren.add(
-                      Positioned(
-                        top: 56.0 + (cardHeight - cutoutHeight) + 2,
-                        right: 3,
-                        width: cutoutWidth - 6,
-                        height: cutoutHeight - 4,
-                        child: MouseRegion(
-                          cursor: SystemMouseCursors.click,
-                          child: Material(
-                            color: Colors.black,
-                            borderRadius: BorderRadius.circular(22),
-                            elevation: 6,
-                            shadowColor: Colors.black.withValues(alpha: 0.5),
-                            child: InkWell(
-                              onTap: widget.onAddNewCard,
-                              borderRadius: BorderRadius.circular(22),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10),
-                                decoration: BoxDecoration(
+                            Positioned(
+                              bottom: 2,
+                              right: 3,
+                              width: cutoutWidth - 6,
+                              height: cutoutHeight - 4,
+                              child: MouseRegion(
+                                cursor: SystemMouseCursors.click,
+                                child: Material(
+                                  color: Colors.black,
                                   borderRadius: BorderRadius.circular(22),
-                                  border: Border.all(
-                                    color: Colors.white.withValues(alpha: 0.25),
-                                    width: 1.0,
-                                  ),
-                                ),
-                                alignment: Alignment.center,
-                                child: const FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(Icons.add_circle, color: Colors.white, size: 15),
-                                      SizedBox(width: 5),
-                                      Text(
-                                        "Add Card",
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 12.5,
-                                          fontWeight: FontWeight.w700,
-                                          letterSpacing: -0.2,
+                                  elevation: 6,
+                                  shadowColor: Colors.black.withValues(alpha: 0.5),
+                                  child: InkWell(
+                                    onTap: widget.onAddNewCard,
+                                    borderRadius: BorderRadius.circular(22),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(22),
+                                        border: Border.all(
+                                          color: Colors.white.withValues(alpha: 0.25),
+                                          width: 1.0,
                                         ),
                                       ),
-                                    ],
+                                      alignment: Alignment.center,
+                                      child: const FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Row(
+                                          mainAxisAlignment: MainAxisAlignment.center,
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(Icons.add_circle, color: Colors.white, size: 15),
+                                            SizedBox(width: 5),
+                                            Text(
+                                              "Add Card",
+                                              style: TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 12.5,
+                                                fontWeight: FontWeight.w700,
+                                                letterSpacing: -0.2,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
+                          ],
                         ),
-                      ),
-                    );
-
-                    return Stack(
-                      clipBehavior: Clip.none,
-                      children: stackChildren,
-                    );
-                  },
+                      );
+                    },
+                  ),
                 ),
-              ),
-            ),
 
             const SizedBox(height: 10),
 
@@ -955,7 +739,7 @@ class _BluppBankWalletState extends State<BluppBankWallet>
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        "•••• $last4",
+                        "$last4",
                         style: TextStyle(
                           color: textMuted,
                           fontSize: 12.5,

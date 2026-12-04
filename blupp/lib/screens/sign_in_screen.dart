@@ -49,7 +49,8 @@ class SignInScreen extends StatefulWidget {
 }
 
 class _SignInScreenState extends State<SignInScreen> {
-  final _formKey = GlobalKey<FormState>();
+  final _signInFormKey = GlobalKey<FormState>();
+  final _signUpFormKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _nameController = TextEditingController();
@@ -720,7 +721,7 @@ class _SignInScreenState extends State<SignInScreen> {
   /// Authentication Form Body (Shared across Desktop & Mobile views)
   Widget _buildFormBody(bool isSignUp) {
     return Form(
-      key: _formKey,
+      key: isSignUp ? _signUpFormKey : _signInFormKey,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

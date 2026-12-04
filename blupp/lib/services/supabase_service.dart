@@ -240,10 +240,13 @@ class SupabaseService {
     final meta = user.userMetadata ?? {};
     final pImg = meta['profile_image'];
     final aUrl = meta['avatar_url'];
-    final isBloated = (pImg is String && pImg.length > 500) ||
+    final tokenLen = client!.auth.currentSession?.accessToken.length ?? 0;
+    final isBloated = tokenLen > 4000 ||
+        (pImg is String && pImg.length > 500) ||
         (aUrl is String && aUrl.length > 500);
     if (!isBloated) return;
 
+    debugPrint('[SupabaseService] Bloated JWT detected ($tokenLen chars). Attempting recovery...');
     try {
       await client!.auth.updateUser(
         UserAttributes(
@@ -253,10 +256,14 @@ class SupabaseService {
           },
         ),
       );
-      await client!.auth.refreshSession();
       debugPrint('[SupabaseService] Cleared bloated base64 from Auth JWT metadata');
     } catch (e) {
-      debugPrint('[SupabaseService] sanitizeBloatedAuthMetadata notice: $e');
+      debugPrint('[SupabaseService] sanitizeBloatedAuthMetadata updateUser failed (JWT too large for header): $e');
+    }
+    try {
+      await client!.auth.refreshSession();
+    } catch (e) {
+      debugPrint('[SupabaseService] sanitizeBloatedAuthMetadata refreshSession notice: $e');
     }
   }
 
