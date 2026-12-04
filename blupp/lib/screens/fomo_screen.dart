@@ -50,13 +50,12 @@ class _FomoScreenState extends State<FomoScreen> {
       _KamaliaMsg(
         isUser: false,
         text:
-            "Meowww~ Aku Professor Kamalia. 😼\n\n"
-            "Baki kau bulan ni tinggal $left je tau. Nak beli apa pulak kali ni? "
-            "Atau kalau kau bosan, stress, nak sembang kosong ke tanya apa-apa soalan hidup pun boleh—meow layan je!",
+            "Hi, I'm Kamalia. Take a deep breath—you're in a safe space here.\n\n"
+            "You have $left left in your budget this month. Whenever you're tempted to buy something, or if you're just feeling stressed, overwhelmed, or want to talk through what's on your mind, I'm here to listen.",
         choices: const [
           'Coffee RM18',
-          'Bosan lah, borak jom',
-          'Patut ke aku beli kasut RM480?',
+          "I'm feeling stressed today",
+          'Should I buy RM480 shoes?',
         ],
       ),
     );
@@ -103,7 +102,7 @@ class _FomoScreenState extends State<FomoScreen> {
     try {
       final res = await GeminiService.instance.generateDevilsAdvocateChat(
         userMessage:
-            "[IMPORTANT PERSONA: Reply in casual, slightly annoying, sassy Malaysian Malay (Bahasa Melayu santai + occasional 'meow~', 'ish', 'kau ni'). You are Kamalia, a clingy-yet-clever cat companion. Answer ANY question the user asks—whether about life, stress, random chat, or money. If they mention buying something, give budget math + 2 alternatives. Keep it natural and conversational.] $text",
+            "[IMPORTANT PERSONA: You are Kamalia, a warm, empathetic, grounded therapist and financial wellness counselor. Always speak like a compassionate therapist—validate the user's feelings, ask gentle reflective questions, and help them explore the emotional root behind their thoughts or spending urges without judgment. Answer ANY question the user asks—whether about life, stress, emotions, or money. If they mention buying something, gently explore what's driving the urge, share calm budget perspective, and offer 2 mindful alternatives. Keep your tone soothing, supportive, and conversational throughout every single reply.] $text",
         state: widget.state,
         currentItem: _activeItem,
         currentPrice: _activePrice,
@@ -142,7 +141,7 @@ class _FomoScreenState extends State<FomoScreen> {
         _messages.add(
           const _KamaliaMsg(
             isUser: false,
-            text: "Meow—my chalk snapped. Try asking again with the item name and price.",
+            text: "I'm sorry, I lost my train of thought for a moment. Take your time and share that again whenever you're ready.",
           ),
         );
         _isTyping = false;
@@ -165,8 +164,8 @@ class _FomoScreenState extends State<FomoScreen> {
         _KamaliaMsg(
           isUser: false,
           text:
-              "Purr-fect decision. Logged ${AppTheme.formatCurrency(price)} saved via \"$choiceLabel\". "
-              "Your future self (and your balance) thanks you.",
+              "That was a really mindful choice. I've logged ${AppTheme.formatCurrency(price)} saved via \"$choiceLabel\". "
+              "Notice how it feels to pause and choose what truly supports your peace of mind.",
         ),
       );
     });
@@ -187,8 +186,8 @@ class _FomoScreenState extends State<FomoScreen> {
         _KamaliaMsg(
           isUser: false,
           text:
-              "Meow, noted. Added \"$item\" (${AppTheme.formatCurrency(price)}) to your 30-day cool-down list. "
-              "If you still want it next month, we shall revisit.",
+              "Noted, and there's no rush at all. I've added \"$item\" (${AppTheme.formatCurrency(price)}) to your 30-day cool-down list. "
+              "Giving yourself space to reflect is a healthy step—we can revisit how you feel about it next month.",
         ),
       );
     });

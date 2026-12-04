@@ -750,10 +750,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
           ...sortedEntries.map((entry) {
             final category = widget.state.getCategoryById(entry.key);
             final amount = entry.value;
-            final pct = totalExpense > 0 ? (amount / totalExpense) : 0.0;
             final catBudget = widget.state.getCategoryBudget(entry.key);
             final isOverbudget = catBudget > 0 && amount > catBudget;
-            final displayRatio = catBudget > 0 ? (amount / catBudget).clamp(0.0, 1.0) : pct;
+            final displayRatio = catBudget > 0 ? (amount / catBudget).clamp(0.0, 1.0) : 0.0;
 
             return AnimatedBuilder(
               animation: _chartProgressAnim,
@@ -797,7 +796,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
                                       ? (isOverbudget
                                           ? "Over budget by ${AppTheme.formatCurrency(amount - catBudget)}"
                                           : "Budget: ${AppTheme.formatCurrency(catBudget)} (${AppTheme.formatCurrency(catBudget - amount)} left)")
-                                      : "${(pct * 100).toStringAsFixed(1)}% of total expenses",
+                                      : "No budget set",
                                   style: TextStyle(
                                     color: isOverbudget ? AppTheme.expenseCoral : AppTheme.textMuted,
                                     fontSize: 11,
@@ -828,7 +827,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
                                 child: Text(
                                   catBudget > 0
                                       ? "${(amount / catBudget * 100).toStringAsFixed(0)}% of budget"
-                                      : "${(pct * 100).toStringAsFixed(1)}%",
+                                      : "No budget",
                                   style: TextStyle(
                                     color: isOverbudget ? AppTheme.expenseCoral : category.color,
                                     fontSize: 10.5,

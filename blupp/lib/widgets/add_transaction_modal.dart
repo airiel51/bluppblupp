@@ -290,69 +290,6 @@ class _AddTransactionModalState extends State<AddTransactionModal> {
                 ),
               ),
             ),
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppTheme.cream,
-                borderRadius: BorderRadius.circular(28),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppTheme.accentLime.withValues(alpha: 0.16),
-                    blurRadius: 24,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
-              ),
-              child: Column(
-                children: [
-                  const Text(
-                    "Quick amount",
-                    style: TextStyle(
-                      color: AppTheme.ink,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    alignment: WrapAlignment.center,
-                    children: [10, 25, 50, 100, 250, 500].map((preset) {
-                      final active = (enteredAmount - preset).abs() < 0.01;
-                      return GestureDetector(
-                        onTap: () {
-                          setState(() {
-                            _amountController.text = preset.toStringAsFixed(2);
-                          });
-                        },
-                        child: AnimatedContainer(
-                          duration: AppTheme.motionFast,
-                          curve: AppTheme.easeOut,
-                          width: 96,
-                          padding: const EdgeInsets.symmetric(vertical: 11),
-                          decoration: BoxDecoration(
-                            color: active ? AppTheme.ink : const Color(0xFFE6DFD5),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Center(
-                            child: Text(
-                              AppTheme.formatCurrency(preset.toDouble()).replaceAll('.00', ''),
-                              style: TextStyle(
-                                color: active ? AppTheme.cream : AppTheme.ink,
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                ],
-              ),
-            ),
             const SizedBox(height: 16),
 
             if (_errorWhere != null && _errorWhy != null) ...[
