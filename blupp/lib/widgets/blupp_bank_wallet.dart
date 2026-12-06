@@ -419,6 +419,9 @@ class _BluppBankWalletState extends State<BluppBankWallet> {
 
   void _onStateChanged() {
     _checkExternalSelection();
+    // Rebuild the cards and selector whenever finance data changes so balances
+    // refresh immediately even if the parent does not rebuild this widget.
+    if (mounted) setState(() {});
   }
 
   void _checkExternalSelection() {

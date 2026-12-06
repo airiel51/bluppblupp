@@ -1193,10 +1193,15 @@ class FinanceState extends ChangeNotifier {
   Future<void> refreshData() async {
     _isRefreshing = true;
     notifyListeners();
-    await Future.delayed(const Duration(milliseconds: 750));
-    _lastSyncedAt = DateTime.now();
-    _isRefreshing = false;
-    notifyListeners();
+    try {
+      // Actually pull the latest data (bank balances, transactions, etc.)
+      // from Supabase instead of only pretending to refresh.
+      await syncWithSupabase();
+    } finally {
+      _lastSyncedAt = DateTime.now();
+      _isRefreshing = false;
+      notifyListeners();
+    }
   }
 
   // Theme & Currency Settings
@@ -2253,6 +2258,10 @@ class FinanceState extends ChangeNotifier {
       // Self-heal oversized Auth JWTs before REST calls
       await SupabaseService.instance.sanitizeBloatedAuthMetadata();
 
+      // Let any balance writes that are still in flight finish first, so the
+      // fetch below cannot overwrite fresh local changes with stale values.
+      await SupabaseService.instance.flushPendingWrites();
+
       // Execute Supabase queries sequentially to avoid HTTP/2 stream resets on web/iOS
       final profile = await SupabaseService.instance.fetchUserProfile();
       final supaBanks = await SupabaseService.instance.fetchBankAccounts();
@@ -2329,34 +2338,50 @@ class FinanceState extends ChangeNotifier {
       }
 
       // 2. Populate Bank Accounts
-      _bankAccounts.clear();
-      _bankAccounts.addAll(supaBanks);
+      // Only replace local data when the fetch actually succeeded. A failed
+      // request returns null and must never wipe balances already on screen.
+      if (supaBanks != null) {
+        _bankAccounts.clear();
+        _bankAccounts.addAll(supaBanks);
+      }
 
       // 3. Populate Transactions
-      _transactions.clear();
-      _transactions.addAll(supaTransactions);
+      if (supaTransactions != null) {
+        _transactions.clear();
+        _transactions.addAll(supaTransactions);
+      }
 
       // 4. Populate Investments
-      _investments.clear();
-      _investments.addAll(supaInvestments);
+      if (supaInvestments != null) {
+        _investments.clear();
+        _investments.addAll(supaInvestments);
+      }
 
       // 5. Populate Loans
-      _loans.clear();
-      _loans.addAll(supaLoans);
+      if (supaLoans != null) {
+        _loans.clear();
+        _loans.addAll(supaLoans);
+      }
 
       // 6. Populate Planned Expenses
-      _plannedExpenses.clear();
-      _plannedExpenses.addAll(supaPlans);
+      if (supaPlans != null) {
+        _plannedExpenses.clear();
+        _plannedExpenses.addAll(supaPlans);
+      }
 
       // 7. Populate FOMO Wishlist
-      _fomoWishlist.clear();
-      _fomoWishlist.addAll(supaWishlist);
-      _totalFomoSaved = _fomoWishlist.where((w) => w.avoided).fold(0.0, (sum, w) => sum + w.cost);
+      if (supaWishlist != null) {
+        _fomoWishlist.clear();
+        _fomoWishlist.addAll(supaWishlist);
+        _totalFomoSaved = _fomoWishlist.where((w) => w.avoided).fold(0.0, (sum, w) => sum + w.cost);
+      }
 
       // 8. Populate monthly subscriptions, then post any due auto-pay bills
-      _recurringExpenses.clear();
-      _recurringExpenses.addAll(supaRecurring);
-      runSubscriptionAutomation();
+      if (supaRecurring != null) {
+        _recurringExpenses.clear();
+        _recurringExpenses.addAll(supaRecurring);
+        runSubscriptionAutomation();
+      }
     } catch (e) {
       debugPrint('[FinanceState] Error syncing with Supabase: $e');
     } finally {

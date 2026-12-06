@@ -386,8 +386,8 @@ class SupabaseService {
   // ---------------------------------------------------------------------------
   // TRANSACTIONS
   // ---------------------------------------------------------------------------
-  Future<List<TransactionItem>> fetchTransactions({String? userId}) async {
-    if (!_isConfigured || client == null) return [];
+  Future<List<TransactionItem>?> fetchTransactions({String? userId}) async {
+    if (!_isConfigured || client == null) return null;
     final uid = userId ?? activeUserId;
 
     try {
@@ -437,7 +437,7 @@ class SupabaseService {
       }).toList();
     } catch (e) {
       debugPrint('[SupabaseService] fetchTransactions error: $e');
-      return [];
+      return null;
     }
   }
 
@@ -479,8 +479,8 @@ class SupabaseService {
   // ---------------------------------------------------------------------------
   // BANK ACCOUNTS
   // ---------------------------------------------------------------------------
-  Future<List<BankAccount>> fetchBankAccounts({String? userId}) async {
-    if (!_isConfigured || client == null) return [];
+  Future<List<BankAccount>?> fetchBankAccounts({String? userId}) async {
+    if (!_isConfigured || client == null) return null;
     final uid = userId ?? activeUserId;
 
     try {
@@ -504,7 +504,7 @@ class SupabaseService {
       }).toList();
     } catch (e) {
       debugPrint('[SupabaseService] fetchBankAccounts error: $e');
-      return [];
+      return null;
     }
   }
 
@@ -528,18 +528,50 @@ class SupabaseService {
     }
   }
 
-  Future<bool> updateBankBalance(String bankId, double newBalance) async {
-    if (!_isConfigured || client == null) return false;
+  // Bank balance writes are chained per account so that rapid updates
+  // (e.g. logging several expenses quickly) reach Supabase in the same order
+  // they happened locally. Otherwise requests can finish out of order and
+  // leave the server with an older balance, which looks like the total
+  // "changed by itself" on the next app launch.
+  final Map<String, Future<void>> _bankBalanceWrites = {};
 
-    try {
-      await client!
-          .from('bank_accounts')
-          .update({'balance': newBalance})
-          .eq('id', bankId);
-      return true;
-    } catch (e) {
-      debugPrint('[SupabaseService] updateBankBalance error: $e');
-      return false;
+  Future<bool> updateBankBalance(String bankId, double newBalance) {
+    if (!_isConfigured || client == null) return Future.value(false);
+
+    final previous = _bankBalanceWrites[bankId] ?? Future<void>.value();
+    final Future<bool> write = previous.then((_) async {
+      try {
+        await client!
+            .from('bank_accounts')
+            .update({'balance': newBalance})
+            .eq('id', bankId);
+        return true;
+      } catch (e) {
+        debugPrint('[SupabaseService] updateBankBalance error: $e');
+        return false;
+      }
+    });
+
+    final Future<void> tail = write.then((_) {}, onError: (_) {});
+    _bankBalanceWrites[bankId] = tail;
+    tail.whenComplete(() {
+      if (identical(_bankBalanceWrites[bankId], tail)) {
+        _bankBalanceWrites.remove(bankId);
+      }
+    });
+
+    return write;
+  }
+
+  /// Waits until every queued bank-balance write has reached Supabase.
+  Future<void> flushPendingWrites() async {
+    // Re-snapshot a few times so writes queued while waiting are also drained.
+    for (var pass = 0; pass < 5; pass++) {
+      final pending = _bankBalanceWrites.values.toList();
+      if (pending.isEmpty) return;
+      await Future.wait(
+        pending.map((f) => f.then((_) {}, onError: (_) {})),
+      );
     }
   }
 
@@ -573,8 +605,8 @@ class SupabaseService {
   // ---------------------------------------------------------------------------
   // INVESTMENTS & SAVINGS
   // ---------------------------------------------------------------------------
-  Future<List<InvestmentItem>> fetchInvestments({String? userId}) async {
-    if (!_isConfigured || client == null) return [];
+  Future<List<InvestmentItem>?> fetchInvestments({String? userId}) async {
+    if (!_isConfigured || client == null) return null;
     final uid = userId ?? activeUserId;
 
     try {
@@ -600,7 +632,7 @@ class SupabaseService {
       }).toList();
     } catch (e) {
       debugPrint('[SupabaseService] fetchInvestments notice: $e');
-      return [];
+      return null;
     }
   }
 
@@ -653,8 +685,8 @@ class SupabaseService {
   // ---------------------------------------------------------------------------
   // LOANS & LIABILITIES
   // ---------------------------------------------------------------------------
-  Future<List<LoanItem>> fetchLoans({String? userId}) async {
-    if (!_isConfigured || client == null) return [];
+  Future<List<LoanItem>?> fetchLoans({String? userId}) async {
+    if (!_isConfigured || client == null) return null;
     final uid = userId ?? activeUserId;
 
     try {
@@ -681,7 +713,7 @@ class SupabaseService {
       }).toList();
     } catch (e) {
       debugPrint('[SupabaseService] fetchLoans notice: $e');
-      return [];
+      return null;
     }
   }
 
@@ -735,8 +767,8 @@ class SupabaseService {
   // ---------------------------------------------------------------------------
   // PLANNED EXPENSES (Calendar Planner)
   // ---------------------------------------------------------------------------
-  Future<List<PlannedExpense>> fetchPlannedExpenses({String? userId}) async {
-    if (!_isConfigured || client == null) return [];
+  Future<List<PlannedExpense>?> fetchPlannedExpenses({String? userId}) async {
+    if (!_isConfigured || client == null) return null;
     final uid = userId ?? activeUserId;
 
     try {
@@ -761,7 +793,7 @@ class SupabaseService {
       }).toList();
     } catch (e) {
       debugPrint('[SupabaseService] fetchPlannedExpenses error: $e');
-      return [];
+      return null;
     }
   }
 
@@ -823,8 +855,8 @@ class SupabaseService {
   // ---------------------------------------------------------------------------
   // MONTHLY SUBSCRIPTIONS / RECURRING BILLS
   // ---------------------------------------------------------------------------
-  Future<List<RecurringExpense>> fetchRecurringExpenses({String? userId}) async {
-    if (!_isConfigured || client == null) return [];
+  Future<List<RecurringExpense>?> fetchRecurringExpenses({String? userId}) async {
+    if (!_isConfigured || client == null) return null;
     final uid = userId ?? activeUserId;
 
     try {
@@ -843,7 +875,7 @@ class SupabaseService {
       if (!e.toString().contains('PGRST205')) {
         debugPrint('[SupabaseService] fetchRecurringExpenses error: $e');
       }
-      return [];
+      return null;
     }
   }
 
@@ -914,8 +946,8 @@ class SupabaseService {
   // ---------------------------------------------------------------------------
   // FOMO AI WISHLIST & AVOIDANCES
   // ---------------------------------------------------------------------------
-  Future<List<WishlistItem>> fetchWishlist({String? userId}) async {
-    if (!_isConfigured || client == null) return [];
+  Future<List<WishlistItem>?> fetchWishlist({String? userId}) async {
+    if (!_isConfigured || client == null) return null;
     final uid = userId ?? activeUserId;
 
     try {
@@ -940,7 +972,7 @@ class SupabaseService {
       }).toList();
     } catch (e) {
       debugPrint('[SupabaseService] fetchWishlist notice: $e');
-      return [];
+      return null;
     }
   }
 
@@ -995,7 +1027,7 @@ class SupabaseService {
 
     try {
       // Check if banks already exist
-      final existingBanks = await fetchBankAccounts(userId: uid);
+      final existingBanks = await fetchBankAccounts(userId: uid) ?? const [];
       if (existingBanks.isEmpty) {
         for (final b in banks) {
           await insertBankAccount(b, userId: uid);
@@ -1003,7 +1035,7 @@ class SupabaseService {
       }
 
       // Check if transactions exist
-      final existingTx = await fetchTransactions(userId: uid);
+      final existingTx = await fetchTransactions(userId: uid) ?? const [];
       if (existingTx.isEmpty) {
         for (final tx in transactions) {
           await insertTransaction(tx, userId: uid);
@@ -1011,7 +1043,7 @@ class SupabaseService {
       }
 
       // Check if investments exist
-      final existingInv = await fetchInvestments(userId: uid);
+      final existingInv = await fetchInvestments(userId: uid) ?? const [];
       if (existingInv.isEmpty) {
         for (final inv in investments) {
           await insertInvestment(inv, userId: uid);
@@ -1019,7 +1051,7 @@ class SupabaseService {
       }
 
       // Check if loans exist
-      final existingLoans = await fetchLoans(userId: uid);
+      final existingLoans = await fetchLoans(userId: uid) ?? const [];
       if (existingLoans.isEmpty) {
         for (final loan in loans) {
           await insertLoan(loan, userId: uid);
@@ -1027,7 +1059,7 @@ class SupabaseService {
       }
 
       // Check if plans exist
-      final existingPlans = await fetchPlannedExpenses(userId: uid);
+      final existingPlans = await fetchPlannedExpenses(userId: uid) ?? const [];
       if (existingPlans.isEmpty) {
         for (final p in plans) {
           await insertPlannedExpense(p, userId: uid);
