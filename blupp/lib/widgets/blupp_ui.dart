@@ -217,6 +217,7 @@ class BluppSegmentedTabs extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onChanged;
   final EdgeInsetsGeometry padding;
+  final bool scrollable;
 
   const BluppSegmentedTabs({
     super.key,
@@ -224,52 +225,78 @@ class BluppSegmentedTabs extends StatelessWidget {
     required this.selectedIndex,
     required this.onChanged,
     this.padding = EdgeInsets.zero,
+    this.scrollable = false,
   });
+
+  Widget _buildPill(int index) {
+    final selected = index == selectedIndex;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: labels[index],
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => onChanged(index),
+        child: AnimatedContainer(
+          duration: AppTheme.motionBase,
+          curve: AppTheme.easeOut,
+          padding: EdgeInsets.symmetric(
+            vertical: 10,
+            horizontal: scrollable ? 16 : 8,
+          ),
+          decoration: BoxDecoration(
+            color: selected ? AppTheme.accentLime : AppTheme.surfaceLight,
+            borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+            border: Border.all(
+              color: selected
+                  ? AppTheme.accentLime
+                  : AppTheme.surfaceBorder.withValues(alpha: 0.7),
+            ),
+          ),
+          child: Text(
+            labels[index],
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: selected ? AppTheme.textOnAccent : AppTheme.textSecondary,
+              fontSize: 12.5,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    if (scrollable) {
+      return Padding(
+        padding: padding,
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          physics: const BouncingScrollPhysics(),
+          child: Row(
+            children: List.generate(labels.length, (index) {
+              return Padding(
+                padding: EdgeInsets.only(right: index == labels.length - 1 ? 0 : 8),
+                child: _buildPill(index),
+              );
+            }),
+          ),
+        ),
+      );
+    }
+
     return Padding(
       padding: padding,
       child: Row(
         children: List.generate(labels.length, (index) {
-          final selected = index == selectedIndex;
           return Expanded(
             child: Padding(
               padding: EdgeInsets.only(right: index == labels.length - 1 ? 0 : 8),
-              child: Semantics(
-                button: true,
-                selected: selected,
-                label: labels[index],
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => onChanged(index),
-                  child: AnimatedContainer(
-                    duration: AppTheme.motionBase,
-                    curve: AppTheme.easeOut,
-                    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-                    decoration: BoxDecoration(
-                      color: selected ? AppTheme.accentLime : AppTheme.surfaceLight,
-                      borderRadius: BorderRadius.circular(AppTheme.radiusPill),
-                      border: Border.all(
-                        color: selected
-                            ? AppTheme.accentLime
-                            : AppTheme.surfaceBorder.withValues(alpha: 0.7),
-                      ),
-                    ),
-                    child: Text(
-                      labels[index],
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: selected ? AppTheme.textOnAccent : AppTheme.textSecondary,
-                        fontSize: 12.5,
-                        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+              child: _buildPill(index),
             ),
           );
         }),

@@ -19,7 +19,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
     with SingleTickerProviderStateMixin {
   late AnimationController _chartAnimController;
   late Animation<double> _chartProgressAnim;
-  int _selectedFilter = 0; // 0: All, 1: Income, 2: Outcome, 3: Budget
+  int _selectedFilter = 0; // 0: All, 1: Income, 2: Outcome, 3: Savings, 4: Insights
 
   @override
   void initState() {
@@ -115,36 +115,52 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             BluppSegmentedTabs(
-              labels: const ['All', 'Income', 'Outcome', 'Savings'],
+              labels: const ['All', 'Income', 'Outcome', 'Savings', 'Insights'],
               selectedIndex: _selectedFilter,
+              scrollable: true,
               onChanged: (i) {
                 setState(() => _selectedFilter = i);
-                _chartAnimController.forward(from: 0);
+                if (i != 4) {
+                  _chartAnimController.forward(from: 0);
+                }
               },
             ),
             const SizedBox(height: 20),
 
-            _buildHeroBalanceAndWave(
-              balanceLeft: spendingBalanceLeft,
-              totalIncome: totalIncome,
-              totalExpense: totalExpense,
-              budget: budget,
-              remainingDays: remainingDays,
-              flowPoints: flowPoints,
-            ),
-            const SizedBox(height: 18),
+            if (_selectedFilter == 4)
+              _buildInsightsTab(
+                context: context,
+                breakdown: breakdown,
+                totalExpense: totalExpense,
+                totalIncome: totalIncome,
+                budget: budget,
+                remainingDays: remainingDays,
+                daysInMonth: daysInMonth,
+                flowPoints: flowPoints,
+              )
+            else ...[
+              _buildHeroBalanceAndWave(
+                balanceLeft: spendingBalanceLeft,
+                totalIncome: totalIncome,
+                totalExpense: totalExpense,
+                budget: budget,
+                remainingDays: remainingDays,
+                flowPoints: flowPoints,
+              ),
+              const SizedBox(height: 18),
 
-            _buildLavenderInsightBanner(context, dailyAllowance, remainingDays, budget, totalExpense),
-            const SizedBox(height: 16),
+              _buildLavenderInsightBanner(context, dailyAllowance, remainingDays, budget, totalExpense),
+              const SizedBox(height: 16),
 
-            _buildBudgetVsExpensesCard(context, budget, totalExpense),
-            const SizedBox(height: 16),
+              _buildBudgetVsExpensesCard(context, budget, totalExpense),
+              const SizedBox(height: 16),
 
-            _buildSpendingCheckCard(context),
-            const SizedBox(height: 24),
+              _buildSpendingCheckCard(context),
+              const SizedBox(height: 24),
 
-            _buildCategoryBreakdownSection(breakdown, totalExpense),
-            const SizedBox(height: 30),
+              _buildCategoryBreakdownSection(breakdown, totalExpense),
+              const SizedBox(height: 30),
+            ],
           ],
         ),
       ),
@@ -860,6 +876,666 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
       ],
     );
   }
+
+  Widget _buildInsightsTab({
+    required BuildContext context,
+    required Map<String, double> breakdown,
+    required double totalExpense,
+    required double totalIncome,
+    required double budget,
+    required int remainingDays,
+    required int daysInMonth,
+    required List<_MonthlyFlowPoint> flowPoints,
+  }) {
+    final now = DateTime.now();
+    final elapsedDays = now.day.clamp(1, daysInMonth);
+    final monthExpenses = widget.state.transactions
+        .where((tx) =>
+            tx.type == TransactionType.expense &&
+            !widget.state.isTransferOrTopUp(tx) &&
+            tx.date.year == now.year &&
+            tx.date.month == now.month)
+        .toList();
+
+    final activeSpendDays = monthExpenses.map((tx) => tx.date.day).toSet();
+    final noSpendDays = (elapsedDays - activeSpendDays.length).clamp(0, elapsedDays);
+    final avgDailySpend = totalExpense / elapsedDays;
+    final savingsRate = totalIncome > 0
+        ? (((totalIncome - totalExpense) / totalIncome) * 100).clamp(-999.0, 100.0)
+        : null;
+
+    final insights = _generateInsights(
+      now: now,
+      elapsedDays: elapsedDays,
+      daysInMonth: daysInMonth,
+      remainingDays: remainingDays,
+      monthExpenses: monthExpenses,
+      breakdown: breakdown,
+      totalExpense: totalExpense,
+      totalIncome: totalIncome,
+      budget: budget,
+      noSpendDays: noSpendDays,
+      flowPoints: flowPoints,
+    );
+
+    final generalNotes = <_AnalyticsInsight>[
+      const _AnalyticsInsight(
+        tag: 'EVERYDAY HABIT',
+        title: 'Try the 24-hour pause on non-essentials',
+        body:
+            'Waiting a day before buying something unplanned naturally filters out impulse purchases without feeling restrictive.',
+        metric: '24h rule',
+        icon: Icons.hourglass_bottom_rounded,
+        accent: AppTheme.accentLime,
+      ),
+      const _AnalyticsInsight(
+        tag: 'QUIET LEAKS',
+        title: 'Review recurring bills once a quarter',
+        body:
+            'Subscriptions and small memberships are easy to forget once they auto-renew. A quick check every few months often frees up easy cash.',
+        metric: 'Quick win',
+        icon: Icons.autorenew_rounded,
+        accent: AppTheme.accentLavender,
+      ),
+      const _AnalyticsInsight(
+        tag: 'BUFFER',
+        title: 'Expect a few irregular weeks each month',
+        body:
+            'Most months have one or two heavier days like outings, gifts, or groceries. Leaving a small buffer keeps your monthly rhythm calm.',
+        metric: 'Stay steady',
+        icon: Icons.shield_outlined,
+        accent: AppTheme.warningAmber,
+      ),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildInsightsHeroCard(
+          totalExpense: totalExpense,
+          totalIncome: totalIncome,
+          budget: budget,
+          elapsedDays: elapsedDays,
+          daysInMonth: daysInMonth,
+          noSpendDays: noSpendDays,
+          avgDailySpend: avgDailySpend,
+          savingsRate: savingsRate,
+        ),
+        const SizedBox(height: 22),
+
+        BluppSectionHeader(
+          title: 'Worth Noting',
+          subtitle: insights.isEmpty
+              ? 'Log a few expenses this month to uncover personal spending patterns.'
+              : 'Interesting patterns and takeaways from your recent activity.',
+        ),
+
+        if (insights.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(24),
+            decoration: AppTheme.cardDecoration(radius: AppTheme.radiusLg),
+            child: Column(
+              children: [
+                const BluppIconTile(
+                  icon: Icons.lightbulb_outline_rounded,
+                  color: AppTheme.accentLime,
+                  size: 46,
+                  iconSize: 22,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Your personal takeaways will appear here',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: AppTheme.textPrimary,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'As you track everyday spending and income, this tab highlights things like weekend habits, no-spend days, and pacing shifts.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: AppTheme.textSecondary,
+                    fontSize: 12.5,
+                    height: 1.45,
+                  ),
+                ),
+              ],
+            ),
+          )
+        else
+          ...insights.map(_buildInsightCard),
+
+        const SizedBox(height: 20),
+
+        const BluppSectionHeader(
+          title: 'Good to Keep in Mind',
+          subtitle: 'Simple, timeless notes to help keep your money feeling effortless.',
+        ),
+
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: AppTheme.cardDecoration(radius: AppTheme.radiusLg),
+          child: Column(
+            children: List.generate(generalNotes.length, (i) {
+              return Column(
+                children: [
+                  _buildGeneralNoteRow(generalNotes[i]),
+                  if (i < generalNotes.length - 1)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Divider(
+                        height: 1,
+                        color: AppTheme.surfaceBorder.withValues(alpha: 0.6),
+                      ),
+                    ),
+                ],
+              );
+            }),
+          ),
+        ),
+        const SizedBox(height: 30),
+      ],
+    );
+  }
+
+  Widget _buildInsightsHeroCard({
+    required double totalExpense,
+    required double totalIncome,
+    required double budget,
+    required int elapsedDays,
+    required int daysInMonth,
+    required int noSpendDays,
+    required double avgDailySpend,
+    required double? savingsRate,
+  }) {
+    final monthProgressPct = ((elapsedDays / daysInMonth) * 100).round();
+    final String headline;
+    final String summary;
+
+    if (totalExpense <= 0 && totalIncome <= 0) {
+      headline = 'A clean slate for the month';
+      summary =
+          'No spending logged yet — a great moment to set a comfortable rhythm and keep an eye on everyday habits.';
+    } else if (budget > 0) {
+      final usedPct = (totalExpense / budget) * 100;
+      if (usedPct > 100) {
+        headline = 'Running a bit above your monthly plan';
+        summary =
+            'You\'re $monthProgressPct% into the month and past your target. A few lighter days ahead can soften the landing.';
+      } else if (usedPct <= monthProgressPct + 5) {
+        headline = 'Your pace is looking steady';
+        summary =
+            'You\'ve used ${usedPct.toStringAsFixed(0)}% of your budget with $monthProgressPct% of the month behind you — nicely balanced so far.';
+      } else {
+        headline = 'Spending is slightly ahead of the calendar';
+        summary =
+            'You\'ve used ${usedPct.toStringAsFixed(0)}% of your budget $monthProgressPct% of the way through the month. Good to keep an eye on discretionary buys.';
+      }
+    } else if (savingsRate != null && savingsRate >= 20) {
+      headline = 'Healthy breathing room this month';
+      summary =
+          'You\'re currently keeping ${savingsRate.toStringAsFixed(0)}% of this month\'s income unspent — a solid cushion to build on.';
+    } else {
+      headline = 'Your monthly snapshot at a glance';
+      summary =
+          'You\'ve averaged ${AppTheme.formatCurrency(avgDailySpend)} per day so far across $elapsedDays ${elapsedDays == 1 ? 'day' : 'days'} this month.';
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: AppTheme.heroGradient(accent: AppTheme.accentLime),
+        borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+        border: Border.all(
+          color: AppTheme.accentLime.withValues(alpha: AppTheme.isDark ? 0.28 : 0.24),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              BluppPill(
+                label: 'MONTHLY PULSE',
+                icon: Icons.auto_awesome_rounded,
+                color: AppTheme.accentInk,
+              ),
+              Text(
+                'Day $elapsedDays of $daysInMonth',
+                style: TextStyle(
+                  color: AppTheme.textMuted,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Text(
+            headline,
+            style: TextStyle(
+              color: AppTheme.textPrimary,
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.5,
+              height: 1.2,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            summary,
+            style: TextStyle(
+              color: AppTheme.textSecondary,
+              fontSize: 13,
+              height: 1.45,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: _buildHeroMetricTile(
+                  label: 'Daily avg',
+                  value: AppTheme.formatCurrency(avgDailySpend),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _buildHeroMetricTile(
+                  label: 'No-spend days',
+                  value: '$noSpendDays ${noSpendDays == 1 ? 'day' : 'days'}',
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _buildHeroMetricTile(
+                  label: 'Kept',
+                  value: savingsRate == null ? '—' : '${savingsRate.toStringAsFixed(0)}%',
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeroMetricTile({required String label, required String value}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppTheme.surface.withValues(alpha: AppTheme.isDark ? 0.65 : 0.85),
+        borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+        border: Border.all(
+          color: AppTheme.surfaceBorder.withValues(alpha: 0.6),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: AppTheme.textMuted,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTheme.numeric(
+              size: 14,
+              weight: FontWeight.w700,
+              color: AppTheme.textPrimary,
+              letterSpacing: -0.3,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<_AnalyticsInsight> _generateInsights({
+    required DateTime now,
+    required int elapsedDays,
+    required int daysInMonth,
+    required int remainingDays,
+    required List<TransactionItem> monthExpenses,
+    required Map<String, double> breakdown,
+    required double totalExpense,
+    required double totalIncome,
+    required double budget,
+    required int noSpendDays,
+    required List<_MonthlyFlowPoint> flowPoints,
+  }) {
+    final insights = <_AnalyticsInsight>[];
+
+    // 1. Top Spending Driver
+    if (totalExpense > 0 && breakdown.isNotEmpty) {
+      final sorted = breakdown.entries.toList()
+        ..sort((a, b) => b.value.compareTo(a.value));
+      final top = sorted.first;
+      final cat = widget.state.getCategoryById(top.key);
+      final sharePct = (top.value / totalExpense) * 100;
+      insights.add(_AnalyticsInsight(
+        tag: 'TOP DRIVER',
+        title: '${cat.name} leads your spending at ${sharePct.toStringAsFixed(0)}%',
+        body: sharePct >= 40
+            ? 'Nearly half of your expenses this month went into ${cat.name.toLowerCase()}. Small tweaks in your biggest category usually make the quickest difference.'
+            : '${cat.name} is your largest category right now (${AppTheme.formatCurrency(top.value)}), while the rest is spread across ${sorted.length - 1} other ${sorted.length - 1 == 1 ? 'area' : 'areas'}.',
+        metric: AppTheme.formatCurrency(top.value),
+        icon: cat.icon,
+        accent: cat.color,
+      ));
+    }
+
+    // 2. Weekend vs. Weekday Pattern
+    if (monthExpenses.length >= 2) {
+      double weekendSpend = 0;
+      double weekdaySpend = 0;
+      int elapsedWeekendDays = 0;
+      int elapsedWeekdays = 0;
+      for (int d = 1; d <= elapsedDays; d++) {
+        final wd = DateTime(now.year, now.month, d).weekday;
+        if (wd == DateTime.saturday || wd == DateTime.sunday) {
+          elapsedWeekendDays++;
+        } else {
+          elapsedWeekdays++;
+        }
+      }
+      for (final tx in monthExpenses) {
+        if (tx.date.weekday == DateTime.saturday || tx.date.weekday == DateTime.sunday) {
+          weekendSpend += tx.amount;
+        } else {
+          weekdaySpend += tx.amount;
+        }
+      }
+      if (elapsedWeekendDays > 0 && elapsedWeekdays > 0 && (weekendSpend > 0 || weekdaySpend > 0)) {
+        final avgWeekend = weekendSpend / elapsedWeekendDays;
+        final avgWeekday = weekdaySpend / elapsedWeekdays;
+        if (avgWeekend > 0 && avgWeekday > 0) {
+          final ratio = avgWeekend / avgWeekday;
+          if (ratio >= 1.25) {
+            insights.add(_AnalyticsInsight(
+              tag: 'RHYTHM',
+              title: 'Weekends cost about ${ratio.toStringAsFixed(1)}x more per day',
+              body:
+                  'You average ${AppTheme.formatCurrency(avgWeekend)} on weekend days versus ${AppTheme.formatCurrency(avgWeekday)} on weekdays. Setting a loose weekend cap can keep the whole month balanced.',
+              metric: '${ratio.toStringAsFixed(1)}x',
+              icon: Icons.weekend_rounded,
+              accent: AppTheme.accentLavender,
+            ));
+          } else if (ratio <= 0.75) {
+            insights.add(_AnalyticsInsight(
+              tag: 'RHYTHM',
+              title: 'Your weekdays carry most of the spend',
+              body:
+                  'Weekdays average ${AppTheme.formatCurrency(avgWeekday)}/day compared to ${AppTheme.formatCurrency(avgWeekend)} on weekends — routine workday costs like meals or commutes are worth watching.',
+              metric: '${AppTheme.formatCurrency(avgWeekday)}/d',
+              icon: Icons.calendar_view_week_rounded,
+              accent: AppTheme.accentLime,
+            ));
+          }
+        }
+      }
+    }
+
+    // 3. No-Spend Days Milestone
+    if (elapsedDays >= 3 && noSpendDays > 0 && monthExpenses.isNotEmpty) {
+      final pctNoSpend = ((noSpendDays / elapsedDays) * 100).round();
+      insights.add(_AnalyticsInsight(
+        tag: 'HABIT',
+        title: '$noSpendDays no-spend ${noSpendDays == 1 ? 'day' : 'days'} so far this month',
+        body: pctNoSpend >= 35
+            ? 'You\'ve skipped spending on about $pctNoSpend% of days so far. Zero-spend days naturally stretch your monthly runway without strict budgeting.'
+            : 'Even adding one or two extra zero-spend days a week can noticeably lighten your end-of-month total.',
+        metric: '$pctNoSpend% of days',
+        icon: Icons.spa_rounded,
+        accent: AppTheme.accentLime,
+      ));
+    }
+
+    // 4. Small Purchases Add Up
+    if (monthExpenses.length >= 4 && totalExpense > 0) {
+      final avgTx = totalExpense / monthExpenses.length;
+      final smallThreshold = math.min(50.0, math.max(15.0, avgTx * 0.75));
+      final smallTxs = monthExpenses.where((tx) => tx.amount > 0 && tx.amount <= smallThreshold).toList();
+      if (smallTxs.length >= 3) {
+        final smallTotal = smallTxs.fold<double>(0.0, (s, tx) => s + tx.amount);
+        final smallShare = (smallTotal / totalExpense) * 100;
+        insights.add(_AnalyticsInsight(
+          tag: 'LITTLE THINGS',
+          title: '${smallTxs.length} smaller purchases quietly totaled ${AppTheme.formatCurrency(smallTotal)}',
+          body:
+              'Everyday items under ${AppTheme.formatCurrency(smallThreshold)} account for ${smallShare.toStringAsFixed(0)}% of your spending. It\'s often the frequent small swipes that surprise us most.',
+          metric: '${smallShare.toStringAsFixed(0)}% share',
+          icon: Icons.local_cafe_rounded,
+          accent: AppTheme.warningAmber,
+        ));
+      }
+    }
+
+    // 5. Biggest Single Purchase Context
+    if (monthExpenses.length >= 2 && totalExpense > 0) {
+      final largest = monthExpenses.reduce((a, b) => a.amount >= b.amount ? a : b);
+      final pctOfTotal = (largest.amount / totalExpense) * 100;
+      if (pctOfTotal >= 20) {
+        insights.add(_AnalyticsInsight(
+          tag: 'STANDOUT',
+          title: '"${largest.title}" makes up ${pctOfTotal.toStringAsFixed(0)}% of this month',
+          body:
+              'One-off purchases like this (${AppTheme.formatCurrency(largest.amount)}) can make a month look heavier than your everyday habits really are.',
+          metric: AppTheme.formatCurrency(largest.amount),
+          icon: Icons.receipt_long_rounded,
+          accent: AppTheme.accentLavender,
+        ));
+      }
+    }
+
+    // 6. Month-over-Month Trend
+    if (flowPoints.length >= 2) {
+      final prevMonth = flowPoints[flowPoints.length - 2];
+      if (prevMonth.outcome > 0 && totalExpense > 0) {
+        final projectedThisMonth = (totalExpense / elapsedDays) * daysInMonth;
+        final diffPct = ((projectedThisMonth - prevMonth.outcome) / prevMonth.outcome) * 100;
+        if (diffPct.abs() >= 8) {
+          final isLower = diffPct < 0;
+          insights.add(_AnalyticsInsight(
+            tag: 'TREND',
+            title: isLower
+                ? 'Pacing ${diffPct.abs().toStringAsFixed(0)}% lighter than ${prevMonth.label}'
+                : 'Pacing ${diffPct.toStringAsFixed(0)}% higher than ${prevMonth.label}',
+            body: isLower
+                ? 'At your current pace, you\'re on track to spend less than last month\'s ${AppTheme.formatCurrency(prevMonth.outcome)} — nice momentum.'
+                : 'If this pace continues, you\'ll finish above last month\'s ${AppTheme.formatCurrency(prevMonth.outcome)}. Worth keeping in mind for the next $remainingDays days.',
+            metric: '${isLower ? '' : '+'}${diffPct.toStringAsFixed(0)}%',
+            icon: isLower ? Icons.trending_down_rounded : Icons.trending_up_rounded,
+            accent: isLower ? AppTheme.accentLime : AppTheme.expenseCoral,
+          ));
+        }
+      }
+    }
+
+    // 7. Recurring Bills Share
+    final recurringTotal = widget.state.monthlyRecurringTotal;
+    if (recurringTotal > 0) {
+      final baseline = budget > 0 ? budget : (totalIncome > 0 ? totalIncome : totalExpense);
+      final baseLabel = budget > 0 ? 'budget' : (totalIncome > 0 ? 'income' : 'spending');
+      final shareStr = baseline > 0
+          ? 'about ${((recurringTotal / baseline) * 100).clamp(0, 999).toStringAsFixed(0)}% of your monthly $baseLabel'
+          : AppTheme.formatCurrency(recurringTotal);
+      final activeCount = widget.state.activeRecurringExpenses.length;
+      insights.add(_AnalyticsInsight(
+        tag: 'FIXED COSTS',
+        title: '$activeCount recurring ${activeCount == 1 ? 'bill totals' : 'bills total'} ${AppTheme.formatCurrency(recurringTotal)}/mo',
+        body:
+            'Fixed commitments take up $shareStr. Keeping recurring costs lean gives you more flexibility for everything else.',
+        metric: '$activeCount active',
+        icon: Icons.event_repeat_rounded,
+        accent: AppTheme.accentLavender,
+      ));
+    }
+
+    // 8. Impulse Saves (if any)
+    final avoidedCount = widget.state.fomoWishlist.where((w) => w.avoided).length;
+    if (avoidedCount > 0 && widget.state.totalFomoSaved > 0) {
+      insights.add(_AnalyticsInsight(
+        tag: 'WIN',
+        title: 'You skipped $avoidedCount impulse ${avoidedCount == 1 ? 'buy' : 'buys'}',
+        body:
+            'Pausing before checking out has already kept ${AppTheme.formatCurrency(widget.state.totalFomoSaved)} in your pocket.',
+        metric: AppTheme.formatCurrency(widget.state.totalFomoSaved),
+        icon: Icons.verified_outlined,
+        accent: AppTheme.accentLime,
+      ));
+    }
+
+    return insights;
+  }
+
+  Widget _buildInsightCard(_AnalyticsInsight insight) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: AppTheme.cardDecoration(radius: AppTheme.radiusLg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              BluppIconTile(
+                icon: insight.icon,
+                color: insight.accent,
+                size: 38,
+                iconSize: 18,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: insight.accent.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+                      ),
+                      child: Text(
+                        insight.tag,
+                        style: TextStyle(
+                          color: insight.accent,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.4,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Text(
+                insight.metric,
+                style: AppTheme.numeric(
+                  size: 13.5,
+                  weight: FontWeight.w700,
+                  color: AppTheme.textPrimary,
+                  letterSpacing: -0.2,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            insight.title,
+            style: TextStyle(
+              color: AppTheme.textPrimary,
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.3,
+              height: 1.25,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            insight.body,
+            style: TextStyle(
+              color: AppTheme.textSecondary,
+              fontSize: 12.5,
+              height: 1.45,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGeneralNoteRow(_AnalyticsInsight note) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        BluppIconTile(
+          icon: note.icon,
+          color: note.accent,
+          size: 36,
+          iconSize: 17,
+          radius: 10,
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                note.title,
+                style: TextStyle(
+                  color: AppTheme.textPrimary,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.2,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                note.body,
+                style: TextStyle(
+                  color: AppTheme.textSecondary,
+                  fontSize: 12,
+                  height: 1.4,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AnalyticsInsight {
+  final String tag;
+  final String title;
+  final String body;
+  final String metric;
+  final IconData icon;
+  final Color accent;
+
+  const _AnalyticsInsight({
+    required this.tag,
+    required this.title,
+    required this.body,
+    required this.metric,
+    required this.icon,
+    required this.accent,
+  });
 }
 
 class DonutChartPainter extends CustomPainter {
