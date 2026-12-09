@@ -12,6 +12,7 @@ import 'package:flutter/services.dart';
 import '../widgets/gemini_api_key_dialog.dart';
 import '../services/gemini_service.dart';
 import '../services/ai_nlp_service.dart';
+import '../services/supabase_service.dart';
 import '../widgets/shortcut_transaction_sheet.dart';
 import '../widgets/blupp_faq_and_contact.dart';
 import '../widgets/blupp_feedback.dart';
@@ -4126,6 +4127,75 @@ class ProfileScreen extends StatelessWidget {
                   ],
                 ),
               ),
+              const SizedBox(height: 12),
+
+              // 5c-2. iOS HOME SCREEN WIDGET (SCRIPTABLE)
+              InteractiveCard(
+                padding: const EdgeInsets.all(16),
+                onTap: () => _showScriptableWidgetSheet(context),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AppTheme.primaryTeal.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        Icons.widgets_rounded,
+                        color: AppTheme.primaryTeal,
+                        size: 22,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Text(
+                                "iOS Home Screen Widget",
+                                style: TextStyle(
+                                  color: AppTheme.textPrimary,
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.primaryTeal.withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  "SCRIPTABLE",
+                                  style: TextStyle(
+                                    color: AppTheme.primaryTeal,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.5,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            "Copy the Scriptable link for your square daily spending limit widget.",
+                            style: TextStyle(
+                              color: AppTheme.textSecondary,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.chevron_right_rounded, color: AppTheme.textMuted),
+                  ],
+                ),
+              ),
               const SizedBox(height: 24),
 
               // 5d. EXPANDABLE FAQS (requirement: expandable faq)
@@ -4438,6 +4508,172 @@ class ProfileScreen extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  void _showScriptableWidgetSheet(BuildContext context) {
+    const scriptUrl =
+        'https://raw.githubusercontent.com/airiel51/bluppblupp/main/scriptable/blupp_daily_limit_widget.js';
+    final userId = SupabaseService.instance.activeUserId;
+    final loaderCode =
+        'globalThis.BLUPP_USER_ID = "$userId";\n'
+        'const code = await new Request("$scriptUrl").loadString();\n'
+        'await eval(`(async () => { \${code} })()`);';
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppTheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (ctx) {
+        return Padding(
+          padding: EdgeInsets.only(
+            left: 20,
+            right: 20,
+            top: 16,
+            bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppTheme.surfaceBorder,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AppTheme.primaryTeal.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(Icons.widgets_rounded, color: AppTheme.primaryTeal, size: 22),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            "iOS Square Widget (Scriptable)",
+                            style: TextStyle(
+                              color: AppTheme.textPrimary,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            "Live daily spending limit synced to your Blupp account",
+                            style: TextStyle(color: AppTheme.textSecondary, fontSize: 12),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+
+                // Script URL box
+                Text(
+                  "WIDGET SCRIPT LINK",
+                  style: TextStyle(
+                    color: AppTheme.textMuted,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.8,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppTheme.surfaceLight,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppTheme.surfaceBorder),
+                  ),
+                  child: SelectableText(
+                    scriptUrl,
+                    style: TextStyle(
+                      color: AppTheme.textPrimary,
+                      fontSize: 11.5,
+                      fontFamily: 'monospace',
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppTheme.textPrimary,
+                          side: BorderSide(color: AppTheme.surfaceBorder),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                        onPressed: () {
+                          Clipboard.setData(const ClipboardData(text: scriptUrl));
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text("Scriptable link copied!")),
+                          );
+                        },
+                        icon: const Icon(Icons.link_rounded, size: 16),
+                        label: const Text("Copy Link", style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.primaryTeal,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                        onPressed: () {
+                          Clipboard.setData(ClipboardData(text: loaderCode));
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text("Scriptable code copied! Paste into Scriptable.")),
+                          );
+                        },
+                        icon: const Icon(Icons.copy_rounded, size: 16),
+                        label: const Text("Copy for Scriptable", style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+
+                _buildShortcutStepCard(
+                  step: "1",
+                  title: "Paste into Scriptable",
+                  desc: "Open Scriptable on iPhone ➔ '+' ➔ paste the copied code and tap Play.",
+                ),
+                const SizedBox(height: 8),
+                _buildShortcutStepCard(
+                  step: "2",
+                  title: "Add Small (Square) Widget",
+                  desc: "Long-press Home Screen ➔ '+' ➔ Scriptable ➔ choose the Small (square) widget ➔ select your script.",
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 

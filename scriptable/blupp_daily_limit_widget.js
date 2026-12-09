@@ -13,7 +13,11 @@ const CONFIG = {
   // Supabase connection (pre-filled from your Blupp app)
   supabaseUrl: "https://dmlcckzwofoaubzcszxl.supabase.co",
   supabaseKey: "sb_publishable_EqTLQz8elz3Syp3-k4OAgQ_MSnDGjJZ",
-  userId: "fb91c97c-675b-4f8d-882b-d31d11ef2126",
+  userId: (args.widgetParameter && args.widgetParameter.trim())
+    ? args.widgetParameter.trim()
+    : (typeof globalThis !== "undefined" && globalThis.BLUPP_USER_ID)
+      ? globalThis.BLUPP_USER_ID
+      : "fb91c97c-675b-4f8d-882b-d31d11ef2126",
 
   // Currency symbol
   currency: "RM",
@@ -205,17 +209,17 @@ function drawProgressBar(progress, width, height, fillColor) {
   return ctx.getImage();
 }
 
-// --- WIDGET UI ---
+// --- WIDGET UI (Square / Small Widget) ---
 function createWidget(data) {
   const widget = new ListWidget();
-  const isSmall = config.widgetFamily === "small";
+  const isSmall = config.widgetFamily !== "medium" && config.widgetFamily !== "large";
 
   // Dark gradient background
   const gradient = new LinearGradient();
   gradient.locations = [0, 1];
   gradient.colors = [new Color("#14151F"), new Color("#1E1F2E")];
   widget.backgroundGradient = gradient;
-  widget.setPadding(14, 16, 14, 16);
+  widget.setPadding(14, 14, 14, 14);
 
   const status = getStatus(data.spentToday, data.todayStartLimit);
   const progress = data.monthlyBudget > 0 ? data.totalSpentMonth / data.monthlyBudget : 1;
@@ -246,28 +250,30 @@ function createWidget(data) {
   widget.addSpacer(8);
 
   // Main amount (Safe daily allowance, matching Blupp Analytics)
-  const mainLabel = widget.addText(`${formatMoney(data.dailyLimit)} / day`);
-  mainLabel.font = Font.boldSystemFont(isSmall ? 22 : 26);
+  const mainLabel = widget.addText(`${formatMoney(data.dailyLimit)}`);
+  mainLabel.font = Font.boldSystemFont(isSmall ? 24 : 28);
   mainLabel.textColor = status.isOver ? status.accent : Color.white();
   mainLabel.minimumScaleFactor = 0.7;
   mainLabel.lineLimit = 1;
 
   const subLabel = widget.addText(
-    `${formatMoney(data.spendingBalanceLeft)} left · ${data.remainingDays} days left`
+    isSmall
+      ? `/ day · ${data.remainingDays}d left`
+      : `/ day · ${formatMoney(data.spendingBalanceLeft)} left (${data.remainingDays} days)`
   );
   subLabel.font = Font.mediumSystemFont(isSmall ? 11 : 12);
   subLabel.textColor = new Color("#A0A3BD");
   subLabel.lineLimit = 1;
 
-  widget.addSpacer(10);
+  widget.addSpacer(8);
 
   // Progress bar
-  const barWidth = isSmall ? 130 : 280;
-  const barImg = drawProgressBar(progress, barWidth, 8, status.accent);
+  const barWidth = isSmall ? 128 : 280;
+  const barImg = drawProgressBar(progress, barWidth, 7, status.accent);
   const barNode = widget.addImage(barImg);
-  barNode.imageSize = new Size(barWidth, 8);
+  barNode.imageSize = new Size(barWidth, 7);
 
-  widget.addSpacer(10);
+  widget.addSpacer(8);
 
   // Status badge pill
   const badge = widget.addStack();
@@ -275,15 +281,15 @@ function createWidget(data) {
   badge.centerAlignContent();
   badge.backgroundColor = status.badgeBg;
   badge.cornerRadius = 8;
-  badge.setPadding(5, 8, 5, 8);
+  badge.setPadding(5, 7, 5, 7);
 
   const statusText = badge.addText(
     `${status.emoji} ${isSmall ? status.shortMessage : status.message}`
   );
-  statusText.font = Font.semiboldSystemFont(isSmall ? 11 : 12);
+  statusText.font = Font.semiboldSystemFont(isSmall ? 10.5 : 12);
   statusText.textColor = status.accent;
   statusText.lineLimit = 1;
-  statusText.minimumScaleFactor = 0.8;
+  statusText.minimumScaleFactor = 0.75;
 
   if (!isSmall) {
     badge.addSpacer();
@@ -305,8 +311,8 @@ const widget = createWidget(data);
 if (config.runsInWidget) {
   Script.setWidget(widget);
 } else {
-  // Preview in Scriptable app
-  await widget.presentMedium();
+  // Preview as square (Small) widget in Scriptable app
+  await widget.presentSmall();
 }
 
 Script.complete();
