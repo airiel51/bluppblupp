@@ -13,7 +13,7 @@ const CONFIG = {
   // Supabase connection (pre-filled from your Blupp app)
   supabaseUrl: "https://dmlcckzwofoaubzcszxl.supabase.co",
   supabaseKey: "sb_publishable_EqTLQz8elz3Syp3-k4OAgQ_MSnDGjJZ",
-  userId: "0165f8cb-7deb-4dd3-b9b5-59db5e70c2f1",
+  userId: "fb91c97c-675b-4f8d-882b-d31d11ef2126",
 
   // Currency symbol
   currency: "RM",
@@ -49,7 +49,7 @@ async function fetchSpendingData() {
   const endOfToday = new Date(year, month, day, 23, 59, 59, 999).toISOString();
 
   const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const remainingDays = Math.max(1, daysInMonth - day + 1);
+  const remainingDays = Math.max(1, daysInMonth - day);
 
   try {
     // 1. Fetch monthly budget from profiles
@@ -86,20 +86,28 @@ async function fetchSpendingData() {
       }
     }
 
-    // 3. Calculate daily limit
+    // 3. Calculate daily limit (matches Blupp Analytics: spendingBalanceLeft / remainingDays)
+    const totalSpentMonth = spentBeforeToday + spentToday;
+    const spendingBalanceLeft = Math.max(0, monthlyBudget - totalSpentMonth);
+    const todayStartLimit = Math.max(0, monthlyBudget - spentBeforeToday) / remainingDays;
+
     let dailyLimit;
     if (CONFIG.fixedDailyLimit !== null && CONFIG.fixedDailyLimit > 0) {
       dailyLimit = CONFIG.fixedDailyLimit;
     } else {
-      const remainingBudget = Math.max(0, monthlyBudget - spentBeforeToday);
-      dailyLimit = remainingBudget / remainingDays;
+      dailyLimit = spendingBalanceLeft / remainingDays;
     }
 
     return {
       spentToday,
       dailyLimit,
+      todayStartLimit: CONFIG.fixedDailyLimit !== null && CONFIG.fixedDailyLimit > 0
+        ? CONFIG.fixedDailyLimit
+        : todayStartLimit,
       monthlyBudget,
-      totalSpentMonth: spentBeforeToday + spentToday,
+      totalSpentMonth,
+      spendingBalanceLeft,
+      remainingDays,
       offline: false,
     };
   } catch (err) {
@@ -107,12 +115,15 @@ async function fetchSpendingData() {
     const fallbackLimit =
       CONFIG.fixedDailyLimit !== null
         ? CONFIG.fixedDailyLimit
-        : CONFIG.fallbackMonthlyBudget / daysInMonth;
+        : CONFIG.fallbackMonthlyBudget / remainingDays;
     return {
       spentToday: 0,
       dailyLimit: fallbackLimit,
+      todayStartLimit: fallbackLimit,
       monthlyBudget: CONFIG.fallbackMonthlyBudget,
       totalSpentMonth: 0,
+      spendingBalanceLeft: CONFIG.fallbackMonthlyBudget,
+      remainingDays,
       offline: true,
     };
   }
@@ -206,9 +217,8 @@ function createWidget(data) {
   widget.backgroundGradient = gradient;
   widget.setPadding(14, 16, 14, 16);
 
-  const status = getStatus(data.spentToday, data.dailyLimit);
-  const remaining = data.dailyLimit - data.spentToday;
-  const progress = data.dailyLimit > 0 ? data.spentToday / data.dailyLimit : 1;
+  const status = getStatus(data.spentToday, data.todayStartLimit);
+  const progress = data.monthlyBudget > 0 ? data.totalSpentMonth / data.monthlyBudget : 1;
 
   // Header row
   const header = widget.addStack();
@@ -235,21 +245,15 @@ function createWidget(data) {
 
   widget.addSpacer(8);
 
-  // Main amount (Remaining or Over)
-  const mainLabel = widget.addText(
-    status.isOver
-      ? `-${formatMoney(remaining)}`
-      : formatMoney(remaining)
-  );
-  mainLabel.font = Font.boldSystemFont(isSmall ? 24 : 28);
+  // Main amount (Safe daily allowance, matching Blupp Analytics)
+  const mainLabel = widget.addText(`${formatMoney(data.dailyLimit)} / day`);
+  mainLabel.font = Font.boldSystemFont(isSmall ? 22 : 26);
   mainLabel.textColor = status.isOver ? status.accent : Color.white();
   mainLabel.minimumScaleFactor = 0.7;
   mainLabel.lineLimit = 1;
 
   const subLabel = widget.addText(
-    status.isOver
-      ? `over today's ${formatMoney(data.dailyLimit)} limit`
-      : `left of ${formatMoney(data.dailyLimit)}`
+    `${formatMoney(data.spendingBalanceLeft)} left · ${data.remainingDays} days left`
   );
   subLabel.font = Font.mediumSystemFont(isSmall ? 11 : 12);
   subLabel.textColor = new Color("#A0A3BD");
