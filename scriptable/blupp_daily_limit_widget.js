@@ -89,7 +89,8 @@ async function supabaseGet(path) {
     apikey: CONFIG.supabaseKey,
     Authorization: `Bearer ${CONFIG.supabaseKey}`,
     Accept: "application/json",
-    "Cache-Control": "no-cache",
+    "Cache-Control": "no-cache, no-store, must-revalidate",
+    Pragma: "no-cache",
   };
   req.timeoutInterval = 12;
   return await req.loadJSON();
@@ -400,8 +401,8 @@ function createWidget(data) {
   // Tap widget to open Blupp web app directly
   widget.url = CONFIG.appUrl;
 
-  // Request refresh every 15 minutes
-  widget.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
+  // Request the fastest refresh interval iOS allows (5 min; iOS schedules actual reloads)
+  widget.refreshAfterDate = new Date(Date.now() + 5 * 60 * 1000);
 
   return widget;
 }
@@ -410,10 +411,14 @@ function createWidget(data) {
 const data = await fetchSpendingData();
 const widget = createWidget(data);
 
-if (config.runsInWidget) {
+if (config.runsInWidget || config.runsWithSiri) {
   Script.setWidget(widget);
 } else {
-  await widget.presentSmall();
+  // Always push fresh data to the Home Screen widget even when run manually or via Shortcuts
+  Script.setWidget(widget);
+  if (!args.shortcutParameter) {
+    await widget.presentSmall();
+  }
 }
 
 Script.complete();
