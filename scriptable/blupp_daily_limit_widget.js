@@ -17,6 +17,7 @@ const CONFIG = {
       : "fb91c97c-675b-4f8d-882b-d31d11ef2126",
 
   currency: "RM",
+  appUrl: "https://bluppblupp.vercel.app",
   fixedDailyLimit: null,
   fallbackMonthlyBudget: 700,
 };
@@ -395,6 +396,9 @@ function createWidget(data) {
     spentTxt.font = Font.mediumSystemFont(11);
     spentTxt.textColor = new Color("#D6C9BF");
   }
+
+  // Tap widget to open Blupp web app directly
+  widget.url = CONFIG.appUrl;
 
   // Request refresh every 15 minutes
   widget.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
