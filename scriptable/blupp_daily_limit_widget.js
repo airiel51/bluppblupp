@@ -100,12 +100,14 @@ async function fetchSpendingData() {
   const month = now.getMonth();
   const day = now.getDate();
 
-  // Buffer start/end by 1 day for UTC timezone safety, then filter by local year/month/day
-  const queryStart = new Date(year, month, 0, 0, 0, 0).toISOString();
-  const queryEnd = new Date(year, month, day + 2, 0, 0, 0).toISOString();
-
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const remainingDays = Math.max(1, daysInMonth - day);
+
+  // Match Blupp's Dart DateTime.parse (which reads the ISO string's UTC date fields
+  // without shifting +00:00 timestamps into local UTC+8)
+  const pad2 = (n) => String(n).padStart(2, "0");
+  const queryStart = `${year}-${pad2(month + 1)}-01T00:00:00Z`;
+  const queryEnd = `${year}-${pad2(month + 1)}-${pad2(daysInMonth)}T23:59:59.999Z`;
 
   try {
     // 1. Fetch monthly budget from profiles
@@ -138,12 +140,13 @@ async function fetchSpendingData() {
         if (isTransferOrTopUp(t)) continue;
 
         const d = new Date(t.date);
-        if (d.getFullYear() !== year || d.getMonth() !== month) continue;
+        if (d.getUTCFullYear() !== year || d.getUTCMonth() !== month) continue;
 
         const amt = Number(t.amount) || 0;
-        if (d.getDate() === day) {
+        const txDay = d.getUTCDate();
+        if (txDay === day) {
           spentToday += amt;
-        } else if (d.getDate() < day) {
+        } else if (txDay < day) {
           spentBeforeToday += amt;
         }
       }
