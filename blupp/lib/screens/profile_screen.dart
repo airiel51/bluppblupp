@@ -4512,12 +4512,13 @@ class ProfileScreen extends StatelessWidget {
   }
 
   void _showScriptableWidgetSheet(BuildContext context) {
-    const scriptUrl =
-        'https://raw.githubusercontent.com/airiel51/bluppblupp/main/scriptable/blupp_daily_limit_widget.js';
     final userId = SupabaseService.instance.activeUserId;
+    final encodedUid = Uri.encodeQueryComponent(userId);
+    final scriptUrl =
+        'https://raw.githubusercontent.com/airiel51/bluppblupp/main/scriptable/blupp_daily_limit_widget.js?uid=$encodedUid';
     final loaderCode =
         'globalThis.BLUPP_USER_ID = "$userId";\n'
-        'const code = await new Request("$scriptUrl").loadString();\n'
+        'const code = await new Request("$scriptUrl&t=" + Date.now()).loadString();\n'
         'await eval(`(async () => { \${code} })()`);';
 
     showModalBottomSheet(
@@ -4576,7 +4577,7 @@ class ProfileScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            "Live daily spending limit synced to your Blupp account",
+                            "Unique link for ${state.userName.isNotEmpty ? state.userName : state.userEmail}",
                             style: TextStyle(color: AppTheme.textSecondary, fontSize: 12),
                           ),
                         ],
@@ -4588,7 +4589,7 @@ class ProfileScreen extends StatelessWidget {
 
                 // Script URL box
                 Text(
-                  "WIDGET SCRIPT LINK",
+                  "YOUR UNIQUE WIDGET LINK",
                   style: TextStyle(
                     color: AppTheme.textMuted,
                     fontSize: 10.5,
@@ -4626,9 +4627,9 @@ class ProfileScreen extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(vertical: 12),
                         ),
                         onPressed: () {
-                          Clipboard.setData(const ClipboardData(text: scriptUrl));
+                          Clipboard.setData(ClipboardData(text: scriptUrl));
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text("Scriptable link copied!")),
+                            const SnackBar(content: Text("Your unique Scriptable link copied!")),
                           );
                         },
                         icon: const Icon(Icons.link_rounded, size: 16),
