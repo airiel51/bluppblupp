@@ -1,0 +1,20 @@
+[package]
+name = "blupp-web"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+blupp-core = { path = "../blupp-core" }
+blupp-services = { path = "../blupp-services" }
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+base64.workspace = true
+urlencoding.workspace = true
+leptos.workspace = true
+wasm-bindgen.workspace = true
+wasm-bindgen-futures.workspace = true
+js-sys.workspace = true
+web-sys.workspace = true
+gloo-timers.workspace = true
+console_error_panic_hook.workspace = true

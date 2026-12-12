@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#140C08" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Blupp" />
+  <title>Blupp AI Finance — Smart Personal Wealth &amp; Expense Tracking</title>
+
+  <link rel="icon" type="image/png" href="/assets/favicon.png" />
+  <link rel="apple-touch-icon" href="/assets/icons/Icon-192.png" />
+  <link rel="manifest" href="/assets/manifest.json" />
+
+  <!-- Editorial Typography: Playfair Display numerals + Plus Jakarta Sans UI -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <!-- Material Symbols Rounded for crisp 1:1 Blupp iconography -->
+  <link
+    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..700,0..1,-50..200"
+    rel="stylesheet"
+  />
+
+  <link data-trunk rel="css" href="styles/blupp.css" />
+  <link data-trunk rel="copy-dir" href="assets" />
+  <link data-trunk rel="rust" href="crates/blupp-web/Cargo.toml" data-wasm-opt="0" />
+
+  <script>
+    // Native WebAuthn Face ID / Touch ID helper (1:1 parity with blupp/web/index.html)
+    window.bluppFaceIdAuth = async function () {
+      try {
+        if (!window.PublicKeyCredential || !navigator.credentials) return false;
+        const available = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+        if (!available) return false;
+
+        const storedId = localStorage.getItem('blupp_webauthn_cred');
+        const challenge = new Uint8Array(32);
+        crypto.getRandomValues(challenge);
+
+        if (storedId) {
+          const idBytes = Uint8Array.from(atob(storedId), (c) => c.charCodeAt(0));
+          const assertion = await navigator.credentials.get({
+            publicKey: {
+              challenge,
+              allowCredentials: [{ type: 'public-key', id: idBytes, transports: ['internal'] }],
+              userVerification: 'required',
+              timeout: 60000,
+            },
+          });
+          return !!assertion;
+        } else {
+          const userId = new Uint8Array(16);
+          crypto.getRandomValues(userId);
+          const cred = await navigator.credentials.create({
+            publicKey: {
+              challenge,
+              rp: { name: 'Blupp', id: window.location.hostname },
+              user: { id: userId, name: 'blupp-user', displayName: 'Blupp User' },
+              pubKeyCredParams: [
+                { type: 'public-key', alg: -7 },
+                { type: 'public-key', alg: -257 },
+              ],
+              authenticatorSelection: {
+                authenticatorAttachment: 'platform',
+                userVerification: 'required',
+              },
+              timeout: 60000,
+            },
+          });
+          if (cred && cred.rawId) {
+            const bytes = new Uint8Array(cred.rawId);
+            let bin = '';
+            for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+            localStorage.setItem('blupp_webauthn_cred', btoa(bin));
+            return true;
+          }
+          return false;
+        }
+      } catch (e) {
+        return false;
+      }
+    };
+  </script>
+</head>
+<body>
+  <div id="blupp-root"></div>
+</body>
+</html>
