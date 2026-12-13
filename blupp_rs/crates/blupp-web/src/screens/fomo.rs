@@ -13,7 +13,7 @@ struct KamaliaMsg {
     price: Option<f64>,
 }
 
-/// Kamalia Cat Professor Spending Check Chat + 30-Day Cooldown Wishlist (`fomo_screen.dart`).
+/// Kamalia Spending Check Chat and 30-Day Cooldown Wishlist.
 #[component]
 pub fn FomoScreen() -> impl IntoView {
     let ctx = use_app_ctx();
@@ -25,12 +25,12 @@ pub fn FomoScreen() -> impl IntoView {
     let messages = RwSignal::new(vec![KamaliaMsg {
         is_user: false,
         text: format!(
-            "Hi, I'm Kamalia. Take a deep breath—you're in a safe space here.\n\nYou have {} left in your budget this month. Whenever you're tempted to buy something, or if you're just feeling stressed, overwhelmed, or want to talk through what's on your mind, I'm here to listen.",
+            "Hi, I'm Kamalia. You have {} left in your monthly budget.\n\nTell me what you are thinking of buying and we will look at how it fits this month before you check out.",
             init_bal
         ),
         chips: vec![
             "Coffee RM18".into(),
-            "I'm feeling stressed today".into(),
+            "Feeling tempted to shop".into(),
             "Should I buy RM480 shoes?".into(),
         ],
         item: None,
@@ -58,7 +58,7 @@ pub fn FomoScreen() -> impl IntoView {
             list.push(KamaliaMsg {
                 is_user: false,
                 text: format!(
-                    "Proud of you! You just protected **{}** by choosing *{}*. That money stays right inside your net worth.",
+                    "Nice call. You kept **{}** in your account by choosing *{}*.",
                     saved_fmt, choice_label
                 ),
                 chips: vec![],
@@ -66,7 +66,7 @@ pub fn FomoScreen() -> impl IntoView {
                 price: None,
             });
         });
-        ctx.toast_success(format!("Saved {} from impulse spending!", saved_fmt));
+        ctx.toast_success(format!("Saved {} from impulse spending.", saved_fmt));
     };
 
     let add_cooldown = move |item: String, price: f64| {
@@ -77,8 +77,8 @@ pub fn FomoScreen() -> impl IntoView {
                 item.clone(),
                 price,
                 "shopping".into(),
-                "30-Day Wait with Kamalia".into(),
-                "Cool-down period".into(),
+                "30-day wait with Kamalia".into(),
+                "Cooldown period".into(),
             ));
         });
         if let Some(w) = wish {
@@ -88,7 +88,7 @@ pub fn FomoScreen() -> impl IntoView {
             list.push(KamaliaMsg {
                 is_user: false,
                 text: format!(
-                    "Smart pause. I parked **{}** ({}) on your 30-day cooldown wishlist. If you still want it next month, we'll revisit it together.",
+                    "Parked **{}** ({}) on your 30-day wishlist. Revisit it next month if you still want it.",
                     item, fmt
                 ),
                 chips: vec![],
@@ -96,7 +96,7 @@ pub fn FomoScreen() -> impl IntoView {
                 price: None,
             });
         });
-        ctx.toast_success("Added to 30-Day Cooldown Wishlist!");
+        ctx.toast_success("Added to 30-day wishlist.");
     };
 
     let send_msg = move |raw: String| {
@@ -137,12 +137,16 @@ pub fn FomoScreen() -> impl IntoView {
                 true,
             )
             .await;
-            let price = if resp.current_price > 0.0 { Some(resp.current_price) } else { None };
+            let price = if resp.current_price > 0.0 {
+                Some(resp.current_price)
+            } else {
+                None
+            };
             let chips = if resp.suggested_chips.is_empty() {
                 vec![
                     "Wait 7 days first".into(),
-                    "Find a 50% cheaper alternative".into(),
-                    format!("Invest {} instead", state_snap.format_currency(resp.current_price)),
+                    "Look for a cheaper alternative".into(),
+                    format!("Save {} instead", state_snap.format_currency(resp.current_price)),
                 ]
             } else {
                 resp.suggested_chips
@@ -176,105 +180,115 @@ pub fn FomoScreen() -> impl IntoView {
     };
 
     view! {
-        <div class="blupp-page-narrow col" style="min-height:100vh;padding-bottom:96px;">
+        <div class="blupp-page-narrow col" style="min-height:100dvh;padding-bottom:96px;">
             // Header
-            <div class="row-between mb-14">
-                <div class="row gap-10">
-                    <button class="btn-icon" on:click=move |_| ctx.close_overlay()>
+            <div class="row-between gap-sm mb-md" style="flex-wrap:wrap;">
+                <div class="row gap-xs">
+                    <button
+                        type="button"
+                        class="btn-icon"
+                        aria-label="Back"
+                        on:click=move |_| ctx.close_overlay()
+                    >
                         <MatIcon name="arrow_back" size=20 />
                     </button>
-                    <div class="kamalia-avatar-wrap" style="width:38px;height:38px;">
+                    <div class="kamalia-avatar-wrap" style="width:40px;height:40px;">
                         <img src="/assets/images/ai_advisor_cat.jpg" alt="Kamalia" class="kamalia-avatar-img" />
                     </div>
                     <div>
-                        <div style="font-size:17px;font-weight:800;">"Kamalia"</div>
-                        <div class="text-muted" style="font-size:11.5px;">"Cat Professor · Spending Check"</div>
+                        <h1 style="font-size:var(--text-lg);font-weight:700;">"Kamalia"</h1>
+                        <div class="text-muted" style="font-size:var(--text-xs);">"Spending check advisor"</div>
                     </div>
                 </div>
-                <div class="row gap-8">
+                <div class="row gap-xs">
                     <button
-                        class="btn-secondary btn-sm btn-pill"
+                        type="button"
+                        class="btn-secondary btn-sm"
                         on:click=move |_| ctx.open_modal(ActiveModal::AiDevilsAdvocate {
                             initial_item: None,
                             initial_price: None,
                         })
                     >
-                        "Roast Mode"
+                        "Roast mode"
                     </button>
                     <button
-                        class="btn-secondary btn-sm btn-pill"
+                        type="button"
+                        class="btn-secondary btn-sm"
                         on:click=move |_| show_wishlist.update(|v| *v = !*v)
                     >
-                        {move || if show_wishlist.get() { "Back to Chat" } else { "Wishlist" }}
+                        {move || if show_wishlist.get() { "Back to chat" } else { "Wishlist" }}
                     </button>
                     <button
-                        class="b-pill"
-                        style="background:var(--accent-tint);color:var(--accent-ink);border:1px solid var(--accent-border);"
+                        type="button"
+                        class="btn-secondary btn-sm"
                         on:click=move |_| ctx.open_modal(ActiveModal::GeminiApiKey)
                     >
-                        <MatIcon name="auto_awesome" size=13 />
-                        {move || {
-                            let _v = ctx.gemini_version.get();
-                            if GeminiClient::has_api_key() { "Gemini AI" } else { "AI Key" }
-                        }}
+                        <MatIcon name="auto_awesome" size=15 color="var(--color-accent-text)" />
+                        <span>
+                            {move || {
+                                let _v = ctx.gemini_version.get();
+                                if GeminiClient::has_api_key() { "Gemini" } else { "AI key" }
+                            }}
+                        </span>
                     </button>
                 </div>
             </div>
 
             {move || if show_wishlist.get() {
-                let s = ctx.finance.get();
-                view! {
-                    <div class="col gap-12">
+                ctx.finance.with(|s| view! {
+                    <div class="col gap-md">
                         <div class="b-card-hero">
-                            <div class="text-muted" style="font-size:11px;font-weight:800;letter-spacing:0.06em;">"TOTAL FOMO SAVED"</div>
-                            <div class="serif-num text-accent mt-6" style="font-size:32px;">{s.format_currency(s.total_fomo_saved)}</div>
-                            <div class="text-sec mt-6" style="font-size:12px;">"Impulse buys paused or avoided with Kamalia"</div>
+                            <div class="text-muted" style="font-size:var(--text-xs);font-weight:600;">"Total avoided"</div>
+                            <div class="serif-num text-accent mt-xs" style="font-size:32px;">
+                                {s.format_currency(s.total_fomo_saved)}
+                            </div>
+                            <p class="text-sec mt-xs" style="font-size:var(--text-sm);">
+                                "Impulse purchases paused or skipped."
+                            </p>
                         </div>
 
-                        <div class="b-section-header mt-8">
-                            <h2 class="b-section-title">"30-Day Cooldown Wishlist"</h2>
+                        <div class="b-section-header mt-xs">
+                            <h2 class="b-section-title">"30-day wishlist"</h2>
                         </div>
                         {if s.fomo_wishlist.is_empty() {
                             view! {
                                 <BluppEmptyState
                                     icon="shield"
                                     title="Wishlist is clear"
-                                    description="Ask Kamalia before buying an impulse item to park it in a 30-day cooldown."
+                                    description="Check a purchase with Kamalia to park it on a 30-day cooldown."
                                 />
                             }.into_any()
                         } else {
                             view! {
-                                <div class="col gap-10">
-                                    {s.fomo_wishlist.clone().into_iter().map(|w| {
+                                <div class="ios-group">
+                                    {s.fomo_wishlist.iter().cloned().map(|w| {
                                         let wid = w.id.clone();
                                         let cost = s.format_currency(w.cost);
                                         view! {
-                                            <div class="b-card row-between gap-10" style="padding:14px;">
-                                                <div style="flex:1;min-width:0;">
-                                                    <div class="row gap-8 mb-6">
-                                                        <span style="font-weight:700;">{w.title}</span>
-                                                        <span
-                                                            class="b-pill"
-                                                            style=if w.avoided {
-                                                                "background:rgba(16,185,129,0.16);color:var(--emerald);"
-                                                            } else {
-                                                                "background:rgba(240,162,75,0.16);color:var(--warning);"
-                                                            }
-                                                        >
-                                                            {if w.avoided { "Avoided" } else { "30-Day Wait" }}
+                                            <div class="ios-row" style="align-items:flex-start;">
+                                                <div class="flex-1 min-w-0">
+                                                    <div class="row gap-xs wrap mb-xs">
+                                                        <span class="ios-row-title">{w.title}</span>
+                                                        <span class=if w.avoided { "b-pill b-pill--positive" } else { "b-pill b-pill--warning" }>
+                                                            {if w.avoided { "Avoided" } else { "30-day wait" }}
                                                         </span>
                                                     </div>
-                                                    <div class="text-sec" style="font-size:12px;">{w.ai_verdict}</div>
-                                                    <div class="text-muted" style="font-size:11.5px;margin-top:2px;">{w.ai_reason}</div>
+                                                    <div class="text-sec" style="font-size:var(--text-sm);">{w.ai_verdict}</div>
+                                                    <div class="text-muted mt-xs" style="font-size:var(--text-xs);">{w.ai_reason}</div>
                                                 </div>
-                                                <div class="col" style="align-items:flex-end;gap:8px;">
-                                                    <span class="serif-num" style="font-size:16px;color:var(--accent-ink);">{cost}</span>
-                                                    <button class="text-expense" on:click=move |_| {
-                                                        ctx.finance.update(|st| { st.delete_wishlist_item(&wid); });
-                                                        ctx.sync_wish_delete(wid.clone());
-                                                        ctx.toast_info("Wishlist item removed.");
-                                                    }>
-                                                        <MatIcon name="delete_outline" size=18 />
+                                                <div class="col gap-xs" style="align-items:flex-end;flex-shrink:0;">
+                                                    <span class="serif-num text-accent" style="font-size:var(--text-base);">{cost}</span>
+                                                    <button
+                                                        type="button"
+                                                        class="btn-icon"
+                                                        aria-label="Remove wishlist item"
+                                                        on:click=move |_| {
+                                                            ctx.finance.update(|st| { st.delete_wishlist_item(&wid); });
+                                                            ctx.sync_wish_delete(wid.clone());
+                                                            ctx.toast_info("Wishlist item removed.");
+                                                        }
+                                                    >
+                                                        <MatIcon name="delete_outline" size=18 color="var(--color-expense)" />
                                                     </button>
                                                 </div>
                                             </div>
@@ -284,11 +298,11 @@ pub fn FomoScreen() -> impl IntoView {
                             }.into_any()
                         }}
                     </div>
-                }.into_any()
+                }).into_any()
             } else {
                 view! {
-                    <div class="col" style="flex:1;gap:14px;">
-                        <div class="col gap-12" style="flex:1;">
+                    <div class="col gap-md flex-1">
+                        <div class="col gap-sm flex-1">
                             {move || messages.get().into_iter().map(|msg| {
                                 if msg.is_user {
                                     view! { <div class="chat-bubble-user">{msg.text}</div> }.into_any()
@@ -298,25 +312,25 @@ pub fn FomoScreen() -> impl IntoView {
                                     let it_wait = msg.item.clone().unwrap_or_default();
                                     let pr = msg.price.unwrap_or(0.0);
                                     view! {
-                                        <div class="row gap-10" style="align-items:flex-start;">
-                                            <div class="kamalia-avatar-wrap" style="width:30px;height:30px;margin-top:2px;">
+                                        <div class="row gap-xs" style="align-items:flex-start;">
+                                            <div class="kamalia-avatar-wrap" style="width:32px;height:32px;margin-top:2px;">
                                                 <img src="/assets/images/ai_advisor_cat.jpg" alt="Kamalia" class="kamalia-avatar-img" />
                                             </div>
-                                            <div class="col gap-8" style="flex:1;min-width:0;">
+                                            <div class="col gap-xs flex-1 min-w-0">
                                                 <div class="chat-bubble-ai">
                                                     <FormattedText text=msg.text />
                                                 </div>
                                                 {(!msg.chips.is_empty()).then(|| {
                                                     let item_c = msg.item.clone();
                                                     view! {
-                                                        <div class="wrap gap-6">
+                                                        <div class="wrap gap-xs">
                                                             {msg.chips.into_iter().map(|ch| {
                                                                 let ch_click = ch.clone();
                                                                 let ic = item_c.clone();
                                                                 view! {
                                                                     <button
-                                                                        class="btn-secondary btn-sm btn-pill"
-                                                                        style="border-color:var(--accent-border);"
+                                                                        type="button"
+                                                                        class="filter-chip"
                                                                         on:click=move |_| {
                                                                             if has_item {
                                                                                 record_saved(ic.clone().unwrap_or_else(|| "Purchase".into()), pr, ch_click.clone());
@@ -333,18 +347,20 @@ pub fn FomoScreen() -> impl IntoView {
                                                     }
                                                 })}
                                                 {has_item.then(|| view! {
-                                                    <div class="row gap-8">
+                                                    <div class="row gap-xs">
                                                         <button
-                                                            class="btn-accent btn-sm btn-pill"
-                                                            on:click=move |_| record_saved(it_save.clone(), pr, "Resisted".into())
+                                                            type="button"
+                                                            class="btn-accent btn-sm"
+                                                            on:click=move |_| record_saved(it_save.clone(), pr, "Skipped purchase".into())
                                                         >
-                                                            "Resist & Save"
+                                                            "Skip and save"
                                                         </button>
                                                         <button
-                                                            class="btn-secondary btn-sm btn-pill"
+                                                            type="button"
+                                                            class="btn-secondary btn-sm"
                                                             on:click=move |_| add_cooldown(it_wait.clone(), pr)
                                                         >
-                                                            "30-Day Wait"
+                                                            "30-day wait"
                                                         </button>
                                                     </div>
                                                 })}
@@ -355,12 +371,12 @@ pub fn FomoScreen() -> impl IntoView {
                             }).collect_view()}
 
                             <Show when=move || is_typing.get()>
-                                <div class="row gap-10">
-                                    <div class="kamalia-avatar-wrap" style="width:30px;height:30px;">
+                                <div class="row gap-xs">
+                                    <div class="kamalia-avatar-wrap" style="width:32px;height:32px;">
                                         <img src="/assets/images/ai_advisor_cat.jpg" alt="Kamalia" class="kamalia-avatar-img" />
                                     </div>
-                                    <div class="chat-bubble-ai text-muted" style="font-style:italic;">
-                                        "Kamalia is calculating..."
+                                    <div class="chat-bubble-ai text-muted">
+                                        "Checking your budget..."
                                     </div>
                                 </div>
                             </Show>
@@ -368,8 +384,8 @@ pub fn FomoScreen() -> impl IntoView {
 
                         // Bottom Composer Bar
                         <form
-                            class="row gap-8"
-                            style="position:sticky;bottom:14px;background:var(--bg);padding:10px 0;border-top:1px solid var(--border-soft);"
+                            class="row gap-xs"
+                            style="position:sticky;bottom:var(--space-md);background:var(--color-paper);padding:var(--space-xs) 0;border-top:1px solid var(--color-rule-soft);"
                             on:submit=move |ev| {
                                 ev.prevent_default();
                                 send_msg(input.get());
@@ -378,14 +394,16 @@ pub fn FomoScreen() -> impl IntoView {
                             <input
                                 type="text"
                                 class="b-input b-input-pill"
-                                placeholder="Ask Kamalia (e.g. AirPods 799)..."
+                                aria-label="Message Kamalia"
+                                placeholder="Ask Kamalia (e.g. AirPods 799)"
                                 prop:value=move || input.get()
                                 on:input=move |ev| input.set(event_target_value(&ev))
                             />
                             <button
                                 type="submit"
-                                class="btn-icon"
-                                style="width:44px;height:44px;background:var(--accent);color:var(--ink);"
+                                class="btn-accent"
+                                aria-label="Send message"
+                                style="width:44px;padding:0;flex-shrink:0;"
                             >
                                 <MatIcon name="arrow_upward" size=20 />
                             </button>

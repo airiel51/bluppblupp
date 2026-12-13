@@ -16,14 +16,13 @@ fn ordinal_suffix(day: u32) -> &'static str {
     }
 }
 
-/// Monthly Subscriptions Screen (`subscriptions_screen.dart`).
+/// Monthly Subscriptions Screen.
 #[component]
 pub fn SubscriptionsScreen() -> impl IntoView {
     let ctx = use_app_ctx();
     let filter = RwSignal::new(0usize); // 0=All, 1=Due, 2=Paid, 3=Paused
-    let editing = RwSignal::new(Option::<Option<RecurringExpense>>::None); // None=closed, Some(None)=new, Some(Some(b))=edit
+    let editing = RwSignal::new(Option::<Option<RecurringExpense>>::None);
 
-    // Form fields
     let f_title = RwSignal::new(String::new());
     let f_amount = RwSignal::new(String::new());
     let f_cat = RwSignal::new("entertainment".to_string());
@@ -67,38 +66,43 @@ pub fn SubscriptionsScreen() -> impl IntoView {
     view! {
         <div class="blupp-page-narrow">
             // Header
-            <div class="row-between mb-16">
-                <div class="row gap-10">
-                    <button class="btn-icon" on:click=move |_| ctx.close_overlay()>
+            <div class="row-between gap-sm mb-md">
+                <div class="row gap-xs min-w-0">
+                    <button
+                        type="button"
+                        class="btn-icon"
+                        aria-label="Back"
+                        on:click=move |_| ctx.close_overlay()
+                    >
                         <MatIcon name="arrow_back" size=20 />
                     </button>
-                    <div>
-                        <h1 style="margin:0;font-size:24px;font-weight:800;letter-spacing:-0.03em;">"Subscriptions"</h1>
-                        <div class="text-muted" style="font-size:12px;">"Every monthly bill in one place"</div>
+                    <div class="min-w-0">
+                        <h1 style="font-size:var(--text-2xl);font-weight:700;letter-spacing:-0.025em;">"Subscriptions"</h1>
+                        <p class="text-muted" style="font-size:var(--text-sm);">"Recurring monthly bills in one place"</p>
                     </div>
                 </div>
-                <button class="btn-primary btn-sm btn-pill" on:click=move |_| open_new()>
-                    <MatIcon name="add" size=17 />"Add"
+                <button type="button" class="btn-accent btn-sm" on:click=move |_| open_new()>
+                    <MatIcon name="add" size=17 />
+                    <span>"Add"</span>
                 </button>
             </div>
 
             {move || {
-                let s = ctx.finance.get();
+                let f = filter.get();
+                ctx.finance.with(|s| {
                 let today = now_local().date();
                 let monthly_total = s.monthly_recurring_total();
                 let active_count = s.active_recurring_expenses().len();
                 let paid_count = s.recurring_paid_count_this_month();
                 let due_count = s.recurring_due_this_month().len();
                 let next_due = s.next_recurring_due().cloned();
-                let pct = if active_count == 0 {
+                let ratio = if active_count == 0 {
                     0.0
                 } else {
-                    (paid_count as f64 / active_count as f64 * 100.0).clamp(0.0, 100.0)
+                    (paid_count as f64 / active_count as f64).clamp(0.0, 1.0)
                 };
                 let hero_fmt = s.format_currency(monthly_total);
 
-                // Filter & sort bills
-                let f = filter.get();
                 let mut list: Vec<RecurringExpense> = s
                     .recurring_expenses
                     .iter()
@@ -127,37 +131,42 @@ pub fn SubscriptionsScreen() -> impl IntoView {
 
                 view! {
                     <div>
-                        // Burnt Copper Monthly Hero Card
-                        <div
-                            style="background:var(--accent);color:#0B0B0D;border-radius:22px;padding:22px;margin-bottom:16px;"
-                        >
-                            <div class="row-between mb-14">
-                                <div class="row gap-12">
-                                    <div style="width:40px;height:40px;border-radius:50%;background:rgba(11,11,13,0.12);display:flex;align-items:center;justify-content:center;">
-                                        <MatIcon name="event_repeat" size=20 color="#0B0B0D" />
+                        // Editorial Hero Card
+                        <div class="b-card-hero mb-md">
+                            <div class="row-between mb-sm">
+                                <div class="row gap-sm">
+                                    <div class="b-icon-badge b-icon-badge--accent" style="width:42px;height:42px;">
+                                        <MatIcon name="event_repeat" size=20 />
                                     </div>
                                     <div>
-                                        <div style="font-size:10.5px;font-weight:800;letter-spacing:0.08em;opacity:0.72;">"MONTHLY SUBSCRIPTIONS"</div>
-                                        <AmountText formatted=Signal::derive(move || hero_fmt.clone()) size=30 color="#0B0B0D" />
+                                        <div class="text-muted" style="font-size:var(--text-xs);font-weight:600;">
+                                            "Monthly total"
+                                        </div>
+                                        <AmountText formatted=Signal::derive(move || hero_fmt.clone()) size=32 />
                                     </div>
                                 </div>
                                 {(due_count > 0).then(|| view! {
-                                    <span class="b-pill" style="background:#0B0B0D;color:var(--accent);">
+                                    <span class="b-pill b-pill--warning">
                                         {format!("{} due", due_count)}
                                     </span>
                                 })}
                             </div>
-                            <div style="width:100%;height:6px;border-radius:999px;background:rgba(11,11,13,0.16);overflow:hidden;margin-bottom:10px;">
-                                <div style=format!("height:100%;width:{:.1}%;background:#0B0B0D;", pct)></div>
+
+                            <div class="b-progress-track mb-xs">
+                                <div
+                                    class="b-progress-fill"
+                                    style=format!("transform:scaleX({:.4});", ratio)
+                                ></div>
                             </div>
-                            <div class="row-between" style="font-size:12px;font-weight:700;">
+
+                            <div class="row-between text-sec" style="font-size:var(--text-xs);font-weight:600;">
                                 <span>{format!("{} of {} paid this month", paid_count, active_count)}</span>
                                 {next_due.map(|nd| {
                                     let dd = nd.due_date_for(today);
                                     let mon = MONTHS[(dd.month().saturating_sub(1) as usize).min(11)];
                                     view! {
-                                        <span class="truncate" style="opacity:0.72;max-width:170px;">
-                                            {format!("Next: {} · {} {}", nd.title, dd.day(), mon)}
+                                        <span class="truncate text-muted" style="max-width:190px;">
+                                            {format!("Next: {}, {} {}", nd.title, dd.day(), mon)}
                                         </span>
                                     }
                                 })}
@@ -165,9 +174,12 @@ pub fn SubscriptionsScreen() -> impl IntoView {
                         </div>
 
                         // 4 Filter Tabs
-                        <div class="b-segmented mb-16">
+                        <div class="b-segmented mb-md" role="tablist" aria-label="Filter subscriptions">
                             {["All", "Due", "Paid", "Paused"].into_iter().enumerate().map(|(i, lbl)| view! {
                                 <button
+                                    type="button"
+                                    role="tab"
+                                    aria-selected=move || filter.get() == i
                                     class=move || if filter.get() == i { "b-seg-btn equal active" } else { "b-seg-btn equal" }
                                     on:click=move |_| filter.set(i)
                                 >
@@ -182,15 +194,15 @@ pub fn SubscriptionsScreen() -> impl IntoView {
                                 <BluppEmptyState
                                     icon="event_repeat"
                                     title="No subscriptions yet"
-                                    description="Add rent, phone, streaming, or gym bills to track and auto-post them every month."
+                                    description="Add rent, phone, streaming, or gym bills to track and log them each month."
                                     action_label="Add your first bill"
                                     on_action=Callback::new(move |_| open_new())
                                 />
                             }.into_any()
                         } else if list.is_empty() {
                             view! {
-                                <div class="b-card text-muted" style="text-align:center;padding:24px;">
-                                    "Nothing here right now."
+                                <div class="b-card text-muted" style="text-align:center;padding:var(--space-lg);">
+                                    "No subscriptions match this filter."
                                 </div>
                             }.into_any()
                         } else {
@@ -199,10 +211,10 @@ pub fn SubscriptionsScreen() -> impl IntoView {
                                     <div class="b-section-header">
                                         <div>
                                             <h2 class="b-section-title">{if f == 0 { "This month" } else { "Filtered bills" }}</h2>
-                                            <div class="b-section-subtitle">"Tap to edit, or check to mark paid."</div>
+                                            <div class="b-section-subtitle">"Select a row to edit, or check the button to mark paid."</div>
                                         </div>
                                     </div>
-                                    <div class="col gap-10">
+                                    <div class="ios-group">
                                         {list.into_iter().map(|bill| {
                                             let cat = s.get_category_by_id(&bill.category_id);
                                             let paid = bill.is_paid_for(today);
@@ -212,8 +224,8 @@ pub fn SubscriptionsScreen() -> impl IntoView {
                                                 "Every {}{}{}{}",
                                                 bill.day_of_month,
                                                 ordinal_suffix(bill.day_of_month),
-                                                bank_name.map(|n| format!(" · {}", n)).unwrap_or_default(),
-                                                if bill.auto_post { " · Auto" } else { "" }
+                                                bank_name.map(|n| format!(", {}", n)).unwrap_or_default(),
+                                                if bill.auto_post { ", Auto" } else { "" }
                                             );
                                             let amt_str = s.format_currency(bill.amount);
                                             let bill_edit = bill.clone();
@@ -221,47 +233,42 @@ pub fn SubscriptionsScreen() -> impl IntoView {
                                             let hex = argb_to_css_hex(cat.color);
 
                                             view! {
-                                                <div
-                                                    class="b-card row-between gap-10"
-                                                    style=if overdue {
-                                                        "padding:13px 14px;border-color:rgba(224,102,82,0.5);"
-                                                    } else {
-                                                        "padding:13px 14px;"
-                                                    }
-                                                >
-                                                    <div
-                                                        class="row gap-10"
-                                                        style="flex:1;min-width:0;cursor:pointer;"
+                                                <div class="ios-row">
+                                                    <button
+                                                        type="button"
+                                                        class="ios-row-lead"
+                                                        style="text-align:left;"
                                                         on:click=move |_| open_edit(bill_edit.clone())
                                                     >
-                                                        <div class="b-icon-tile" style=format!("width:42px;height:42px;background:{};color:#fff;", hex)>
-                                                            <MatIcon name=cat.icon size=20 />
+                                                        <div class="b-icon-badge" style=format!("background:{};color:var(--color-ivory-on-dark);", hex)>
+                                                            <MatIcon name=cat.icon size=18 />
                                                         </div>
-                                                        <div style="min-width:0;">
-                                                            <div class="row gap-6 wrap">
-                                                                <span style="font-size:14px;font-weight:700;">{bill.title}</span>
+                                                        <div class="min-w-0">
+                                                            <div class="row gap-xs wrap">
+                                                                <span class="ios-row-title truncate">{bill.title}</span>
                                                                 {if !bill.is_active {
-                                                                    Some(view! { <span class="b-pill" style="background:var(--surface-light);color:var(--text-muted);">"Paused"</span> })
+                                                                    Some(view! { <span class="b-pill b-pill--muted">"Paused"</span> })
                                                                 } else if paid {
-                                                                    Some(view! { <span class="b-pill" style="background:var(--accent-tint);color:var(--accent-ink);">"Paid"</span> })
+                                                                    Some(view! { <span class="b-pill b-pill--accent">"Paid"</span> })
                                                                 } else if overdue {
-                                                                    Some(view! { <span class="b-pill" style="background:rgba(224,102,82,0.16);color:var(--expense);">"Overdue"</span> })
+                                                                    Some(view! { <span class="b-pill b-pill--expense">"Overdue"</span> })
                                                                 } else {
                                                                     None
                                                                 }}
                                                             </div>
-                                                            <div class="text-muted truncate" style="font-size:11.5px;margin-top:2px;">{subtitle}</div>
+                                                            <div class="ios-row-sub truncate">{subtitle}</div>
                                                         </div>
-                                                    </div>
+                                                    </button>
 
-                                                    <div class="col" style="align-items:flex-end;gap:6px;">
-                                                        <span class="tabular" style="font-size:14px;font-weight:800;">{amt_str}</span>
+                                                    <div class="row gap-sm" style="flex-shrink:0;">
+                                                        <span class="tabular" style="font-size:var(--text-sm);font-weight:700;">{amt_str}</span>
                                                         <button
-                                                            title=if paid { "Mark unpaid" } else { "Mark paid this month" }
+                                                            type="button"
+                                                            aria-label=if paid { "Mark unpaid" } else { "Mark paid this month" }
                                                             style=if paid {
-                                                                "width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--ink);display:flex;align-items:center;justify-content:center;"
+                                                                "width:40px;height:40px;border-radius:50%;background:var(--color-accent);color:var(--color-accent-ink);display:inline-flex;align-items:center;justify-content:center;"
                                                             } else {
-                                                                "width:28px;height:28px;border-radius:50%;border:1.5px solid var(--border);color:var(--text-muted);display:flex;align-items:center;justify-content:center;"
+                                                                "width:40px;height:40px;border-radius:50%;border:1.5px solid var(--color-rule);color:var(--color-muted);display:inline-flex;align-items:center;justify-content:center;"
                                                             }
                                                             on:click=move |_| {
                                                                 if paid {
@@ -280,12 +287,12 @@ pub fn SubscriptionsScreen() -> impl IntoView {
                                                                         ctx.sync_sub_upsert(b);
                                                                         ctx.sync_tx_upsert(tx);
                                                                         if let Some((bid, bal)) = bank_upd { ctx.sync_bank_balance(bid, bal); }
-                                                                        ctx.toast_success("Subscription marked paid & logged!");
+                                                                        ctx.toast_success("Subscription marked paid.");
                                                                     }
                                                                 }
                                                             }
                                                         >
-                                                            <MatIcon name=if paid { "check" } else { "add" } size=16 />
+                                                            <MatIcon name=if paid { "check" } else { "add" } size=18 />
                                                         </button>
                                                     </div>
                                                 </div>
@@ -298,37 +305,31 @@ pub fn SubscriptionsScreen() -> impl IntoView {
 
                         // Health Advice Card
                         {show_advice.then(|| view! {
-                            <div class="b-card row gap-12 mt-16" style="padding:16px;">
-                                <div
-                                    class="b-icon-tile"
-                                    style=if healthy {
-                                        "width:40px;height:40px;background:var(--accent-tint);color:var(--accent-ink);"
-                                    } else {
-                                        "width:40px;height:40px;background:rgba(240,162,75,0.18);color:var(--warning);"
-                                    }
-                                >
+                            <div class="b-card row gap-sm mt-md">
+                                <div class=if healthy { "b-icon-badge b-icon-badge--accent" } else { "b-icon-badge b-icon-badge--warning" }>
                                     <MatIcon name=if healthy { "verified" } else { "warning_amber" } size=20 />
                                 </div>
                                 <div>
-                                    <div style="font-weight:700;">
-                                        {if healthy { "Subscriptions look healthy" } else { "Subscriptions are heavy" }}
+                                    <div style="font-weight:700;font-size:var(--text-md);">
+                                        {if healthy { "Subscriptions look manageable" } else { "Subscriptions take a large share" }}
                                     </div>
-                                    <div class="text-sec" style="font-size:12px;margin-top:2px;">
+                                    <p class="text-sec mt-xs" style="font-size:var(--text-sm);">
                                         {format!(
-                                            "They take {:.0}% of this month's income. {}",
+                                            "They account for {:.0}% of this month's income. {}",
                                             share,
                                             if healthy {
-                                                "Under 15% keeps room for savings."
+                                                "Keeping fixed bills under 15% leaves room for savings."
                                             } else {
-                                                "Aim under 15% and pause what you do not use."
+                                                "Aim under 15% and pause services you no longer use."
                                             }
                                         )}
-                                    </div>
+                                    </p>
                                 </div>
                             </div>
                         })}
                     </div>
                 }
+                })
             }}
 
             // Add / Edit Subscription Sheet
@@ -347,21 +348,27 @@ pub fn SubscriptionsScreen() -> impl IntoView {
 
                 view! {
                     <div class="modal-overlay" on:click=move |_| editing.set(None)>
-                        <div class="modal-sheet" on:click=|ev| ev.stop_propagation()>
+                        <div
+                            class="modal-sheet"
+                            role="dialog"
+                            aria-modal="true"
+                            aria-label="Subscription details"
+                            on:click=|ev| ev.stop_propagation()
+                        >
                             <div class="sheet-grabber"></div>
-                            <div class="row-between mb-14">
+                            <div class="row-between mb-md">
                                 <div>
-                                    <div style="font-size:19px;font-weight:800;">
+                                    <h2 style="font-size:var(--text-xl);font-weight:700;">
                                         {if is_edit { "Edit subscription" } else { "New subscription" }}
-                                    </div>
-                                    <div class="text-muted" style="font-size:12px;">"A bill that repeats every month"</div>
+                                    </h2>
+                                    <div class="text-muted" style="font-size:var(--text-xs);">"A bill that repeats every month"</div>
                                 </div>
-                                <button class="btn-icon" on:click=move |_| editing.set(None)>
-                                    <MatIcon name="close" size=18 />
+                                <button type="button" class="btn-icon" aria-label="Close" on:click=move |_| editing.set(None)>
+                                    <MatIcon name="close" size=20 />
                                 </button>
                             </div>
 
-                            <div class="col gap-12 mb-16">
+                            <div class="col gap-sm mb-md">
                                 <div>
                                     <label class="b-field-label">"Bill name"</label>
                                     <input type="text" class="b-input" placeholder="e.g. Netflix, rent, phone plan"
@@ -374,7 +381,7 @@ pub fn SubscriptionsScreen() -> impl IntoView {
                                             prop:value=move || f_amount.get() on:input=move |ev| f_amount.set(event_target_value(&ev)) />
                                     </div>
                                     <div>
-                                        <label class="b-field-label">"Due day of month"</label>
+                                        <label class="b-field-label">"Due day"</label>
                                         <select class="b-select" prop:value=move || f_day.get().to_string()
                                             on:change=move |ev| f_day.set(event_target_value(&ev).parse().unwrap_or(1))>
                                             {(1..=31u32).map(|d| view! { <option value=d.to_string()>{format!("Day {}", d)}</option> }).collect_view()}
@@ -391,40 +398,52 @@ pub fn SubscriptionsScreen() -> impl IntoView {
                                     <div>
                                         <label class="b-field-label">"Pay from"</label>
                                         <select class="b-select" prop:value=move || f_bank.get() on:change=move |ev| f_bank.set(event_target_value(&ev))>
-                                            {banks.into_iter().map(|b| view! { <option value=b.id>{format!("{} · {}", b.name, b.account_number)}</option> }).collect_view()}
+                                            {banks.into_iter().map(|b| view! { <option value=b.id>{format!("{} ({})", b.name, b.account_number)}</option> }).collect_view()}
                                         </select>
                                     </div>
                                 })}
-                                <div class="b-card row-between" style="padding:12px 14px;">
+                                <div class="b-well row-between gap-sm">
                                     <div>
-                                        <div style="font-weight:700;font-size:13px;">"Auto-log when due"</div>
-                                        <div class="text-muted" style="font-size:11.5px;">"Adds the expense automatically on the due date."</div>
+                                        <div style="font-weight:700;font-size:var(--text-sm);">"Auto-log when due"</div>
+                                        <div class="text-muted" style="font-size:var(--text-xs);">"Logs the expense automatically on the due date."</div>
                                     </div>
-                                    <button type="button" class=move || if f_autopost.get() { "b-switch on" } else { "b-switch" }
-                                        on:click=move |_| f_autopost.update(|v| *v = !*v)>
-                                        <div class="b-switch-thumb"></div>
+                                    <button
+                                        type="button"
+                                        role="switch"
+                                        aria-label="Toggle auto-log"
+                                        aria-checked=move || f_autopost.get()
+                                        class=move || if f_autopost.get() { "b-switch on" } else { "b-switch" }
+                                        on:click=move |_| f_autopost.update(|v| *v = !*v)
+                                    >
+                                        <span class="b-switch-thumb"></span>
                                     </button>
                                 </div>
                                 {is_edit.then(|| view! {
-                                    <div class="b-card row-between" style="padding:12px 14px;">
+                                    <div class="b-well row-between gap-sm">
                                         <div>
-                                            <div style="font-weight:700;font-size:13px;">"Active subscription"</div>
-                                            <div class="text-muted" style="font-size:11.5px;">"Turn off to pause without deleting."</div>
+                                            <div style="font-weight:700;font-size:var(--text-sm);">"Active subscription"</div>
+                                            <div class="text-muted" style="font-size:var(--text-xs);">"Turn off to pause without deleting."</div>
                                         </div>
-                                        <button type="button" class=move || if f_active.get() { "b-switch on" } else { "b-switch" }
-                                            on:click=move |_| f_active.update(|v| *v = !*v)>
-                                            <div class="b-switch-thumb"></div>
+                                        <button
+                                            type="button"
+                                            role="switch"
+                                            aria-label="Toggle active status"
+                                            aria-checked=move || f_active.get()
+                                            class=move || if f_active.get() { "b-switch on" } else { "b-switch" }
+                                            on:click=move |_| f_active.update(|v| *v = !*v)
+                                        >
+                                            <span class="b-switch-thumb"></span>
                                         </button>
                                     </div>
                                 })}
                                 <div>
                                     <label class="b-field-label">"Note (optional)"</label>
-                                    <input type="text" class="b-input" placeholder="Plan details, cancellation info..."
+                                    <input type="text" class="b-input" placeholder="Plan details or renewal notes"
                                         prop:value=move || f_note.get() on:input=move |ev| f_note.set(event_target_value(&ev)) />
                                 </div>
                             </div>
 
-                            <button class="btn-accent w-full btn-pill" on:click=move |_| {
+                            <button type="button" class="btn-accent w-full" on:click=move |_| {
                                 let title = f_title.get().trim().to_string();
                                 let amt: f64 = f_amount.get().parse().unwrap_or(0.0);
                                 if title.is_empty() || amt <= 0.0 {
@@ -475,7 +494,7 @@ pub fn SubscriptionsScreen() -> impl IntoView {
                                         ctx.sync_tx_upsert(tx);
                                         if let Some((bid, bal)) = bank_upd { ctx.sync_bank_balance(bid, bal); }
                                     }
-                                    ctx.toast_success("Subscription added!");
+                                    ctx.toast_success("Subscription added.");
                                 }
                                 editing.set(None);
                             }>
@@ -486,7 +505,8 @@ pub fn SubscriptionsScreen() -> impl IntoView {
                                 let del_id = b.id.clone();
                                 view! {
                                     <button
-                                        class="btn-danger w-full btn-pill mt-10"
+                                        type="button"
+                                        class="btn-danger w-full mt-sm"
                                         on:click=move |_| {
                                             ctx.finance.update(|s| { s.delete_recurring_expense(&del_id); });
                                             ctx.sync_sub_delete(del_id.clone());

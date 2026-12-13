@@ -126,6 +126,7 @@ dependencies = [
  "base64",
  "blupp-core",
  "chrono",
+ "futures-util",
  "gloo-net",
  "gloo-storage",
  "gloo-timers",

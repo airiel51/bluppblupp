@@ -8,7 +8,7 @@ use crate::components::dialogs::{
     ContactSupportModal, EditProfileModal, GeminiApiKeyDialog, IosShortcutsGuideModal,
     LegalDocumentModal, NetWorthFormulaModal, QuickAddSheet, ScriptableWidgetModal,
 };
-use crate::components::ui::{BluppCookieBanner, MatIcon, ToastHost};
+use crate::components::ui::{BluppCookieBanner, BluppLogo, MatIcon, ToastHost};
 use crate::screens::analytics::AnalyticsScreen;
 use crate::screens::calendar::CalendarScreen;
 use crate::screens::fomo::FomoScreen;
@@ -29,7 +29,7 @@ pub fn BluppApp() -> impl IntoView {
     let ctx = AppCtx::init();
     provide_context(ctx);
 
-    // Route unknown paths to 404 screen (matching onUnknownRoute in Flutter)
+    // Route unknown paths to 404 screen
     #[cfg(target_arch = "wasm32")]
     if let Some(path) = web_sys::window().and_then(|w| w.location().pathname().ok()) {
         if !path.is_empty() && path != "/" && path != "/index.html" {
@@ -37,7 +37,7 @@ pub fn BluppApp() -> impl IntoView {
         }
     }
 
-    // Inspect initial URL for Apple Shortcuts / WhatsApp deep links (?action=add or ?log=...)
+    // Inspect initial URL for Apple Shortcuts / deep links (?action=add or ?log=...)
     let launch_url = web_bridge::current_window_url();
     if !launch_url.is_empty() {
         let outcome = ctx
@@ -54,7 +54,7 @@ pub fn BluppApp() -> impl IntoView {
                     ctx.open_modal(ActiveModal::ShortcutConfirm {
                         parsed,
                         raw_text,
-                        source_label: "Apple Shortcut Automation".into(),
+                        source_label: "Apple Shortcut".into(),
                     });
                 }
             }
@@ -62,7 +62,7 @@ pub fn BluppApp() -> impl IntoView {
         }
     }
 
-    // Bind global Ctrl+K / Cmd+K Search & Escape modal close on WASM
+    // Global Ctrl+K / Cmd+K search and Escape modal close
     #[cfg(target_arch = "wasm32")]
     {
         use wasm_bindgen::closure::Closure;
@@ -81,13 +81,15 @@ pub fn BluppApp() -> impl IntoView {
                     }
                 },
             ));
-            let _ = win.add_event_listener_with_callback("keydown", on_key.as_ref().unchecked_ref());
+            let _ =
+                win.add_event_listener_with_callback("keydown", on_key.as_ref().unchecked_ref());
             on_key.forget();
         }
     }
 
     view! {
         <div class="blupp-app">
+            <a class="skip-link" href="#main">"Skip to content"</a>
             <ToastHost />
             {move || {
                 if ctx.show_splash.get() {
@@ -106,111 +108,256 @@ pub fn BluppApp() -> impl IntoView {
 #[component]
 fn MainNavigationShell() -> impl IntoView {
     let ctx = use_app_ctx();
-    let scroll_pct = RwSignal::new(0.0_f64);
+    let progress_ref = NodeRef::<leptos::html::Div>::new();
     let nav_hidden = RwSignal::new(false);
 
-    // Track scroll progress bar + Safari-style auto-hide bottom bar
+    // Passive, rAF-throttled scroll handler: zero Leptos signal churn during scroll
     #[cfg(target_arch = "wasm32")]
     {
+        use std::cell::Cell;
+        use std::rc::Rc;
         use wasm_bindgen::closure::Closure;
         use wasm_bindgen::JsCast;
-        let last_y = std::rc::Rc::new(std::cell::Cell::new(0.0_f64));
+
+        let last_y = Rc::new(Cell::new(0.0_f64));
+        let raf_pending = Rc::new(Cell::new(false));
         if let Some(win) = web_sys::window() {
             let win_c = win.clone();
             let on_scroll = Closure::<dyn FnMut(web_sys::Event)>::wrap(Box::new(move |_| {
-                let y = win_c.scroll_y().unwrap_or(0.0);
-                let prev = last_y.get();
-                if y - prev > 8.0 && y > 48.0 {
-                    nav_hidden.set(true);
-                } else if prev - y > 6.0 || y <= 20.0 {
-                    nav_hidden.set(false);
+                if raf_pending.get() {
+                    return;
                 }
-                last_y.set(y);
-                if let Some(doc) = win_c.document() {
-                    if let Some(el) = doc.document_element() {
-                        let max_scroll =
-                            (el.scroll_height() as f64 - win_c.inner_height().ok().and_then(|v| v.as_f64()).unwrap_or(800.0)).max(1.0);
-                        scroll_pct.set((y / max_scroll * 100.0).clamp(0.0, 100.0));
+                raf_pending.set(true);
+                let win_raf = win_c.clone();
+                let last_y_raf = last_y.clone();
+                let raf_flag = raf_pending.clone();
+                let cb = Closure::once_into_js(move || {
+                    raf_flag.set(false);
+                    let y = win_raf.scroll_y().unwrap_or(0.0);
+                    let prev = last_y_raf.get();
+                    if y - prev > 12.0 && y > 64.0 {
+                        if !nav_hidden.get_untracked() {
+                            nav_hidden.set(true);
+                        }
+                    } else if (prev - y > 8.0 || y <= 24.0) && nav_hidden.get_untracked() {
+                        nav_hidden.set(false);
                     }
-                }
+                    last_y_raf.set(y);
+
+                    if let Some(bar) = progress_ref.get_untracked() {
+                        if let Some(doc) = win_raf.document() {
+                            if let Some(el) = doc.document_element() {
+                                let vh = win_raf
+                                    .inner_height()
+                                    .ok()
+                                    .and_then(|v| v.as_f64())
+                                    .unwrap_or(800.0);
+                                let max_scroll = (el.scroll_height() as f64 - vh).max(1.0);
+                                let ratio = (y / max_scroll).clamp(0.0, 1.0);
+                                let style = web_sys::HtmlElement::style(&bar);
+                                let _ = style.set_property("transform", &format!("scaleX({:.4})", ratio));
+                                let _ = style.set_property("opacity", if ratio > 0.01 { "1" } else { "0" });
+                            }
+                        }
+                    }
+                });
+                let _ = win_c.request_animation_frame(cb.unchecked_ref());
             }));
-            let _ = win.add_event_listener_with_callback("scroll", on_scroll.as_ref().unchecked_ref());
+            let opts = web_sys::AddEventListenerOptions::new();
+            opts.set_passive(true);
+            let _ = win.add_event_listener_with_callback_and_add_event_listener_options(
+                "scroll",
+                on_scroll.as_ref().unchecked_ref(),
+                &opts,
+            );
             on_scroll.forget();
         }
     }
 
-    let slider_style = move || match ctx.tab.get() {
-        AppTab::Home => "transform:translateX(0%);opacity:1;",
-        AppTab::Tracking => "transform:translateX(100%);opacity:1;",
-        AppTab::Analytics => "transform:translateX(200%);opacity:1;",
-        AppTab::Profile => "transform:translateX(0%);opacity:0;",
+    let is_dark = Signal::derive(move || ctx.finance.with(|s| s.is_dark_mode()));
+
+    let nav_home_active = move || {
+        ctx.overlay.get() == ActiveOverlay::None && ctx.tab.get() == AppTab::Home
+    };
+    let nav_tracking_active = move || {
+        ctx.overlay.get() == ActiveOverlay::None && ctx.tab.get() == AppTab::Tracking
+    };
+    let nav_analytics_active = move || {
+        ctx.overlay.get() == ActiveOverlay::None && ctx.tab.get() == AppTab::Analytics
+    };
+    let nav_plan_active = move || ctx.overlay.get() == ActiveOverlay::Calendar;
+    let nav_profile_active = move || {
+        ctx.overlay.get() == ActiveOverlay::None && ctx.tab.get() == AppTab::Profile
     };
 
     view! {
         <div>
-            // Top 3px Scroll Progress Bar
-            <Show when=move || { scroll_pct.get() > 1.0 }>
-                <div class="scroll-progress-bar">
-                    <div class="scroll-progress-fill" style=move || format!("width:{:.1}%;", scroll_pct.get())></div>
+            // Top 3px Scroll Progress Indicator (direct GPU transform via NodeRef)
+            <div class="scroll-progress-bar" aria-hidden="true">
+                <div
+                    node_ref=progress_ref
+                    class="scroll-progress-fill"
+                    style="transform:scaleX(0);opacity:0;"
+                ></div>
+            </div>
+
+            // Persistent Desktop Top Bar (>= 960px)
+            <header class="desktop-topbar">
+                <div class="desktop-topbar-inner">
+                    <button
+                        type="button"
+                        class="desktop-brand"
+                        on:click=move |_| {
+                            nav_hidden.set(false);
+                            ctx.open_tab(AppTab::Home);
+                        }
+                    >
+                        {move || view! { <BluppLogo size=26 icon_only=true is_dark=is_dark.get() /> }}
+                        <span>"Blupp"</span>
+                    </button>
+
+                    <nav class="desktop-nav-links" aria-label="Primary navigation">
+                        <button
+                            type="button"
+                            class=move || if nav_home_active() { "desktop-nav-btn active" } else { "desktop-nav-btn" }
+                            aria-current=move || nav_home_active().then_some("page")
+                            on:click=move |_| { nav_hidden.set(false); ctx.open_tab(AppTab::Home); }
+                        >
+                            "Home"
+                        </button>
+                        <button
+                            type="button"
+                            class=move || if nav_tracking_active() { "desktop-nav-btn active" } else { "desktop-nav-btn" }
+                            aria-current=move || nav_tracking_active().then_some("page")
+                            on:click=move |_| { nav_hidden.set(false); ctx.open_tab(AppTab::Tracking); }
+                        >
+                            "Transactions"
+                        </button>
+                        <button
+                            type="button"
+                            class=move || if nav_analytics_active() { "desktop-nav-btn active" } else { "desktop-nav-btn" }
+                            aria-current=move || nav_analytics_active().then_some("page")
+                            on:click=move |_| { nav_hidden.set(false); ctx.open_tab(AppTab::Analytics); }
+                        >
+                            "Analytics"
+                        </button>
+                        <button
+                            type="button"
+                            class=move || if nav_plan_active() { "desktop-nav-btn active" } else { "desktop-nav-btn" }
+                            aria-current=move || nav_plan_active().then_some("page")
+                            on:click=move |_| { nav_hidden.set(false); ctx.open_overlay(ActiveOverlay::Calendar); }
+                        >
+                            "Plan"
+                        </button>
+                        <button
+                            type="button"
+                            class=move || if nav_profile_active() { "desktop-nav-btn active" } else { "desktop-nav-btn" }
+                            aria-current=move || nav_profile_active().then_some("page")
+                            on:click=move |_| { nav_hidden.set(false); ctx.open_tab(AppTab::Profile); }
+                        >
+                            "Profile"
+                        </button>
+                    </nav>
+
+                    <div class="desktop-topbar-actions">
+                        <button
+                            type="button"
+                            class="btn-secondary btn-sm"
+                            aria-label="Search transactions and accounts"
+                            on:click=move |_| ctx.open_modal(ActiveModal::Search)
+                        >
+                            <MatIcon name="search" size=17 />
+                            <span>"Search"</span>
+                        </button>
+                        <button
+                            type="button"
+                            class="btn-accent btn-sm"
+                            on:click=move |_| ctx.open_modal(ActiveModal::QuickAdd)
+                        >
+                            <MatIcon name="add" size=18 />
+                            <span>"Add"</span>
+                        </button>
+                    </div>
                 </div>
-            </Show>
+            </header>
 
             // Active Overlay or Tab Content
-            {move || match ctx.overlay.get() {
-                ActiveOverlay::Wallet => view! { <WalletScreen /> }.into_any(),
-                ActiveOverlay::Calendar => view! { <CalendarScreen /> }.into_any(),
-                ActiveOverlay::Fomo => view! { <FomoScreen /> }.into_any(),
-                ActiveOverlay::Subscriptions => view! { <SubscriptionsScreen /> }.into_any(),
-                ActiveOverlay::NotFound => view! { <NotFoundScreen /> }.into_any(),
-                ActiveOverlay::None => match ctx.tab.get() {
-                    AppTab::Home => view! { <HomeScreen /> }.into_any(),
-                    AppTab::Tracking => view! { <TrackingScreen /> }.into_any(),
-                    AppTab::Analytics => view! { <AnalyticsScreen /> }.into_any(),
-                    AppTab::Profile => view! { <ProfileScreen /> }.into_any(),
-                },
-            }}
+            <main id="main">
+                {move || match ctx.overlay.get() {
+                    ActiveOverlay::Wallet => view! { <WalletScreen /> }.into_any(),
+                    ActiveOverlay::Calendar => view! { <CalendarScreen /> }.into_any(),
+                    ActiveOverlay::Fomo => view! { <FomoScreen /> }.into_any(),
+                    ActiveOverlay::Subscriptions => view! { <SubscriptionsScreen /> }.into_any(),
+                    ActiveOverlay::NotFound => view! { <NotFoundScreen /> }.into_any(),
+                    ActiveOverlay::None => match ctx.tab.get() {
+                        AppTab::Home => view! { <HomeScreen /> }.into_any(),
+                        AppTab::Tracking => view! { <TrackingScreen /> }.into_any(),
+                        AppTab::Analytics => view! { <AnalyticsScreen /> }.into_any(),
+                        AppTab::Profile => view! { <ProfileScreen /> }.into_any(),
+                    },
+                }}
+            </main>
 
-            // Cookie Consent Banner
+            // Privacy Notice Banner
             <BluppCookieBanner />
 
-            // Floating Frosted Split-Pill Bottom Navbar + Detached Glowing '+' FAB (hidden on full-screen overlays)
+            // Native iOS-Style Labeled Bottom Tab Bar (< 960px, hidden on full-screen overlays)
             <Show when=move || ctx.overlay.get() == ActiveOverlay::None>
-                <div class=move || if nav_hidden.get() { "floating-nav-wrap hidden" } else { "floating-nav-wrap" }>
-                    <div class="floating-nav-inner">
-                        <nav class="nav-pill" aria-label="Primary Navigation">
-                            <div class="nav-pill-slider" style=slider_style></div>
-                            <button
-                                class=move || if ctx.tab.get() == AppTab::Home { "nav-tab-btn active" } else { "nav-tab-btn" }
-                                title="Home"
-                                on:click=move |_| { nav_hidden.set(false); ctx.open_tab(AppTab::Home); }
-                            >
-                                <MatIcon name="grid_view" size=22 />
-                            </button>
-                            <button
-                                class=move || if ctx.tab.get() == AppTab::Tracking { "nav-tab-btn active" } else { "nav-tab-btn" }
-                                title="Transaction"
-                                on:click=move |_| { nav_hidden.set(false); ctx.open_tab(AppTab::Tracking); }
-                            >
-                                <MatIcon name="swap_vert" size=22 />
-                            </button>
-                            <button
-                                class=move || if ctx.tab.get() == AppTab::Analytics { "nav-tab-btn active" } else { "nav-tab-btn" }
-                                title="Analytics"
-                                on:click=move |_| { nav_hidden.set(false); ctx.open_tab(AppTab::Analytics); }
-                            >
-                                <MatIcon name="pie_chart" size=22 />
-                            </button>
-                        </nav>
+                <nav
+                    class=move || if nav_hidden.get() { "mobile-tabbar is-hidden" } else { "mobile-tabbar" }
+                    aria-label="Primary navigation"
+                >
+                    <div class="mobile-tabbar-grid">
+                        <button
+                            type="button"
+                            class=move || if nav_home_active() { "mobile-tab-btn active" } else { "mobile-tab-btn" }
+                            aria-current=move || nav_home_active().then_some("page")
+                            on:click=move |_| { nav_hidden.set(false); ctx.open_tab(AppTab::Home); }
+                        >
+                            <MatIcon name="grid_view" size=22 />
+                            <span>"Home"</span>
+                        </button>
 
                         <button
-                            class="nav-fab"
-                            title="Add"
+                            type="button"
+                            class=move || if nav_tracking_active() { "mobile-tab-btn active" } else { "mobile-tab-btn" }
+                            aria-current=move || nav_tracking_active().then_some("page")
+                            on:click=move |_| { nav_hidden.set(false); ctx.open_tab(AppTab::Tracking); }
+                        >
+                            <MatIcon name="receipt_long" size=22 />
+                            <span>"Activity"</span>
+                        </button>
+
+                        <button
+                            type="button"
+                            class="mobile-tab-add"
+                            aria-label="Add transaction"
                             on:click=move |_| ctx.open_modal(ActiveModal::QuickAdd)
                         >
                             <MatIcon name="add" size=26 />
                         </button>
+
+                        <button
+                            type="button"
+                            class=move || if nav_analytics_active() { "mobile-tab-btn active" } else { "mobile-tab-btn" }
+                            aria-current=move || nav_analytics_active().then_some("page")
+                            on:click=move |_| { nav_hidden.set(false); ctx.open_tab(AppTab::Analytics); }
+                        >
+                            <MatIcon name="pie_chart" size=22 />
+                            <span>"Analytics"</span>
+                        </button>
+
+                        <button
+                            type="button"
+                            class=move || if nav_profile_active() { "mobile-tab-btn active" } else { "mobile-tab-btn" }
+                            aria-current=move || nav_profile_active().then_some("page")
+                            on:click=move |_| { nav_hidden.set(false); ctx.open_tab(AppTab::Profile); }
+                        >
+                            <MatIcon name="person" size=22 />
+                            <span>"Profile"</span>
+                        </button>
                     </div>
-                </div>
+                </nav>
             </Show>
         </div>
     }

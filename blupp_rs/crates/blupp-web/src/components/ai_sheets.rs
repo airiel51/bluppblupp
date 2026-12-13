@@ -4,7 +4,7 @@ use blupp_core::*;
 use blupp_services::*;
 use leptos::prelude::*;
 
-/// Natural Language & Voice Quick-Log Sheet (`ai_quick_log_sheet.dart`).
+/// Natural Language and Voice Quick-Log Sheet.
 #[component]
 pub fn AiQuickLogSheet() -> impl IntoView {
     let ctx = use_app_ctx();
@@ -70,8 +70,12 @@ pub fn AiQuickLogSheet() -> impl IntoView {
             return;
         }
         let bank_id = p.bank_account_id.unwrap_or_else(|| {
-            ctx.finance
-                .with_untracked(|s| s.bank_accounts.first().map(|b| b.id.clone()).unwrap_or_else(|| "mb_1".into()))
+            ctx.finance.with_untracked(|s| {
+                s.bank_accounts
+                    .first()
+                    .map(|b| b.id.clone())
+                    .unwrap_or_else(|| "mb_1".into())
+            })
         });
         let tx = TransactionItem {
             id: format!("tx_nlp_{}", now_epoch_millis()),
@@ -81,7 +85,7 @@ pub fn AiQuickLogSheet() -> impl IntoView {
             category_id: p.category_id,
             date: p.date,
             bank_account_id: bank_id,
-            note: Some("AI Natural Language Log".into()),
+            note: Some("Quick-log entry".into()),
             is_transfer: false,
         };
         let mut bank_upd = None;
@@ -92,24 +96,32 @@ pub fn AiQuickLogSheet() -> impl IntoView {
         if let Some((bid, bal)) = bank_upd {
             ctx.sync_bank_balance(bid, bal);
         }
-        ctx.toast_success("Quick-Log transaction saved!");
+        ctx.toast_success("Transaction saved.");
         ctx.close_modal();
     };
 
     view! {
         <div class="modal-overlay" on:click=move |_| ctx.close_modal()>
-            <div class="modal-sheet" on:click=|ev| ev.stop_propagation()>
+            <div
+                class="modal-sheet"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Quick-log transaction"
+                on:click=|ev| ev.stop_propagation()
+            >
                 <div class="sheet-grabber"></div>
-                <div class="row-between mb-12">
+                <div class="row-between mb-sm">
                     <div>
-                        <span class="b-pill" style="background:rgba(16,185,129,0.16);color:var(--emerald);">
-                            <MatIcon name="bolt" size=13 />"NLP ENGINE"
+                        <span class="b-pill b-pill--positive">
+                            <MatIcon name="bolt" size=14 />
+                            <span>"Natural language"</span>
                         </span>
-                        <div style="font-size:20px;font-weight:800;margin-top:6px;">"AI Quick-Log"</div>
+                        <h2 class="mt-xs" style="font-size:var(--text-xl);font-weight:700;">"Quick-log"</h2>
                     </div>
-                    <div class="row gap-8">
+                    <div class="row gap-xs">
                         <button
-                            class="btn-secondary btn-sm btn-pill"
+                            type="button"
+                            class="btn-secondary btn-sm"
                             on:click=move |_| {
                                 let txt = prompt.get();
                                 let q = urlencoding::encode(if txt.is_empty() { "Coffee RM 15" } else { &txt });
@@ -122,18 +134,19 @@ pub fn AiQuickLogSheet() -> impl IntoView {
                         >
                             "WhatsApp"
                         </button>
-                        <button class="btn-icon" on:click=move |_| ctx.close_modal()>
-                            <MatIcon name="close" size=18 />
+                        <button type="button" class="btn-icon" aria-label="Close" on:click=move |_| ctx.close_modal()>
+                            <MatIcon name="close" size=20 />
                         </button>
                     </div>
                 </div>
 
                 // Input + Voice Button
-                <div class="row gap-10 mb-12" style="align-items:flex-start;">
+                <div class="row gap-xs mb-md" style="align-items:flex-start;">
                     <textarea
                         rows="3"
                         class="b-textarea"
-                        placeholder="Type or speak naturally: e.g. 'Spent RM 24.50 on Starbucks using CIMB yesterday'"
+                        aria-label="Describe a transaction"
+                        placeholder="Type or speak naturally: e.g. Spent RM 24.50 on Starbucks using CIMB yesterday"
                         prop:value=move || prompt.get()
                         on:input=move |ev| prompt.set(event_target_value(&ev))
                     ></textarea>
@@ -141,77 +154,70 @@ pub fn AiQuickLogSheet() -> impl IntoView {
                         type="button"
                         class="btn-icon"
                         style=move || if is_listening.get() {
-                            "width:48px;height:48px;background:var(--expense);color:#fff;box-shadow:0 0 18px rgba(224,102,82,0.5);"
+                            "width:48px;height:48px;background:var(--color-expense);color:var(--color-ivory-on-dark);"
                         } else {
-                            "width:48px;height:48px;background:var(--accent-tint);color:var(--accent-ink);"
+                            "width:48px;height:48px;background:var(--color-accent-tint);color:var(--color-accent-text);"
                         }
-                        title="Voice input (en-MY)"
+                        aria-label="Toggle voice input"
                         on:click=toggle_voice
                     >
                         <MatIcon name=if is_listening.get() { "mic_off" } else { "mic" } size=22 />
                     </button>
                 </div>
 
-                // Live NLP Extraction Card
-                {move || parsed.get().map(|p| {
-                    let s = ctx.finance.get();
+                // Live NLP Extraction Well
+                {move || parsed.get().map(|p| ctx.finance.with(|s| {
                     let cat = s.get_category_by_id(&p.category_id);
                     let bank_name = p
                         .bank_account_id
                         .as_deref()
                         .and_then(|id| s.get_bank_by_id(id))
                         .map(|b| b.name.clone())
-                        .unwrap_or_else(|| "Default Wallet".into());
+                        .unwrap_or_else(|| "Default wallet".into());
                     let is_inc = p.tx_type == TransactionType::Income;
                     view! {
-                        <div class="b-card mb-12" style="border-color:rgba(16,185,129,0.4);">
-                            <div class="row-between mb-10">
-                                <span
-                                    class="b-pill"
-                                    style=if is_inc {
-                                        "background:rgba(16,185,129,0.18);color:var(--emerald);"
-                                    } else {
-                                        "background:rgba(224,102,82,0.18);color:var(--expense);"
-                                    }
-                                >
-                                    {if is_inc { "+ INCOME" } else { "- EXPENSE" }}
+                        <div class="b-well mb-md">
+                            <div class="row-between mb-sm">
+                                <span class=if is_inc { "b-pill b-pill--positive" } else { "b-pill b-pill--expense" }>
+                                    {if is_inc { "Income" } else { "Expense" }}
                                 </span>
-                                <span class="text-muted" style="font-size:11.5px;">
-                                    {format!("{:.0}% confidence", p.confidence * 100.0)}
+                                <span class="text-muted" style="font-size:var(--text-xs);">
+                                    {format!("{:.0}% match", p.confidence * 100.0)}
                                 </span>
                             </div>
-                            <div class="grid-2">
+                            <div class="grid-2 mb-sm">
                                 <div>
-                                    <div class="text-muted" style="font-size:11px;">"Amount"</div>
+                                    <div class="text-muted" style="font-size:var(--text-xs);">"Amount"</div>
                                     <div class="serif-num" style="font-size:20px;">{s.format_currency(p.amount)}</div>
                                 </div>
                                 <div>
-                                    <div class="text-muted" style="font-size:11px;">"Title"</div>
+                                    <div class="text-muted" style="font-size:var(--text-xs);">"Title"</div>
                                     <div style="font-weight:700;">{p.title}</div>
                                 </div>
                                 <div>
-                                    <div class="text-muted" style="font-size:11px;">"Category"</div>
+                                    <div class="text-muted" style="font-size:var(--text-xs);">"Category"</div>
                                     <div style="font-weight:600;">{cat.name}</div>
                                 </div>
                                 <div>
-                                    <div class="text-muted" style="font-size:11px;">"Bank Account"</div>
+                                    <div class="text-muted" style="font-size:var(--text-xs);">"Account"</div>
                                     <div style="font-weight:600;">{bank_name}</div>
                                 </div>
                             </div>
-                            <button class="btn-accent w-full btn-pill mt-12" on:click=confirm_log>
+                            <button type="button" class="btn-accent w-full" on:click=confirm_log>
                                 <MatIcon name="check" size=18 />
-                                "Confirm & Log"
+                                <span>"Save transaction"</span>
                             </button>
                         </div>
                     }
-                })}
+                }))}
 
-                // Malaysian 1-Tap Presets
-                <div class="text-muted mb-8" style="font-size:11.5px;font-weight:700;">"QUICK PRESETS"</div>
-                <div class="wrap gap-6 mb-16">
+                // Quick Examples
+                <div class="section-label">"Quick examples"</div>
+                <div class="wrap gap-xs mb-md">
                     {presets.into_iter().map(|chip| view! {
                         <button
-                            class="btn-secondary btn-sm btn-pill"
+                            type="button"
+                            class="filter-chip"
                             on:click=move |_| prompt.set(chip.to_string())
                         >
                             {chip}
@@ -219,19 +225,20 @@ pub fn AiQuickLogSheet() -> impl IntoView {
                     }).collect_view()}
                 </div>
 
-                <div class="b-card row-between" style="padding:12px 14px;">
-                    <div class="row gap-10">
-                        <MatIcon name="document_scanner" size=20 color="var(--transfer)" />
-                        <div>
-                            <div style="font-size:13px;font-weight:700;">"Have a receipt or DuitNow QR?"</div>
-                            <div class="text-muted" style="font-size:11.5px;">"Scan it directly with Vision AI."</div>
+                <div class="b-well row-between gap-sm">
+                    <div class="row gap-sm min-w-0">
+                        <MatIcon name="document_scanner" size=20 color="var(--color-transfer)" />
+                        <div class="min-w-0">
+                            <div style="font-size:var(--text-sm);font-weight:700;">"Have a receipt or DuitNow QR?"</div>
+                            <div class="text-muted" style="font-size:var(--text-xs);">"Upload a photo to extract details."</div>
                         </div>
                     </div>
                     <button
-                        class="btn-secondary btn-sm btn-pill"
+                        type="button"
+                        class="btn-secondary btn-sm"
                         on:click=move |_| ctx.open_modal(ActiveModal::AiReceiptScanner)
                     >
-                        "Scan QR"
+                        "Scan receipt"
                     </button>
                 </div>
             </div>
@@ -239,7 +246,7 @@ pub fn AiQuickLogSheet() -> impl IntoView {
     }
 }
 
-/// AI Vision Receipt & DuitNow QR Scanner Sheet (`ai_receipt_scanner_sheet.dart`).
+/// Receipt and DuitNow QR Scanner Sheet.
 #[component]
 pub fn AiReceiptScannerSheet() -> impl IntoView {
     let ctx = use_app_ctx();
@@ -248,10 +255,12 @@ pub fn AiReceiptScannerSheet() -> impl IntoView {
     let merchant = RwSignal::new(String::new());
     let amount_str = RwSignal::new(String::new());
     let cat_id = RwSignal::new("food".to_string());
-    let bank_id = RwSignal::new(
-        ctx.finance
-            .with_untracked(|s| s.bank_accounts.first().map(|b| b.id.clone()).unwrap_or_else(|| "mb_1".into())),
-    );
+    let bank_id = RwSignal::new(ctx.finance.with_untracked(|s| {
+        s.bank_accounts
+            .first()
+            .map(|b| b.id.clone())
+            .unwrap_or_else(|| "mb_1".into())
+    }));
 
     let load_result = move |res: ScannedReceiptResult| {
         merchant.set(res.merchant_name.clone());
@@ -270,9 +279,14 @@ pub fn AiReceiptScannerSheet() -> impl IntoView {
                 let fname = picked.name.clone();
                 let data_url = picked.data_url.clone();
                 wasm_bindgen_futures::spawn_local(async move {
-                    gloo_timers::future::TimeoutFuture::new(900).await;
+                    gloo_timers::future::TimeoutFuture::new(700).await;
                     let scanned = ctx.finance.with_untracked(|s| {
-                        AiReceiptScannerService::analyze_filename(&fname, is_camera, Some(data_url), s)
+                        AiReceiptScannerService::analyze_filename(
+                            &fname,
+                            is_camera,
+                            Some(data_url),
+                            s,
+                        )
                     });
                     load_result(scanned);
                 });
@@ -292,7 +306,7 @@ pub fn AiReceiptScannerSheet() -> impl IntoView {
         let r_type = result
             .get_untracked()
             .map(|r| r.receipt_type)
-            .unwrap_or_else(|| "Receipt Scan".into());
+            .unwrap_or_else(|| "Receipt scan".into());
         let tx = TransactionItem {
             id: format!("tx_scan_{}", now_epoch_millis()),
             title,
@@ -301,7 +315,7 @@ pub fn AiReceiptScannerSheet() -> impl IntoView {
             category_id: cat_id.get(),
             date: now_local(),
             bank_account_id: bank_id.get(),
-            note: Some(format!("AI Vision Scan: {}", r_type)),
+            note: Some(format!("Receipt scan: {}", r_type)),
             is_transfer: false,
         };
         let mut bank_upd = None;
@@ -312,48 +326,58 @@ pub fn AiReceiptScannerSheet() -> impl IntoView {
         if let Some((bid, bal)) = bank_upd {
             ctx.sync_bank_balance(bid, bal);
         }
-        ctx.toast_success("Scanned receipt logged!");
+        ctx.toast_success("Scanned receipt saved.");
         ctx.close_modal();
     };
 
     view! {
         <div class="modal-overlay" on:click=move |_| ctx.close_modal()>
-            <div class="modal-sheet" on:click=|ev| ev.stop_propagation()>
+            <div
+                class="modal-sheet"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Scan receipt"
+                on:click=|ev| ev.stop_propagation()
+            >
                 <div class="sheet-grabber"></div>
-                <div class="row-between mb-12">
+                <div class="row-between mb-sm">
                     <div>
-                        <span class="b-pill" style="background:rgba(56,189,248,0.16);color:var(--transfer);">
-                            <MatIcon name="document_scanner" size=13 />"VISION AI"
+                        <span class="b-pill b-pill--transfer">
+                            <MatIcon name="document_scanner" size=14 />
+                            <span>"Receipt scanner"</span>
                         </span>
-                        <div style="font-size:20px;font-weight:800;margin-top:6px;">"Scan Receipt or DuitNow QR"</div>
+                        <h2 class="mt-xs" style="font-size:var(--text-xl);font-weight:700;">
+                            "Scan receipt or DuitNow QR"
+                        </h2>
                     </div>
-                    <button class="btn-icon" on:click=move |_| ctx.close_modal()>
-                        <MatIcon name="close" size=18 />
+                    <button type="button" class="btn-icon" aria-label="Close" on:click=move |_| ctx.close_modal()>
+                        <MatIcon name="close" size=20 />
                     </button>
                 </div>
 
                 {move || if is_scanning.get() {
                     view! {
-                        <div class="col" style="align-items:center;padding:38px 16px;gap:14px;">
-                            <div class="splash-aura" style="width:92px;height:92px;">
-                                <MatIcon name="document_scanner" size=34 color="var(--transfer)" />
+                        <div class="col gap-sm" style="align-items:center;padding:var(--space-xl) var(--space-md);text-align:center;">
+                            <div class="b-icon-badge b-icon-badge--transfer" style="width:56px;height:56px;border-radius:50%;">
+                                <MatIcon name="document_scanner" size=28 />
                             </div>
-                            <div style="font-size:15px;font-weight:700;">"Analyzing Receipt Neural Vectors..."</div>
-                            <div class="text-muted" style="font-size:12.5px;">"Extracting merchant, SST, and line items"</div>
+                            <div style="font-size:var(--text-base);font-weight:700;">"Reading receipt details"</div>
+                            <div class="text-muted" style="font-size:var(--text-sm);">"Checking merchant, tax, and line items"</div>
                         </div>
                     }.into_any()
                 } else if let Some(res) = result.get() {
-                    let s = ctx.finance.get();
-                    let exp_cats: Vec<_> = s.categories.iter().filter(|c| c.tx_type == TransactionType::Expense).cloned().collect();
-                    let banks = s.bank_accounts.clone();
+                    let (exp_cats, banks) = ctx.finance.with(|s| {
+                        let cats: Vec<_> = s.categories.iter().filter(|c| c.tx_type == TransactionType::Expense).cloned().collect();
+                        (cats, s.bank_accounts.clone())
+                    });
                     view! {
-                        <div class="col gap-12">
+                        <div class="col gap-sm">
                             <div class="row-between">
-                                <span class="b-pill" style="background:rgba(16,185,129,0.16);color:var(--emerald);">
-                                    {format!("{:.1}% Confidence · {}", res.confidence * 100.0, res.receipt_type)}
+                                <span class="b-pill b-pill--positive">
+                                    {format!("{:.0}% match, {}", res.confidence * 100.0, res.receipt_type)}
                                 </span>
-                                <button class="text-accent" style="font-size:12.5px;font-weight:700;" on:click=move |_| result.set(None)>
-                                    "Scan Another"
+                                <button type="button" class="btn-link" on:click=move |_| result.set(None)>
+                                    "Scan another"
                                 </button>
                             </div>
                             <div>
@@ -366,12 +390,12 @@ pub fn AiReceiptScannerSheet() -> impl IntoView {
                                 />
                             </div>
                             <div>
-                                <label class="b-field-label">"Grand Total"</label>
+                                <label class="b-field-label">"Total"</label>
                                 <input
                                     type="number"
                                     step="0.01"
-                                    class="b-input serif-num"
-                                    style="font-size:22px;color:var(--transfer);"
+                                    class="b-input serif-num text-transfer"
+                                    style="font-size:22px;"
                                     prop:value=move || amount_str.get()
                                     on:input=move |ev| amount_str.set(event_target_value(&ev))
                                 />
@@ -388,7 +412,7 @@ pub fn AiReceiptScannerSheet() -> impl IntoView {
                             </div>
                             {(!banks.is_empty()).then(|| view! {
                                 <div>
-                                    <label class="b-field-label">"Paid From"</label>
+                                    <label class="b-field-label">"Paid from"</label>
                                     <select
                                         class="b-select"
                                         prop:value=move || bank_id.get()
@@ -398,14 +422,14 @@ pub fn AiReceiptScannerSheet() -> impl IntoView {
                                     </select>
                                 </div>
                             })}
-                            <div class="b-card" style="padding:12px 14px;background:var(--surface-light);">
-                                <div class="text-muted mb-8" style="font-size:11px;font-weight:700;">"EXTRACTED LINE ITEMS"</div>
+                            <div class="b-well">
+                                <div class="text-muted mb-xs" style="font-size:var(--text-xs);font-weight:600;">"Line items"</div>
                                 {res.line_items.into_iter().map(|line| view! {
-                                    <div style="font-size:12.5px;margin-bottom:4px;">{format!("• {}", line)}</div>
+                                    <div style="font-size:var(--text-sm);margin-bottom:4px;">{line}</div>
                                 }).collect_view()}
                             </div>
-                            <button class="btn-accent w-full btn-pill" on:click=save_scanned>
-                                "Log This Expense Now"
+                            <button type="button" class="btn-accent w-full mt-xs" on:click=save_scanned>
+                                "Save expense"
                             </button>
                         </div>
                     }.into_any()
@@ -413,45 +437,45 @@ pub fn AiReceiptScannerSheet() -> impl IntoView {
                     let presets = ctx.finance.with(|s| AiReceiptScannerService::get_demo_presets(s));
                     view! {
                         <div>
-                            <div class="grid-2 mb-16">
+                            <div class="grid-2 mb-md">
                                 <button
-                                    class="b-card b-card-interactive col"
-                                    style="align-items:center;gap:8px;padding:22px 14px;border-color:rgba(56,189,248,0.4);"
+                                    type="button"
+                                    class="b-well col gap-xs"
+                                    style="align-items:center;padding:var(--space-md);text-align:center;"
                                     on:click=move |_| trigger_pick(true)
                                 >
-                                    <MatIcon name="photo_camera" size=28 color="var(--transfer)" />
-                                    <span style="font-weight:700;">"Camera"</span>
-                                    <span class="text-muted" style="font-size:11.5px;">"Snap paper receipt"</span>
+                                    <MatIcon name="photo_camera" size=26 color="var(--color-transfer)" />
+                                    <span style="font-weight:700;font-size:var(--text-sm);">"Camera"</span>
+                                    <span class="text-muted" style="font-size:var(--text-xs);">"Take receipt photo"</span>
                                 </button>
                                 <button
-                                    class="b-card b-card-interactive col"
-                                    style="align-items:center;gap:8px;padding:22px 14px;border-color:rgba(200,120,96,0.4);"
+                                    type="button"
+                                    class="b-well col gap-xs"
+                                    style="align-items:center;padding:var(--space-md);text-align:center;"
                                     on:click=move |_| trigger_pick(false)
                                 >
-                                    <MatIcon name="photo_library" size=28 color="var(--accent-rose)" />
-                                    <span style="font-weight:700;">"Photos / Gallery"</span>
-                                    <span class="text-muted" style="font-size:11.5px;">"Upload DuitNow QR"</span>
+                                    <MatIcon name="photo_library" size=26 color="var(--color-accent-text)" />
+                                    <span style="font-weight:700;font-size:var(--text-sm);">"Photo library"</span>
+                                    <span class="text-muted" style="font-size:var(--text-xs);">"Upload DuitNow QR"</span>
                                 </button>
                             </div>
-                            <div class="text-muted mb-8" style="font-size:11.5px;font-weight:700;">
-                                "INSTANT MALAYSIAN PRESETS (TRY WITH 1-TAP)"
-                            </div>
-                            <div class="col gap-8">
+                            <div class="section-label">"Sample receipts"</div>
+                            <div class="ios-group">
                                 {presets.into_iter().map(|p| {
                                     let p_clone = p.clone();
                                     let amt = ctx.finance.with(|s| s.format_currency(p.total_amount));
                                     view! {
-                                        <div
-                                            class="b-card b-card-interactive row-between"
-                                            style="padding:12px 14px;"
+                                        <button
+                                            type="button"
+                                            class="ios-row ios-row--interactive"
                                             on:click=move |_| load_result(p_clone.clone())
                                         >
-                                            <div>
-                                                <div style="font-size:13.5px;font-weight:700;">{p.merchant_name}</div>
-                                                <div class="text-muted" style="font-size:11.5px;">{p.receipt_type}</div>
+                                            <div class="min-w-0">
+                                                <div class="ios-row-title truncate">{p.merchant_name}</div>
+                                                <div class="ios-row-sub truncate">{p.receipt_type}</div>
                                             </div>
-                                            <span class="serif-num" style="font-size:15px;color:var(--accent-ink);">{amt}</span>
-                                        </div>
+                                            <span class="serif-num text-accent" style="font-size:var(--text-base);">{amt}</span>
+                                        </button>
                                     }
                                 }).collect_view()}
                             </div>
@@ -463,7 +487,7 @@ pub fn AiReceiptScannerSheet() -> impl IntoView {
     }
 }
 
-/// Conversational Anti-FOMO Devil's Advocate Sheet (`ai_devils_advocate_sheet.dart`).
+/// Devil's Advocate Purchase Reality-Check Sheet.
 #[component]
 pub fn AiDevilsAdvocateSheet(
     initial_item: Option<String>,
@@ -472,13 +496,13 @@ pub fn AiDevilsAdvocateSheet(
     let ctx = use_app_ctx();
     let messages = RwSignal::new(vec![(
         false,
-        "Tell me what you're tempted to buy and how much it costs—I'll run the cold math against your live budget.".to_string(),
+        "Tell me what you want to buy and what it costs. I will check the math against your budget.".to_string(),
         Option::<DevilsAdvocateCardData>::None,
     )]);
     let chips = RwSignal::new(vec![
         "Should I buy AirPods RM 799?".to_string(),
-        "Sneakers RM 480 on flash sale!".to_string(),
-        "New mechanical keyboard RM 350".to_string(),
+        "Sneakers RM 480 on sale".to_string(),
+        "Mechanical keyboard RM 350".to_string(),
         "SPayLater gadget RM 600".to_string(),
     ]);
     let input = RwSignal::new(String::new());
@@ -492,7 +516,7 @@ pub fn AiDevilsAdvocateSheet(
             return;
         }
         if trimmed.contains("30-Day Cooldown") || trimmed.contains("30-day cooldown") {
-            let item = cur_item.get().unwrap_or_else(|| "Impulse Item".into());
+            let item = cur_item.get().unwrap_or_else(|| "Impulse item".into());
             let price = cur_price.get().unwrap_or(150.0);
             let mut wish = None;
             ctx.finance.update(|s| {
@@ -500,14 +524,14 @@ pub fn AiDevilsAdvocateSheet(
                     item.clone(),
                     price,
                     "shopping".into(),
-                    "FOMO Intercepted: 30-Day Cooling Chamber".into(),
-                    "Locked via AI Devil's Advocate".into(),
+                    "30-day cooldown".into(),
+                    "Saved from reality check".into(),
                 ));
             });
             if let Some(w) = wish {
                 ctx.sync_wish_upsert(w);
             }
-            ctx.toast_success("Locked into 30-Day Cooldown Wishlist!");
+            ctx.toast_success("Added to 30-day wishlist.");
             ctx.close_modal();
             return;
         }
@@ -561,67 +585,74 @@ pub fn AiDevilsAdvocateSheet(
 
     view! {
         <div class="modal-overlay" on:click=move |_| ctx.close_modal()>
-            <div class="modal-sheet col" style="height:84vh;display:flex;" on:click=|ev| ev.stop_propagation()>
+            <div
+                class="modal-sheet col"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Purchase reality check"
+                style="height:84dvh;display:flex;"
+                on:click=|ev| ev.stop_propagation()
+            >
                 <div class="sheet-grabber"></div>
-                <div class="row-between mb-12">
-                    <div class="row gap-10">
-                        <div class="b-icon-tile" style="width:36px;height:36px;background:rgba(200,120,96,0.18);color:var(--accent-rose);">
+                <div class="row-between mb-sm">
+                    <div class="row gap-sm">
+                        <div class="b-icon-badge b-icon-badge--accent">
                             <MatIcon name="psychology" size=20 />
                         </div>
                         <div>
-                            <div style="font-size:16px;font-weight:800;">"AI Devil's Advocate"</div>
-                            <span style="font-size:11px;color:var(--accent-rose);font-weight:700;">"ANTI-FOMO INTERROGATION"</span>
+                            <h2 style="font-size:var(--text-base);font-weight:700;">"Devil's advocate"</h2>
+                            <div class="text-muted" style="font-size:var(--text-xs);">"Purchase reality check"</div>
                         </div>
                     </div>
-                    <div class="row gap-8">
+                    <div class="row gap-xs">
                         <button
-                            class="b-pill"
-                            style="background:var(--accent-tint);color:var(--accent-ink);"
+                            type="button"
+                            class="btn-secondary btn-sm"
                             on:click=move |_| ctx.open_modal(ActiveModal::GeminiApiKey)
                         >
                             {move || {
                                 let _v = ctx.gemini_version.get();
-                                if GeminiClient::has_api_key() { "Gemini AI" } else { "Connect AI" }
+                                if GeminiClient::has_api_key() { "Gemini" } else { "AI key" }
                             }}
                         </button>
-                        <button class="btn-icon" on:click=move |_| ctx.close_modal()>
-                            <MatIcon name="close" size=18 />
+                        <button type="button" class="btn-icon" aria-label="Close" on:click=move |_| ctx.close_modal()>
+                            <MatIcon name="close" size=20 />
                         </button>
                     </div>
                 </div>
 
-                <div class="col gap-10" style="flex:1;overflow-y:auto;padding:4px 0 12px;">
+                <div class="col gap-sm flex-1" style="overflow-y:auto;padding:var(--space-2xs) 0 var(--space-sm);">
                     {move || messages.get().into_iter().map(|(is_user, txt, card)| {
                         if is_user {
                             view! { <div class="chat-bubble-user">{txt}</div> }.into_any()
                         } else {
-                            let s = ctx.finance.get();
                             view! {
-                                <div class="col gap-8" style="align-items:flex-start;">
+                                <div class="col gap-xs" style="align-items:flex-start;">
                                     <div class="chat-bubble-ai">
                                         <FormattedText text=txt />
                                     </div>
                                     {card.map(|cd| {
                                         let item_c = cd.item.clone();
                                         let price_c = cd.price;
-                                        let fv_str = s.format_currency(cd.future_value);
+                                        let fv_str = ctx.finance.with(|s| s.format_currency(cd.future_value));
                                         view! {
-                                            <div class="b-card" style="width:100%;max-width:360px;padding:12px 14px;border-color:rgba(200,120,96,0.35);">
-                                                <div class="text-muted mb-8" style="font-size:10.5px;font-weight:800;letter-spacing:0.06em;">
-                                                    "AI REALITY CHECK TELEMETRY"
+                                            <div class="b-well" style="width:100%;max-width:360px;">
+                                                <div class="text-muted mb-xs" style="font-size:var(--text-xs);font-weight:600;">
+                                                    "Cost breakdown"
                                                 </div>
-                                                <div class="grid-2 mb-10">
+                                                <div class="grid-2 mb-sm">
                                                     <div>
-                                                        <div class="text-muted" style="font-size:11px;">"Work Cost"</div>
-                                                        <div style="font-weight:800;">{format!("{} hrs", cd.work_hours)}</div>
+                                                        <div class="text-muted" style="font-size:var(--text-xs);">"Work hours"</div>
+                                                        <div style="font-weight:700;">{format!("{} hrs", cd.work_hours)}</div>
                                                     </div>
                                                     <div>
-                                                        <div class="text-muted" style="font-size:11px;">"10-Yr Compounding"</div>
-                                                        <div style="font-weight:800;color:var(--emerald);">{fv_str}</div>
+                                                        <div class="text-muted" style="font-size:var(--text-xs);">"10-year value"</div>
+                                                        <div class="text-positive" style="font-weight:700;">{fv_str}</div>
                                                     </div>
                                                 </div>
                                                 <button
-                                                    class="btn-accent btn-sm w-full btn-pill"
+                                                    type="button"
+                                                    class="btn-accent btn-sm w-full"
                                                     on:click=move |_| {
                                                         let mut wish = None;
                                                         ctx.finance.update(|st| {
@@ -629,16 +660,16 @@ pub fn AiDevilsAdvocateSheet(
                                                                 item_c.clone(),
                                                                 price_c,
                                                                 "shopping".into(),
-                                                                "FOMO Intercepted: 30-Day Cooling Chamber".into(),
-                                                                "Locked from Reality Check".into(),
+                                                                "30-day cooldown".into(),
+                                                                "Saved from reality check".into(),
                                                             ));
                                                         });
                                                         if let Some(w) = wish { ctx.sync_wish_upsert(w); }
-                                                        ctx.toast_success("Locked into 30-Day Cooldown!");
+                                                        ctx.toast_success("Added to 30-day wishlist.");
                                                         ctx.close_modal();
                                                     }
                                                 >
-                                                    "Start 30-Day Cooldown"
+                                                    "Start 30-day wait"
                                                 </button>
                                             </div>
                                         }
@@ -649,19 +680,18 @@ pub fn AiDevilsAdvocateSheet(
                     }).collect_view()}
 
                     <Show when=move || is_typing.get()>
-                        <div class="chat-bubble-ai text-muted" style="font-style:italic;">
-                            "Running cold math..."
-                        </div>
+                        <div class="chat-bubble-ai text-muted">"Calculating impact..."</div>
                     </Show>
                 </div>
 
                 // Suggestion Chips
-                <div class="b-segmented mb-10">
+                <div class="chip-row mb-sm">
                     {move || chips.get().into_iter().map(|ch| {
                         let c_click = ch.clone();
                         view! {
                             <button
-                                class="b-seg-btn"
+                                type="button"
+                                class="filter-chip"
                                 on:click=move |_| send_text(c_click.clone())
                             >
                                 {ch}
@@ -672,7 +702,7 @@ pub fn AiDevilsAdvocateSheet(
 
                 // Composer
                 <form
-                    class="row gap-8"
+                    class="row gap-xs"
                     on:submit=move |ev| {
                         ev.prevent_default();
                         send_text(input.get());
@@ -681,11 +711,17 @@ pub fn AiDevilsAdvocateSheet(
                     <input
                         type="text"
                         class="b-input b-input-pill"
+                        aria-label="Describe a purchase"
                         placeholder="e.g. Should I buy Sony XM5 for RM 1399?"
                         prop:value=move || input.get()
                         on:input=move |ev| input.set(event_target_value(&ev))
                     />
-                    <button type="submit" class="btn-icon" style="background:var(--accent);color:var(--ink);width:44px;height:44px;">
+                    <button
+                        type="submit"
+                        class="btn-accent"
+                        aria-label="Send"
+                        style="width:44px;padding:0;flex-shrink:0;"
+                    >
                         <MatIcon name="arrow_upward" size=20 />
                     </button>
                 </form>
@@ -694,7 +730,7 @@ pub fn AiDevilsAdvocateSheet(
     }
 }
 
-/// Confirmation sheet for iOS Shortcut / bank SMS detections (`shortcut_transaction_sheet.dart`).
+/// Confirmation sheet for iOS Shortcut or pasted bank SMS detections.
 #[component]
 pub fn ShortcutTransactionSheet(
     parsed: ParsedQuickLog,
@@ -706,8 +742,12 @@ pub fn ShortcutTransactionSheet(
     let amount_str = RwSignal::new(format!("{:.2}", parsed.amount));
     let cat_id = RwSignal::new(parsed.category_id.clone());
     let bank_id = RwSignal::new(parsed.bank_account_id.clone().unwrap_or_else(|| {
-        ctx.finance
-            .with_untracked(|s| s.bank_accounts.first().map(|b| b.id.clone()).unwrap_or_else(|| "mb_1".into()))
+        ctx.finance.with_untracked(|s| {
+            s.bank_accounts
+                .first()
+                .map(|b| b.id.clone())
+                .unwrap_or_else(|| "mb_1".into())
+        })
     }));
     let tx_type = parsed.tx_type;
     let src_save = source_label.clone();
@@ -727,7 +767,7 @@ pub fn ShortcutTransactionSheet(
             category_id: cat_id.get(),
             date: now_local(),
             bank_account_id: bank_id.get(),
-            note: Some(format!("Auto-detected via {}", src_save)),
+            note: Some(format!("Detected via {}", src_save)),
             is_transfer: false,
         };
         let mut bank_upd = None;
@@ -738,25 +778,34 @@ pub fn ShortcutTransactionSheet(
         if let Some((bid, bal)) = bank_upd {
             ctx.sync_bank_balance(bid, bal);
         }
-        ctx.toast_success("Shortcut transaction saved!");
+        ctx.toast_success("Transaction saved.");
         ctx.close_modal();
     };
 
     view! {
         <div class="modal-overlay" on:click=move |_| ctx.close_modal()>
-            <div class="modal-sheet" on:click=|ev| ev.stop_propagation()>
+            <div
+                class="modal-sheet"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Confirm detected transaction"
+                on:click=|ev| ev.stop_propagation()
+            >
                 <div class="sheet-grabber"></div>
                 <form on:submit=on_save>
-                    <span class="b-pill mb-8" style="background:var(--accent-tint);color:var(--accent-ink);">
-                        <MatIcon name="bolt" size=13 />{source_label}
+                    <span class="b-pill b-pill--accent mb-xs">
+                        <MatIcon name="bolt" size=14 />
+                        <span>{source_label}</span>
                     </span>
-                    <div style="font-size:20px;font-weight:800;margin-bottom:10px;">"Transaction Detected"</div>
-                    <div class="b-card mono mb-12" style="padding:10px 12px;font-size:11.5px;background:var(--surface-light);color:var(--text-secondary);">
+                    <h2 class="mb-sm" style="font-size:var(--text-xl);font-weight:700;">
+                        "Transaction detected"
+                    </h2>
+                    <div class="b-well mono text-sec mb-sm" style="font-size:var(--text-xs);">
                         {raw_text}
                     </div>
-                    <div class="grid-2 mb-12">
+                    <div class="grid-2 mb-sm">
                         <div>
-                            <label class="b-field-label">"Merchant / Title"</label>
+                            <label class="b-field-label">"Merchant"</label>
                             <input
                                 type="text"
                                 class="b-input"
@@ -775,7 +824,7 @@ pub fn ShortcutTransactionSheet(
                             />
                         </div>
                     </div>
-                    <div class="mb-12">
+                    <div class="mb-md">
                         <label class="b-field-label">"Category"</label>
                         <select
                             class="b-select"
@@ -787,12 +836,12 @@ pub fn ShortcutTransactionSheet(
                             }).collect_view()}
                         </select>
                     </div>
-                    <div class="grid-2 mt-16">
-                        <button type="button" class="btn-secondary btn-pill" on:click=move |_| ctx.close_modal()>
+                    <div class="grid-2">
+                        <button type="button" class="btn-secondary" on:click=move |_| ctx.close_modal()>
                             "Dismiss"
                         </button>
-                        <button type="submit" class="btn-accent btn-pill">
-                            "Save Transaction"
+                        <button type="submit" class="btn-accent">
+                            "Save transaction"
                         </button>
                     </div>
                 </form>

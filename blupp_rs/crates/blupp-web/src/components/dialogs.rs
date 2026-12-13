@@ -5,7 +5,7 @@ use blupp_services::*;
 use leptos::prelude::*;
 use std::collections::HashMap;
 
-/// Quick-Add Bottom Sheet launched by the `+` FAB (`main.dart`).
+/// Quick-Add Action Sheet.
 #[component]
 pub fn QuickAddSheet() -> impl IntoView {
     let ctx = use_app_ctx();
@@ -19,7 +19,7 @@ pub fn QuickAddSheet() -> impl IntoView {
                         ctx.open_modal(ActiveModal::ShortcutConfirm {
                             parsed,
                             raw_text: txt,
-                            source_label: "Pasted Bank Notification".into(),
+                            source_label: "Pasted bank notification".into(),
                         });
                         return;
                     }
@@ -33,114 +33,123 @@ pub fn QuickAddSheet() -> impl IntoView {
 
     view! {
         <div class="modal-overlay" on:click=move |_| ctx.close_modal()>
-            <div class="modal-sheet" on:click=|ev| ev.stop_propagation()>
+            <div
+                class="modal-sheet"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Add transaction"
+                on:click=|ev| ev.stop_propagation()
+            >
                 <div class="sheet-grabber"></div>
-                <div class="row-between mb-16">
+                <div class="row-between mb-md">
                     <div>
-                        <div style="font-size:20px;font-weight:800;">"Add"</div>
-                        <div class="text-muted" style="font-size:12.5px;">"What would you like to do?"</div>
+                        <h2 style="font-size:var(--text-xl);font-weight:700;">"Add"</h2>
+                        <div class="text-muted" style="font-size:var(--text-xs);">"Choose how to log an entry"</div>
                     </div>
-                    <button class="btn-icon" on:click=move |_| ctx.close_modal()>
-                        <MatIcon name="close" size=18 />
+                    <button type="button" class="btn-icon" aria-label="Close" on:click=move |_| ctx.close_modal()>
+                        <MatIcon name="close" size=20 />
                     </button>
                 </div>
 
-                <div class="col gap-10">
-                    <div
-                        class="b-card b-card-interactive row-between"
-                        style="background:var(--accent-tint);border-color:var(--accent-border);padding:14px 16px;"
+                <div class="ios-group">
+                    <button
+                        type="button"
+                        class="ios-row ios-row--interactive"
                         on:click=move |_| ctx.open_modal(ActiveModal::AddTransaction {
                             preselected_date: None,
                             existing_tx: None,
                             initial_type: None,
                         })
                     >
-                        <div class="row gap-12">
-                            <div class="b-icon-tile" style="width:40px;height:40px;background:var(--accent);color:var(--ink);">
+                        <div class="ios-row-lead">
+                            <div class="b-icon-badge b-icon-badge--accent">
                                 <MatIcon name="add_card" size=20 />
                             </div>
-                            <div>
-                                <div style="font-weight:700;">"Add expense or income"</div>
-                                <div class="text-sec" style="font-size:12px;">"Enter a transaction manually"</div>
+                            <div class="min-w-0">
+                                <div class="ios-row-title">"Add expense or income"</div>
+                                <div class="ios-row-sub">"Enter details manually"</div>
                             </div>
                         </div>
-                        <MatIcon name="chevron_right" size=20 color="var(--accent-ink)" />
-                    </div>
+                        <MatIcon name="chevron_right" size=20 color="var(--color-accent-text)" />
+                    </button>
 
-                    <div
-                        class="b-card b-card-interactive row-between"
-                        style="padding:14px 16px;"
+                    <button
+                        type="button"
+                        class="ios-row ios-row--interactive"
                         on:click=move |_| ctx.open_modal(ActiveModal::AiQuickLog)
                     >
-                        <div class="row gap-12">
-                            <div class="b-icon-tile" style="width:40px;height:40px;background:rgba(200,120,96,0.18);color:var(--accent-rose);">
-                                <MatIcon name="bolt" size=20 />
+                        <div class="ios-row-lead">
+                            <div class="b-icon-badge">
+                                <MatIcon name="bolt" size=20 color="var(--color-accent-text)" />
                             </div>
-                            <div>
-                                <div style="font-weight:700;">"Quick-Log"</div>
-                                <div class="text-muted" style="font-size:12px;">"Describe it and let AI fill the details"</div>
+                            <div class="min-w-0">
+                                <div class="ios-row-title">"Quick-log"</div>
+                                <div class="ios-row-sub">"Type or speak a short sentence"</div>
                             </div>
                         </div>
-                        <MatIcon name="chevron_right" size=20 color="var(--text-muted)" />
-                    </div>
+                        <MatIcon name="chevron_right" size=20 color="var(--color-muted)" />
+                    </button>
 
-                    <div
-                        class="b-card b-card-interactive row-between"
-                        style="padding:14px 16px;"
+                    <button
+                        type="button"
+                        class="ios-row ios-row--interactive"
                         on:click=move |_| ctx.open_modal(ActiveModal::AiReceiptScanner)
                     >
-                        <div class="row gap-12">
-                            <div class="b-icon-tile" style="width:40px;height:40px;background:var(--surface-light);color:var(--text-secondary);">
+                        <div class="ios-row-lead">
+                            <div class="b-icon-badge">
                                 <MatIcon name="document_scanner" size=20 />
                             </div>
-                            <div>
-                                <div style="font-weight:700;">"Scan a receipt"</div>
-                                <div class="text-muted" style="font-size:12px;">"Read the amount, merchant and date"</div>
+                            <div class="min-w-0">
+                                <div class="ios-row-title">"Scan a receipt"</div>
+                                <div class="ios-row-sub">"Read merchant, total, and items"</div>
                             </div>
                         </div>
-                        <MatIcon name="chevron_right" size=20 color="var(--text-muted)" />
-                    </div>
+                        <MatIcon name="chevron_right" size=20 color="var(--color-muted)" />
+                    </button>
 
-                    <div
-                        class="b-card b-card-interactive row-between"
-                        style="padding:14px 16px;"
-                        on:click=move |_| { ctx.close_modal(); ctx.open_overlay(ActiveOverlay::Fomo); }
+                    <button
+                        type="button"
+                        class="ios-row ios-row--interactive"
+                        on:click=move |_| {
+                            ctx.close_modal();
+                            ctx.open_overlay(ActiveOverlay::Fomo);
+                        }
                     >
-                        <div class="row gap-12">
-                            <div class="b-icon-tile" style="width:40px;height:40px;background:rgba(200,120,96,0.18);color:var(--accent-rose);">
+                        <div class="ios-row-lead">
+                            <div class="b-icon-badge">
                                 <MatIcon name="psychology_alt" size=20 />
                             </div>
-                            <div>
-                                <div style="font-weight:700;">"Check a purchase"</div>
-                                <div class="text-muted" style="font-size:12px;">"See if it fits your budget before you buy"</div>
+                            <div class="min-w-0">
+                                <div class="ios-row-title">"Check a purchase"</div>
+                                <div class="ios-row-sub">"See how an item fits this month's budget"</div>
                             </div>
                         </div>
-                        <MatIcon name="chevron_right" size=20 color="var(--text-muted)" />
-                    </div>
+                        <MatIcon name="chevron_right" size=20 color="var(--color-muted)" />
+                    </button>
 
-                    <div
-                        class="b-card b-card-interactive row-between"
-                        style="padding:14px 16px;"
+                    <button
+                        type="button"
+                        class="ios-row ios-row--interactive"
                         on:click=paste_sms
                     >
-                        <div class="row gap-12">
-                            <div class="b-icon-tile" style="width:40px;height:40px;background:var(--surface-light);color:var(--text-secondary);">
+                        <div class="ios-row-lead">
+                            <div class="b-icon-badge">
                                 <MatIcon name="content_paste" size=20 />
                             </div>
-                            <div>
-                                <div style="font-weight:700;">"Paste bank SMS"</div>
-                                <div class="text-muted" style="font-size:12px;">"Turn a copied notification into an expense"</div>
+                            <div class="min-w-0">
+                                <div class="ios-row-title">"Paste bank SMS"</div>
+                                <div class="ios-row-sub">"Turn a copied alert into a transaction"</div>
                             </div>
                         </div>
-                        <MatIcon name="chevron_right" size=20 color="var(--text-muted)" />
-                    </div>
+                        <MatIcon name="chevron_right" size=20 color="var(--color-muted)" />
+                    </button>
                 </div>
             </div>
         </div>
     }
 }
 
-/// Monthly Overall & Per-Category Budget Sheet (`category_budget_sheet.dart`).
+/// Monthly Overall and Category Budget Sheet.
 #[component]
 pub fn CategoryBudgetSheet() -> impl IntoView {
     let ctx = use_app_ctx();
@@ -189,28 +198,34 @@ pub fn CategoryBudgetSheet() -> impl IntoView {
             s.set_all_category_budgets(map, sync);
         });
         ctx.sync_budgets();
-        ctx.toast_success("Category budgets saved!");
+        ctx.toast_success("Budgets saved.");
         ctx.close_modal();
     };
 
     view! {
         <div class="modal-overlay" on:click=move |_| ctx.close_modal()>
-            <div class="modal-sheet" on:click=|ev| ev.stop_propagation()>
+            <div
+                class="modal-sheet"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Monthly and category budgets"
+                on:click=|ev| ev.stop_propagation()
+            >
                 <div class="sheet-grabber"></div>
-                <div class="row-between mb-16">
+                <div class="row-between mb-md">
                     <div>
-                        <div style="font-size:20px;font-weight:800;">"Monthly Category Budgets"</div>
-                        <div class="text-muted" style="font-size:12px;">"Set monthly targets & category envelopes"</div>
+                        <h2 style="font-size:var(--text-xl);font-weight:700;">"Monthly budgets"</h2>
+                        <div class="text-muted" style="font-size:var(--text-xs);">"Set your overall target and category limits"</div>
                     </div>
-                    <button class="btn-icon" on:click=move |_| ctx.close_modal()>
-                        <MatIcon name="close" size=18 />
+                    <button type="button" class="btn-icon" aria-label="Close" on:click=move |_| ctx.close_modal()>
+                        <MatIcon name="close" size=20 />
                     </button>
                 </div>
 
-                <div class="b-card mb-12" style="background:var(--surface-light);padding:14px;">
-                    <div class="row-between mb-8">
-                        <span class="text-muted" style="font-size:11px;font-weight:800;letter-spacing:0.06em;">"OVERALL MONTHLY TARGET"</span>
-                        <span class="tabular" style="font-size:12px;font-weight:700;color:var(--accent-ink);">
+                <div class="b-well mb-sm">
+                    <div class="row-between mb-xs">
+                        <span class="text-muted" style="font-size:var(--text-xs);font-weight:600;">"Monthly target"</span>
+                        <span class="tabular text-accent" style="font-size:var(--text-xs);font-weight:700;">
                             {move || {
                                 let alloc: f64 = cat_vals.get().values().sum();
                                 ctx.finance.with(|s| format!("Allocated: {}", s.format_currency(alloc)))
@@ -220,45 +235,48 @@ pub fn CategoryBudgetSheet() -> impl IntoView {
                     <input
                         type="number"
                         step="50"
-                        class="b-input serif-num mb-10"
+                        class="b-input serif-num mb-sm"
                         style="font-size:22px;"
                         prop:value=move || overall_str.get()
                         on:input=move |ev| overall_str.set(event_target_value(&ev))
                     />
-                    <label class="row gap-8" style="font-size:12.5px;cursor:pointer;">
+                    <label class="row gap-xs" style="font-size:var(--text-xs);cursor:pointer;">
                         <input
                             type="checkbox"
                             prop:checked=move || sync_overall.get()
                             on:change=move |ev| sync_overall.set(event_target_checked(&ev))
                         />
-                        <span>"Auto-sync overall budget = sum of category budgets"</span>
+                        <span>"Match overall budget to the sum of category limits"</span>
                     </label>
                 </div>
 
                 // Presets
-                <div class="row gap-8 wrap mb-16">
+                <div class="wrap gap-xs mb-md">
                     <button
-                        class="btn-secondary btn-sm btn-pill"
+                        type="button"
+                        class="btn-secondary btn-sm"
                         on:click=move |_| apply_ratios(&[
                             ("groceries", 0.20), ("utilities", 0.15), ("transport", 0.15), ("food", 0.15),
                             ("shopping", 0.10), ("entertainment", 0.05), ("health", 0.10), ("other_exp", 0.10),
                         ])
-                    >"50/30/20 Rule"</button>
+                    >"50/30/20 split"</button>
                     <button
-                        class="btn-secondary btn-sm btn-pill"
+                        type="button"
+                        class="btn-secondary btn-sm"
                         on:click=move |_| apply_ratios(&[
                             ("food", 0.25), ("groceries", 0.20), ("utilities", 0.15), ("transport", 0.12),
                             ("shopping", 0.10), ("entertainment", 0.08), ("health", 0.05), ("other_exp", 0.05),
                         ])
                     >"Balanced"</button>
                     <button
-                        class="btn-secondary btn-sm btn-pill"
+                        type="button"
+                        class="btn-secondary btn-sm"
                         on:click=move |_| cat_vals.set(HashMap::new())
                     >"Clear"</button>
                 </div>
 
                 // Category Rows
-                <div class="col gap-10 mb-16">
+                <div class="ios-group mb-md">
                     {exp_cats.into_iter().map(|cat| {
                         let cid = cat.id.clone();
                         let cid_in = cat.id.clone();
@@ -270,25 +288,22 @@ pub fn CategoryBudgetSheet() -> impl IntoView {
                         let spent_str = ctx.finance.with_untracked(|s| s.format_currency(spent));
 
                         view! {
-                            <div
-                                class="b-card"
-                                style=move || {
-                                    let lim = cat_vals.get().get(&cid_over).copied().unwrap_or(0.0);
-                                    if lim > 0.0 && spent > lim {
-                                        "padding:12px 14px;border-color:var(--expense);"
-                                    } else {
-                                        "padding:12px 14px;"
-                                    }
-                                }
-                            >
-                                <div class="row-between gap-10 mb-8">
-                                    <div class="row gap-10">
-                                        <div class="b-icon-tile" style=format!("width:34px;height:34px;background:{};color:#fff;", color_hex)>
+                            <div class="ios-row" style="display:block;">
+                                <div class="row-between gap-sm mb-xs">
+                                    <div class="ios-row-lead">
+                                        <div class="b-icon-badge" style=format!("background:{};color:var(--color-ivory-on-dark);", color_hex)>
                                             <MatIcon name=cat.icon size=18 />
                                         </div>
-                                        <div>
-                                            <div style="font-size:13.5px;font-weight:700;">{cat.name}</div>
-                                            <div class="text-muted" style="font-size:11.5px;">{format!("Spent: {}", spent_str)}</div>
+                                        <div class="min-w-0">
+                                            <div class="ios-row-title truncate">{cat.name}</div>
+                                            <div
+                                                class=move || {
+                                                    let lim = cat_vals.get().get(&cid_over).copied().unwrap_or(0.0);
+                                                    if lim > 0.0 && spent > lim { "ios-row-sub text-expense" } else { "ios-row-sub" }
+                                                }
+                                            >
+                                                {format!("Spent: {}", spent_str)}
+                                            </div>
                                         </div>
                                     </div>
                                     <input
@@ -296,7 +311,7 @@ pub fn CategoryBudgetSheet() -> impl IntoView {
                                         step="50"
                                         min="0"
                                         class="b-input tabular"
-                                        style="width:105px;padding:8px 10px;text-align:right;font-weight:700;"
+                                        style="width:104px;min-height:38px;padding:6px 10px;text-align:right;font-weight:700;"
                                         prop:value=move || {
                                             let v = cat_vals.get().get(&cid).copied().unwrap_or(0.0);
                                             if v > 0.0 { format!("{:.0}", v) } else { String::new() }
@@ -314,7 +329,7 @@ pub fn CategoryBudgetSheet() -> impl IntoView {
                                     min="0"
                                     max="3000"
                                     step="50"
-                                    style="width:100%;accent-color:var(--accent);"
+                                    style="width:100%;accent-color:var(--color-accent);"
                                     prop:value=move || format!("{:.0}", cat_vals.get().get(&cid_sl_val).copied().unwrap_or(0.0).min(3000.0))
                                     on:input=move |ev| {
                                         let v: f64 = event_target_value(&ev).parse().unwrap_or(0.0);
@@ -328,15 +343,15 @@ pub fn CategoryBudgetSheet() -> impl IntoView {
                     }).collect_view()}
                 </div>
 
-                <button class="btn-accent w-full btn-pill" on:click=save>
-                    "Save Category Budgets"
+                <button type="button" class="btn-accent w-full" on:click=save>
+                    "Save budgets"
                 </button>
             </div>
         </div>
     }
 }
 
-/// Gemini API Key Configuration & Live Ping Dialog (`gemini_api_key_dialog.dart`).
+/// Gemini API Key Configuration Dialog.
 #[component]
 pub fn GeminiApiKeyDialog() -> impl IntoView {
     let ctx = use_app_ctx();
@@ -366,38 +381,46 @@ pub fn GeminiApiKeyDialog() -> impl IntoView {
         {
             GeminiClient::set_api_key(&k);
             GeminiClient::set_model(&m);
-            feedback.set(Some((true, "Saved key locally.".into())));
+            feedback.set(Some((true, "Key saved locally.".into())));
             testing.set(false);
         }
     };
 
     view! {
         <div class="modal-overlay centered" on:click=move |_| ctx.close_modal()>
-            <div class="modal-sheet" style="max-width:480px;" on:click=|ev| ev.stop_propagation()>
-                <div class="row-between mb-16">
-                    <div class="row gap-10">
-                        <div class="b-icon-tile" style="width:38px;height:38px;background:rgba(16,185,129,0.16);color:var(--emerald);">
+            <div
+                class="modal-sheet"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Gemini AI settings"
+                style="max-width:480px;"
+                on:click=|ev| ev.stop_propagation()
+            >
+                <div class="row-between mb-md">
+                    <div class="row gap-sm">
+                        <div class="b-icon-badge b-icon-badge--positive">
                             <MatIcon name="auto_awesome" size=20 />
                         </div>
                         <div>
-                            <div style="font-size:18px;font-weight:800;">"Google Gemini AI Engine"</div>
-                            <div style="font-size:12px;color:var(--emerald);font-weight:600;">
+                            <h2 style="font-size:var(--text-lg);font-weight:700;">"Gemini AI"</h2>
+                            <div class="text-positive" style="font-size:var(--text-xs);font-weight:600;">
                                 {move || {
                                     let _v = ctx.gemini_version.get();
-                                    if GeminiClient::has_api_key() { "Real Gemini AI Connected" } else { "Offline Heuristic Mode" }
+                                    if GeminiClient::has_api_key() { "Connected" } else { "Local mode" }
                                 }}
                             </div>
                         </div>
                     </div>
-                    <button class="btn-icon" on:click=move |_| ctx.close_modal()>
-                        <MatIcon name="close" size=18 />
+                    <button type="button" class="btn-icon" aria-label="Close" on:click=move |_| ctx.close_modal()>
+                        <MatIcon name="close" size=20 />
                     </button>
                 </div>
 
-                <label class="b-field-label">"Select Model"</label>
-                <div class="grid-2 mb-12">
+                <label class="b-field-label">"Model"</label>
+                <div class="b-segmented mb-md">
                     <button
-                        class=move || if model.get() == "gemini-2.5-flash" { "btn-accent btn-sm" } else { "btn-secondary btn-sm" }
+                        type="button"
+                        class=move || if model.get() == "gemini-2.5-flash" { "b-seg-btn equal active" } else { "b-seg-btn equal" }
                         on:click=move |_| {
                             model.set("gemini-2.5-flash".into());
                             GeminiClient::set_model("gemini-2.5-flash");
@@ -405,7 +428,8 @@ pub fn GeminiApiKeyDialog() -> impl IntoView {
                         }
                     >"Gemini 2.5 Flash"</button>
                     <button
-                        class=move || if model.get() == "gemini-2.5-flash-lite" { "btn-accent btn-sm" } else { "btn-secondary btn-sm" }
+                        type="button"
+                        class=move || if model.get() == "gemini-2.5-flash-lite" { "b-seg-btn equal active" } else { "b-seg-btn equal" }
                         on:click=move |_| {
                             model.set("gemini-2.5-flash-lite".into());
                             GeminiClient::set_model("gemini-2.5-flash-lite");
@@ -414,8 +438,8 @@ pub fn GeminiApiKeyDialog() -> impl IntoView {
                     >"Gemini Flash-Lite"</button>
                 </div>
 
-                <label class="b-field-label">"Gemini API Key"</label>
-                <div class="row gap-8 mb-12">
+                <label class="b-field-label">"API key"</label>
+                <div class="row gap-xs mb-sm">
                     <input
                         type=move || if show_key.get() { "text" } else { "password" }
                         class="b-input mono"
@@ -423,33 +447,35 @@ pub fn GeminiApiKeyDialog() -> impl IntoView {
                         prop:value=move || api_key.get()
                         on:input=move |ev| api_key.set(event_target_value(&ev))
                     />
-                    <button class="btn-icon" on:click=move |_| show_key.update(|v| *v = !*v)>
-                        <MatIcon name=if show_key.get() { "visibility_off" } else { "visibility" } size=18 />
+                    <button
+                        type="button"
+                        class="btn-icon"
+                        aria-label=move || if show_key.get() { "Hide key" } else { "Show key" }
+                        on:click=move |_| show_key.update(|v| *v = !*v)
+                    >
+                        <MatIcon name=if show_key.get() { "visibility_off" } else { "visibility" } size=19 />
                     </button>
                 </div>
 
-                <div class="b-card mb-12" style="padding:10px 12px;font-size:12px;background:var(--surface-light);">
-                    "Get a free API key at: "
-                    <a href=AiConfig::GET_API_KEY_URL target="_blank" style="color:var(--accent-ink);font-weight:700;">
+                <div class="b-well mb-md" style="font-size:var(--text-xs);">
+                    "Get a free API key at "
+                    <a href=AiConfig::GET_API_KEY_URL target="_blank" rel="noopener noreferrer">
                         {AiConfig::GET_API_KEY_URL}
                     </a>
                 </div>
 
                 {move || feedback.get().map(|(ok, msg)| view! {
                     <div
-                        class="b-card mb-12"
-                        style=if ok {
-                            "padding:10px 12px;border-color:var(--emerald);color:var(--emerald);font-size:12.5px;font-weight:600;"
-                        } else {
-                            "padding:10px 12px;border-color:var(--expense);color:var(--expense);font-size:12.5px;font-weight:600;"
-                        }
+                        class=if ok { "b-well text-positive mb-md" } else { "b-well text-expense mb-md" }
+                        style="font-size:var(--text-sm);font-weight:600;"
                     >
                         {msg}
                     </div>
                 })}
 
-                <div class="row gap-8" style="justify-content:flex-end;">
+                <div class="row gap-xs" style="justify-content:flex-end;flex-wrap:wrap;">
                     <button
+                        type="button"
                         class="btn-danger btn-sm"
                         on:click=move |_| {
                             GeminiClient::set_api_key("");
@@ -458,9 +484,9 @@ pub fn GeminiApiKeyDialog() -> impl IntoView {
                             ctx.toast_info("Disconnected custom Gemini key.");
                         }
                     >"Disconnect"</button>
-                    <button class="btn-secondary btn-sm" on:click=move |_| ctx.close_modal()>"Done"</button>
-                    <button class="btn-accent btn-sm" on:click=on_verify>
-                        {move || if testing.get() { "Testing..." } else { "Verify & Connect" }}
+                    <button type="button" class="btn-secondary btn-sm" on:click=move |_| ctx.close_modal()>"Done"</button>
+                    <button type="button" class="btn-accent btn-sm" on:click=on_verify>
+                        {move || if testing.get() { "Testing..." } else { "Verify and save" }}
                     </button>
                 </div>
             </div>
@@ -468,7 +494,7 @@ pub fn GeminiApiKeyDialog() -> impl IntoView {
     }
 }
 
-/// Global Command-Palette Search Dialog (`blupp_search_dialog.dart`, Ctrl+K / Cmd+K).
+/// Global Command-Palette Search Dialog (Ctrl+K / Cmd+K).
 #[component]
 pub fn BluppSearchDialog() -> impl IntoView {
     let ctx = use_app_ctx();
@@ -476,41 +502,49 @@ pub fn BluppSearchDialog() -> impl IntoView {
 
     view! {
         <div class="modal-overlay centered" on:click=move |_| ctx.close_modal()>
-            <div class="modal-sheet" style="max-width:560px;max-height:78vh;" on:click=|ev| ev.stop_propagation()>
-                <div class="row gap-10 mb-14">
-                    <MatIcon name="search" size=20 color="var(--accent-ink)" />
+            <div
+                class="modal-sheet"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Search Blupp"
+                style="max-width:560px;max-height:78dvh;"
+                on:click=|ev| ev.stop_propagation()
+            >
+                <div class="row gap-xs mb-md">
+                    <MatIcon name="search" size=20 color="var(--color-accent-text)" />
                     <input
-                        type="text"
+                        type="search"
                         class="b-input"
-                        placeholder="Search transactions, accounts, budgets, or navigation..."
+                        aria-label="Search transactions, accounts, or screens"
+                        placeholder="Search transactions, accounts, or screens"
                         autofocus=true
                         prop:value=move || query.get()
                         on:input=move |ev| query.set(event_target_value(&ev))
                     />
-                    <button class="btn-icon" on:click=move |_| ctx.close_modal()>
-                        <MatIcon name="close" size=18 />
+                    <button type="button" class="btn-icon" aria-label="Close" on:click=move |_| ctx.close_modal()>
+                        <MatIcon name="close" size=20 />
                     </button>
                 </div>
 
                 {move || {
                     let q = query.get().trim().to_lowercase();
-                    let s = ctx.finance.get();
+                    ctx.finance.with(|s| {
 
                     let nav_items: Vec<(&str, &str, AppTab, Option<ActiveOverlay>)> = vec![
-                        ("Home Overview", "grid_view", AppTab::Home, None),
-                        ("Activity & Transactions", "swap_vert", AppTab::Tracking, None),
-                        ("Analytics & Insights", "pie_chart", AppTab::Analytics, None),
-                        ("Profile & Settings", "person", AppTab::Profile, None),
-                        ("Plan & Calendar", "calendar_month", AppTab::Home, Some(ActiveOverlay::Calendar)),
-                        ("Monthly Subscriptions", "event_repeat", AppTab::Home, Some(ActiveOverlay::Subscriptions)),
-                        ("Spending Check (Kamalia AI)", "psychology_alt", AppTab::Home, Some(ActiveOverlay::Fomo)),
-                        ("Wallet & Accounts", "account_balance_wallet", AppTab::Home, Some(ActiveOverlay::Wallet)),
+                        ("Home", "grid_view", AppTab::Home, None),
+                        ("Transactions", "receipt_long", AppTab::Tracking, None),
+                        ("Analytics", "pie_chart", AppTab::Analytics, None),
+                        ("Profile and settings", "person", AppTab::Profile, None),
+                        ("Plan and calendar", "calendar_month", AppTab::Home, Some(ActiveOverlay::Calendar)),
+                        ("Monthly subscriptions", "event_repeat", AppTab::Home, Some(ActiveOverlay::Subscriptions)),
+                        ("Kamalia spending check", "psychology_alt", AppTab::Home, Some(ActiveOverlay::Fomo)),
+                        ("Wallet and accounts", "account_balance_wallet", AppTab::Home, Some(ActiveOverlay::Wallet)),
                     ]
                     .into_iter()
                     .filter(|(lbl, _, _, _)| q.is_empty() || lbl.to_lowercase().contains(&q))
                     .collect();
 
-                    let tx_matches: Vec<TransactionItem> = if q.is_empty() {
+                    let tx_matches: Vec<(String, String)> = if q.is_empty() {
                         vec![]
                     } else {
                         s.transactions
@@ -522,11 +556,11 @@ pub fn BluppSearchDialog() -> impl IntoView {
                                     || format!("{:.2}", t.amount).contains(&q)
                             })
                             .take(6)
-                            .cloned()
+                            .map(|t| (t.title.clone(), s.format_currency(t.amount)))
                             .collect()
                     };
 
-                    let bank_matches: Vec<BankAccount> = if q.is_empty() {
+                    let bank_matches: Vec<(String, String, String)> = if q.is_empty() {
                         vec![]
                     } else {
                         s.bank_accounts
@@ -535,20 +569,20 @@ pub fn BluppSearchDialog() -> impl IntoView {
                                 b.name.to_lowercase().contains(&q)
                                     || b.account_number.to_lowercase().contains(&q)
                             })
-                            .cloned()
+                            .map(|b| (b.id.clone(), b.name.clone(), s.format_currency(b.balance)))
                             .collect()
                     };
 
                     view! {
-                        <div class="col gap-12">
+                        <div class="col gap-md">
                             {(!nav_items.is_empty()).then(|| view! {
                                 <div>
-                                    <div class="text-muted mb-8" style="font-size:11px;font-weight:700;">"NAVIGATION"</div>
-                                    <div class="col gap-6">
+                                    <div class="section-label">"Navigation"</div>
+                                    <div class="ios-group">
                                         {nav_items.into_iter().map(|(label, icon, tab, ov)| view! {
-                                            <div
-                                                class="b-card b-card-interactive row-between"
-                                                style="padding:10px 14px;"
+                                            <button
+                                                type="button"
+                                                class="ios-row ios-row--interactive"
                                                 on:click=move |_| {
                                                     ctx.close_modal();
                                                     if let Some(o) = ov.clone() {
@@ -558,12 +592,12 @@ pub fn BluppSearchDialog() -> impl IntoView {
                                                     }
                                                 }
                                             >
-                                                <div class="row gap-10">
-                                                    <MatIcon name=icon size=18 color="var(--accent-ink)" />
-                                                    <span style="font-weight:600;">{label}</span>
+                                                <div class="ios-row-lead">
+                                                    <MatIcon name=icon size=19 color="var(--color-accent-text)" />
+                                                    <span class="ios-row-title">{label}</span>
                                                 </div>
-                                                <MatIcon name="chevron_right" size=18 color="var(--text-muted)" />
-                                            </div>
+                                                <MatIcon name="chevron_right" size=19 color="var(--color-muted)" />
+                                            </button>
                                         }).collect_view()}
                                     </div>
                                 </div>
@@ -571,22 +605,21 @@ pub fn BluppSearchDialog() -> impl IntoView {
 
                             {(!tx_matches.is_empty()).then(|| view! {
                                 <div>
-                                    <div class="text-muted mb-8" style="font-size:11px;font-weight:700;">"TRANSACTIONS"</div>
-                                    <div class="col gap-6">
-                                        {tx_matches.into_iter().map(|tx| {
-                                            let amt = s.format_currency(tx.amount);
+                                    <div class="section-label">"Transactions"</div>
+                                    <div class="ios-group">
+                                        {tx_matches.into_iter().map(|(title, amt)| {
                                             view! {
-                                                <div
-                                                    class="b-card b-card-interactive row-between"
-                                                    style="padding:10px 14px;"
+                                                <button
+                                                    type="button"
+                                                    class="ios-row ios-row--interactive"
                                                     on:click=move |_| {
                                                         ctx.close_modal();
                                                         ctx.open_tab(AppTab::Tracking);
                                                     }
                                                 >
-                                                    <span style="font-weight:600;">{tx.title}</span>
-                                                    <span class="tabular" style="font-weight:700;">{amt}</span>
-                                                </div>
+                                                    <span class="ios-row-title truncate">{title}</span>
+                                                    <span class="tabular" style="font-weight:700;font-size:var(--text-sm);">{amt}</span>
+                                                </button>
                                             }
                                         }).collect_view()}
                                     </div>
@@ -595,24 +628,22 @@ pub fn BluppSearchDialog() -> impl IntoView {
 
                             {(!bank_matches.is_empty()).then(|| view! {
                                 <div>
-                                    <div class="text-muted mb-8" style="font-size:11px;font-weight:700;">"BANK ACCOUNTS"</div>
-                                    <div class="col gap-6">
-                                        {bank_matches.into_iter().map(|b| {
-                                            let bal = s.format_currency(b.balance);
-                                            let bid = b.id.clone();
+                                    <div class="section-label">"Bank accounts"</div>
+                                    <div class="ios-group">
+                                        {bank_matches.into_iter().map(|(bid, bname, bal)| {
                                             view! {
-                                                <div
-                                                    class="b-card b-card-interactive row-between"
-                                                    style="padding:10px 14px;"
+                                                <button
+                                                    type="button"
+                                                    class="ios-row ios-row--interactive"
                                                     on:click=move |_| {
                                                         ctx.finance.update(|st| st.selected_bank_id = Some(bid.clone()));
                                                         ctx.close_modal();
                                                         ctx.open_overlay(ActiveOverlay::Wallet);
                                                     }
                                                 >
-                                                    <span style="font-weight:600;">{b.name}</span>
-                                                    <span class="tabular" style="font-weight:700;color:var(--accent-ink);">{bal}</span>
-                                                </div>
+                                                    <span class="ios-row-title">{bname}</span>
+                                                    <span class="tabular text-accent" style="font-weight:700;font-size:var(--text-sm);">{bal}</span>
+                                                </button>
                                             }
                                         }).collect_view()}
                                     </div>
@@ -620,90 +651,130 @@ pub fn BluppSearchDialog() -> impl IntoView {
                             })}
                         </div>
                     }
+                    })
                 }}
             </div>
         </div>
     }
 }
 
-/// Mobile Navigation Menu Bottom Sheet (`blupp_mobile_menu.dart`).
+/// Mobile Navigation Menu Sheet.
 #[component]
 pub fn BluppMobileMenu() -> impl IntoView {
     let ctx = use_app_ctx();
 
     view! {
         <div class="modal-overlay" on:click=move |_| ctx.close_modal()>
-            <div class="modal-sheet" on:click=|ev| ev.stop_propagation()>
+            <div
+                class="modal-sheet"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Workspace menu"
+                on:click=|ev| ev.stop_propagation()
+            >
                 <div class="sheet-grabber"></div>
-                <div class="b-card row gap-12 mb-12" style="padding:14px;">
-                    <BluppAvatar size=48 />
-                    <div style="flex:1;min-width:0;">
-                        <div class="truncate" style="font-size:15px;font-weight:700;">
+                <div class="b-well row gap-sm mb-sm">
+                    <BluppAvatar size=46 />
+                    <div class="flex-1 min-w-0">
+                        <div class="truncate" style="font-size:var(--text-md);font-weight:700;">
                             {move || ctx.finance.with(|s| if s.user_name.is_empty() { "Blupp Member".into() } else { s.user_name.clone() })}
                         </div>
-                        <div class="truncate text-muted" style="font-size:12px;">
+                        <div class="truncate text-muted" style="font-size:var(--text-xs);">
                             {move || ctx.finance.with(|s| s.user_email.clone())}
                         </div>
                     </div>
-                    <button class="btn-icon" on:click=move |_| ctx.close_modal()>
-                        <MatIcon name="close" size=18 />
+                    <button type="button" class="btn-icon" aria-label="Close" on:click=move |_| ctx.close_modal()>
+                        <MatIcon name="close" size=20 />
                     </button>
                 </div>
 
                 <button
-                    class="b-card b-card-interactive row gap-10 w-full mb-12 text-muted"
-                    style="padding:12px 14px;"
+                    type="button"
+                    class="b-well row gap-sm w-full mb-md text-muted"
+                    style="text-align:left;min-height:44px;"
                     on:click=move |_| ctx.open_modal(ActiveModal::Search)
                 >
                     <MatIcon name="search" size=18 />
-                    <span>"Search transactions, wallets, budgets... (Ctrl+K)"</span>
+                    <span style="font-size:var(--text-sm);">"Search transactions and accounts"</span>
                 </button>
 
-                <div class="col gap-8 mb-14">
-                    <div class="b-card b-card-interactive row-between" style="padding:12px 14px;"
-                        on:click=move |_| { ctx.close_modal(); ctx.open_tab(AppTab::Home); }>
-                        <div class="row gap-10"><MatIcon name="grid_view" size=20 color="var(--accent-ink)" /><b>"Home"</b></div>
-                        <MatIcon name="chevron_right" size=18 color="var(--text-muted)" />
-                    </div>
-                    <div class="b-card b-card-interactive row-between" style="padding:12px 14px;"
-                        on:click=move |_| { ctx.close_modal(); ctx.open_tab(AppTab::Profile); }>
-                        <div class="row gap-10"><MatIcon name="person" size=20 color="var(--accent-ink)" /><b>"Profile & Settings"</b></div>
-                        <MatIcon name="chevron_right" size=18 color="var(--text-muted)" />
-                    </div>
-                    <div class="b-card b-card-interactive row-between" style="padding:12px 14px;"
-                        on:click=move |_| { ctx.close_modal(); ctx.open_overlay(ActiveOverlay::Calendar); }>
-                        <div class="row gap-10"><MatIcon name="calendar_month" size=20 color="var(--warning)" /><b>"Plan & Calendar"</b></div>
-                        <MatIcon name="chevron_right" size=18 color="var(--text-muted)" />
-                    </div>
-                    <div class="b-card b-card-interactive row-between" style="padding:12px 14px;"
-                        on:click=move |_| { ctx.close_modal(); ctx.open_overlay(ActiveOverlay::Subscriptions); }>
-                        <div class="row gap-10"><MatIcon name="event_repeat" size=20 color="var(--accent-ink)" /><b>"Monthly Subscriptions"</b></div>
-                        <MatIcon name="chevron_right" size=18 color="var(--text-muted)" />
-                    </div>
-                    <div class="b-card b-card-interactive row-between" style="padding:12px 14px;"
-                        on:click=move |_| { ctx.close_modal(); ctx.open_overlay(ActiveOverlay::Fomo); }>
-                        <div class="row gap-10"><MatIcon name="psychology_alt" size=20 color="var(--accent-rose)" /><b>"Spending Check (Kamalia AI)"</b></div>
-                        <MatIcon name="chevron_right" size=18 color="var(--text-muted)" />
-                    </div>
+                <div class="ios-group mb-md">
+                    <button
+                        type="button"
+                        class="ios-row ios-row--interactive"
+                        on:click=move |_| { ctx.close_modal(); ctx.open_tab(AppTab::Home); }
+                    >
+                        <div class="ios-row-lead">
+                            <MatIcon name="grid_view" size=20 color="var(--color-accent-text)" />
+                            <span class="ios-row-title">"Home"</span>
+                        </div>
+                        <MatIcon name="chevron_right" size=19 color="var(--color-muted)" />
+                    </button>
+                    <button
+                        type="button"
+                        class="ios-row ios-row--interactive"
+                        on:click=move |_| { ctx.close_modal(); ctx.open_tab(AppTab::Profile); }
+                    >
+                        <div class="ios-row-lead">
+                            <MatIcon name="person" size=20 color="var(--color-accent-text)" />
+                            <span class="ios-row-title">"Profile and settings"</span>
+                        </div>
+                        <MatIcon name="chevron_right" size=19 color="var(--color-muted)" />
+                    </button>
+                    <button
+                        type="button"
+                        class="ios-row ios-row--interactive"
+                        on:click=move |_| { ctx.close_modal(); ctx.open_overlay(ActiveOverlay::Calendar); }
+                    >
+                        <div class="ios-row-lead">
+                            <MatIcon name="calendar_month" size=20 color="var(--color-warning)" />
+                            <span class="ios-row-title">"Plan and calendar"</span>
+                        </div>
+                        <MatIcon name="chevron_right" size=19 color="var(--color-muted)" />
+                    </button>
+                    <button
+                        type="button"
+                        class="ios-row ios-row--interactive"
+                        on:click=move |_| { ctx.close_modal(); ctx.open_overlay(ActiveOverlay::Subscriptions); }
+                    >
+                        <div class="ios-row-lead">
+                            <MatIcon name="event_repeat" size=20 color="var(--color-accent-text)" />
+                            <span class="ios-row-title">"Monthly subscriptions"</span>
+                        </div>
+                        <MatIcon name="chevron_right" size=19 color="var(--color-muted)" />
+                    </button>
+                    <button
+                        type="button"
+                        class="ios-row ios-row--interactive"
+                        on:click=move |_| { ctx.close_modal(); ctx.open_overlay(ActiveOverlay::Fomo); }
+                    >
+                        <div class="ios-row-lead">
+                            <MatIcon name="psychology_alt" size=20 color="var(--color-terracotta)" />
+                            <span class="ios-row-title">"Kamalia spending check"</span>
+                        </div>
+                        <MatIcon name="chevron_right" size=19 color="var(--color-muted)" />
+                    </button>
                 </div>
 
-                <div class="grid-2 mb-12">
-                    <button class="btn-secondary btn-sm" on:click=move |_| ctx.open_modal(ActiveModal::Contact)>
-                        <MatIcon name="support_agent" size=16 />"Help & Support"
+                <div class="grid-2 mb-sm">
+                    <button type="button" class="btn-secondary btn-sm" on:click=move |_| ctx.open_modal(ActiveModal::Contact)>
+                        <MatIcon name="support_agent" size=16 />
+                        <span>"Support"</span>
                     </button>
-                    <button class="btn-secondary btn-sm" on:click=move |_| ctx.open_modal(ActiveModal::Legal(LegalDoc::Privacy))>
-                        <MatIcon name="privacy_tip" size=16 />"Privacy Policy"
+                    <button type="button" class="btn-secondary btn-sm" on:click=move |_| ctx.open_modal(ActiveModal::Legal(LegalDoc::Privacy))>
+                        <MatIcon name="privacy_tip" size=16 />
+                        <span>"Privacy"</span>
                     </button>
                 </div>
-                <div class="text-muted" style="text-align:center;font-size:11px;">
-                    "Blupp v1.2.0 (Rust WASM) · Built by ApekDragon"
+                <div class="text-muted" style="text-align:center;font-size:var(--text-xs);">
+                    "Blupp v1.2.0"
                 </div>
             </div>
         </div>
     }
 }
 
-/// Avatar Studio Sheet (12 Character Presets, 8 Monograms, Device Photo/Camera -> Cropper).
+/// Avatar Studio Sheet (12 Character Presets, 8 Monograms, Device Photo/Camera).
 #[component]
 pub fn AvatarStudioModal() -> impl IntoView {
     let ctx = use_app_ctx();
@@ -721,65 +792,76 @@ pub fn AvatarStudioModal() -> impl IntoView {
 
     view! {
         <div class="modal-overlay" on:click=move |_| ctx.close_modal()>
-            <div class="modal-sheet" on:click=|ev| ev.stop_propagation()>
+            <div
+                class="modal-sheet"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Customize avatar"
+                on:click=|ev| ev.stop_propagation()
+            >
                 <div class="sheet-grabber"></div>
-                <div class="row-between mb-16">
-                    <div class="row gap-12">
+                <div class="row-between mb-md">
+                    <div class="row gap-sm">
                         <BluppAvatar size=52 />
                         <div>
-                            <div style="font-size:19px;font-weight:800;">"Avatar Studio"</div>
-                            <div class="text-muted" style="font-size:12px;">"Choose a character, monogram, or custom photo"</div>
+                            <h2 style="font-size:var(--text-xl);font-weight:700;">"Customize avatar"</h2>
+                            <div class="text-muted" style="font-size:var(--text-xs);">"Pick a character, monogram, or photo"</div>
                         </div>
                     </div>
-                    <button class="btn-icon" on:click=move |_| ctx.close_modal()>
-                        <MatIcon name="close" size=18 />
+                    <button type="button" class="btn-icon" aria-label="Close" on:click=move |_| ctx.close_modal()>
+                        <MatIcon name="close" size=20 />
                     </button>
                 </div>
 
-                <div class="text-muted mb-8" style="font-size:11px;font-weight:700;">"12 CHARACTER PRESETS"</div>
-                <div class="grid-4 mb-16">
+                <div class="section-label">"Characters"</div>
+                <div class="grid-4 mb-md">
                     {CHARACTER_AVATAR_PRESETS.iter().enumerate().map(|(i, p)| {
                         let bg = format!(
-                            "width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,{},{});color:#fff;",
+                            "width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,{},{});color:var(--color-ivory-on-dark);",
                             argb_to_css_hex(p.colors[0]),
                             argb_to_css_hex(p.colors[1])
                         );
                         let short_lbl = p.name.split_whitespace().last().unwrap_or(p.name);
                         view! {
                             <button
-                                class="b-card col"
+                                type="button"
+                                class="b-well col gap-2xs"
                                 style=move || {
                                     let active = ctx.finance.with(|s| !s.has_custom_profile_image() && s.avatar_type == "preset" && s.avatar_preset_index == i);
-                                    if active { "align-items:center;gap:6px;padding:10px 6px;border-color:var(--accent);" }
-                                    else { "align-items:center;gap:6px;padding:10px 6px;" }
+                                    if active {
+                                        "align-items:center;padding:var(--space-xs);outline:2px solid var(--color-accent);"
+                                    } else {
+                                        "align-items:center;padding:var(--space-xs);"
+                                    }
                                 }
                                 on:click=move |_| {
                                     ctx.finance.update(|s| s.set_avatar_preset(i));
                                     ctx.sync_profile_image(None);
                                 }
                             >
-                                <div style=bg><MatIcon name=p.icon size=20 color="#ffffff" /></div>
-                                <span style="font-size:10.5px;font-weight:600;">{short_lbl}</span>
+                                <div style=bg><MatIcon name=p.icon size=20 color="var(--color-ivory-on-dark)" /></div>
+                                <span style="font-size:var(--text-xs);font-weight:600;">{short_lbl}</span>
                             </button>
                         }
                     }).collect_view()}
                 </div>
 
-                <div class="text-muted mb-8" style="font-size:11px;font-weight:700;">"MONOGRAM GRADIENTS"</div>
-                <div class="row gap-10 wrap mb-16">
+                <div class="section-label">"Monograms"</div>
+                <div class="wrap gap-xs mb-md">
                     {MONOGRAM_GRADIENTS.iter().enumerate().map(|(i, g)| {
                         let initial = ctx.finance.with(|s| {
                             s.user_name.chars().next().map(|c| c.to_uppercase().to_string()).unwrap_or_else(|| "B".into())
                         });
                         let style = format!(
-                            "width:44px;height:44px;border-radius:50%;font-weight:800;font-size:17px;color:#fff;background:linear-gradient(135deg,{},{});display:flex;align-items:center;justify-content:center;",
+                            "width:44px;height:44px;border-radius:50%;font-weight:700;font-size:17px;color:var(--color-ivory-on-dark);background:linear-gradient(135deg,{},{});display:flex;align-items:center;justify-content:center;",
                             argb_to_css_hex(g.colors[0]),
                             argb_to_css_hex(g.colors[1])
                         );
                         view! {
                             <button
+                                type="button"
                                 style=style
-                                title=g.name
+                                aria-label=g.name
                                 on:click=move |_| {
                                     ctx.finance.update(|s| s.set_monogram_color(i));
                                     ctx.sync_profile_image(None);
@@ -791,26 +873,29 @@ pub fn AvatarStudioModal() -> impl IntoView {
                     }).collect_view()}
                 </div>
 
-                <div class="text-muted mb-8" style="font-size:11px;font-weight:700;">"DEVICE PHOTO & CAMERA"</div>
-                <div class="grid-2 mb-12">
-                    <button class="btn-secondary btn-pill" on:click=move |_| pick_photo(false)>
-                        <MatIcon name="photo_library" size=18 />"Gallery"
+                <div class="section-label">"Upload photo"</div>
+                <div class="grid-2 mb-sm">
+                    <button type="button" class="btn-secondary" on:click=move |_| pick_photo(false)>
+                        <MatIcon name="photo_library" size=18 />
+                        <span>"Library"</span>
                     </button>
-                    <button class="btn-secondary btn-pill" on:click=move |_| pick_photo(true)>
-                        <MatIcon name="photo_camera" size=18 />"Camera"
+                    <button type="button" class="btn-secondary" on:click=move |_| pick_photo(true)>
+                        <MatIcon name="photo_camera" size=18 />
+                        <span>"Camera"</span>
                     </button>
                 </div>
 
                 {move || ctx.finance.with(|s| s.has_custom_profile_image()).then(|| view! {
                     <button
-                        class="btn-danger w-full btn-pill"
+                        type="button"
+                        class="btn-danger w-full mt-xs"
                         on:click=move |_| {
                             ctx.finance.update(|s| s.remove_profile_picture());
                             ctx.sync_profile_image(None);
                             ctx.toast_info("Custom photo removed.");
                         }
                     >
-                        "Remove Custom Photo & Use Preset"
+                        "Remove photo"
                     </button>
                 })}
             </div>
@@ -818,7 +903,7 @@ pub fn AvatarStudioModal() -> impl IntoView {
     }
 }
 
-/// Interactive Circular 240x240 Avatar Cropper (`blupp_avatar_crop_dialog.dart`).
+/// Interactive Circular 240x240 Avatar Cropper.
 #[component]
 pub fn AvatarCropModal(data_url: String) -> impl IntoView {
     let ctx = use_app_ctx();
@@ -837,7 +922,7 @@ pub fn AvatarCropModal(data_url: String) -> impl IntoView {
             move |b64| {
                 ctx.finance.update(|s| s.set_profile_image(b64.clone()));
                 ctx.sync_profile_image(Some(b64));
-                ctx.toast_success("Profile photo updated!");
+                ctx.toast_success("Profile photo updated.");
                 ctx.close_modal();
             },
         );
@@ -850,35 +935,43 @@ pub fn AvatarCropModal(data_url: String) -> impl IntoView {
 
     view! {
         <div class="modal-overlay centered">
-            <div class="modal-sheet col" style="max-width:380px;align-items:center;" on:click=|ev| ev.stop_propagation()>
-                <div style="font-size:18px;font-weight:800;">"Adjust Profile Picture"</div>
-                <div class="text-muted mb-16" style="font-size:12px;">"Zoom and pan to fit inside the circle"</div>
-                <div style="width:220px;height:220px;border-radius:50%;overflow:hidden;border:2.5px solid var(--accent);background:#000;position:relative;margin-bottom:16px;">
+            <div
+                class="modal-sheet col"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Adjust profile photo"
+                style="max-width:380px;align-items:center;"
+                on:click=|ev| ev.stop_propagation()
+            >
+                <h2 style="font-size:var(--text-lg);font-weight:700;">"Adjust profile photo"</h2>
+                <div class="text-muted mb-md mt-xs" style="font-size:var(--text-xs);">"Zoom and center inside the circle"</div>
+                <div style="width:220px;height:220px;border-radius:50%;overflow:hidden;border:2px solid var(--color-accent);background:var(--color-espresso-deep);position:relative;margin-bottom:var(--space-md);">
                     <img
                         src=data_url
+                        alt="Avatar crop preview"
                         style=move || format!(
                             "width:100%;height:100%;object-fit:cover;transform:translate({:.0}px,{:.0}px) scale({:.2});",
                             offset_x.get(), offset_y.get(), zoom.get()
                         )
                     />
                 </div>
-                <div class="w-full col gap-8 mb-16">
+                <div class="w-full col gap-xs mb-md">
                     <label class="b-field-label">{move || format!("Zoom: {:.1}x", zoom.get())}</label>
-                    <input type="range" min="1" max="3.5" step="0.05" style="width:100%;accent-color:var(--accent);"
+                    <input type="range" min="1" max="3.5" step="0.05" style="width:100%;accent-color:var(--color-accent);"
                         prop:value=move || format!("{:.2}", zoom.get())
                         on:input=move |ev| zoom.set(event_target_value(&ev).parse().unwrap_or(1.0)) />
-                    <label class="b-field-label">"Horizontal Pan"</label>
-                    <input type="range" min="-80" max="80" step="2" style="width:100%;accent-color:var(--accent);"
+                    <label class="b-field-label">"Horizontal position"</label>
+                    <input type="range" min="-80" max="80" step="2" style="width:100%;accent-color:var(--color-accent);"
                         prop:value=move || format!("{:.0}", offset_x.get())
                         on:input=move |ev| offset_x.set(event_target_value(&ev).parse().unwrap_or(0.0)) />
-                    <label class="b-field-label">"Vertical Pan"</label>
-                    <input type="range" min="-80" max="80" step="2" style="width:100%;accent-color:var(--accent);"
+                    <label class="b-field-label">"Vertical position"</label>
+                    <input type="range" min="-80" max="80" step="2" style="width:100%;accent-color:var(--color-accent);"
                         prop:value=move || format!("{:.0}", offset_y.get())
                         on:input=move |ev| offset_y.set(event_target_value(&ev).parse().unwrap_or(0.0)) />
                 </div>
                 <div class="grid-2 w-full">
-                    <button class="btn-secondary btn-pill" on:click=move |_| ctx.close_modal()>"Cancel"</button>
-                    <button class="btn-accent btn-pill" on:click=on_confirm>"Use Photo"</button>
+                    <button type="button" class="btn-secondary" on:click=move |_| ctx.close_modal()>"Cancel"</button>
+                    <button type="button" class="btn-accent" on:click=on_confirm>"Use photo"</button>
                 </div>
             </div>
         </div>
@@ -906,36 +999,42 @@ pub fn EditProfileModal() -> impl IntoView {
             s.update_profile(&name.get(), &email.get(), Some(&phone.get()));
         });
         ctx.sync_profile();
-        ctx.toast_success("Profile updated!");
+        ctx.toast_success("Profile updated.");
         ctx.close_modal();
     };
 
     view! {
         <div class="modal-overlay" on:click=move |_| ctx.close_modal()>
-            <div class="modal-sheet" on:click=|ev| ev.stop_propagation()>
+            <div
+                class="modal-sheet"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Edit profile"
+                on:click=|ev| ev.stop_propagation()
+            >
                 <div class="sheet-grabber"></div>
                 <form on:submit=save>
-                    <div class="row-between mb-16">
-                        <div style="font-size:19px;font-weight:800;">"Edit Profile Information"</div>
-                        <button type="button" class="btn-icon" on:click=move |_| ctx.close_modal()>
-                            <MatIcon name="close" size=18 />
+                    <div class="row-between mb-md">
+                        <h2 style="font-size:var(--text-xl);font-weight:700;">"Edit profile"</h2>
+                        <button type="button" class="btn-icon" aria-label="Close" on:click=move |_| ctx.close_modal()>
+                            <MatIcon name="close" size=20 />
                         </button>
                     </div>
-                    <div class="col gap-12 mb-16">
+                    <div class="col gap-sm mb-md">
                         <div>
-                            <label class="b-field-label">"Full Name"</label>
+                            <label class="b-field-label">"Full name"</label>
                             <input type="text" class="b-input" prop:value=move || name.get() on:input=move |ev| name.set(event_target_value(&ev)) />
                         </div>
                         <div>
-                            <label class="b-field-label">"Email Address"</label>
+                            <label class="b-field-label">"Email"</label>
                             <input type="email" class="b-input" prop:value=move || email.get() on:input=move |ev| email.set(event_target_value(&ev)) />
                         </div>
                         <div>
-                            <label class="b-field-label">"Phone Number"</label>
+                            <label class="b-field-label">"Phone"</label>
                             <input type="tel" class="b-input" prop:value=move || phone.get() on:input=move |ev| phone.set(event_target_value(&ev)) />
                         </div>
                     </div>
-                    <button type="submit" class="btn-accent w-full btn-pill">"Save Changes"</button>
+                    <button type="submit" class="btn-accent w-full">"Save changes"</button>
                 </form>
             </div>
         </div>
@@ -947,38 +1046,43 @@ pub fn NetWorthFormulaModal() -> impl IntoView {
     let ctx = use_app_ctx();
     view! {
         <div class="modal-overlay" on:click=move |_| ctx.close_modal()>
-            <div class="modal-sheet" on:click=|ev| ev.stop_propagation()>
+            <div
+                class="modal-sheet"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Net worth breakdown"
+                on:click=|ev| ev.stop_propagation()
+            >
                 <div class="sheet-grabber"></div>
-                <div class="row-between mb-16">
-                    <div style="font-size:19px;font-weight:800;">"Net Worth Formula"</div>
-                    <button class="btn-icon" on:click=move |_| ctx.close_modal()>
-                        <MatIcon name="close" size=18 />
+                <div class="row-between mb-md">
+                    <h2 style="font-size:var(--text-xl);font-weight:700;">"Net worth breakdown"</h2>
+                    <button type="button" class="btn-icon" aria-label="Close" on:click=move |_| ctx.close_modal()>
+                        <MatIcon name="close" size=20 />
                     </button>
                 </div>
-                {move || {
-                    let s = ctx.finance.get();
+                {move || ctx.finance.with(|s| {
                     view! {
-                        <div class="col gap-10">
+                        <div class="col gap-sm">
                             <div class="row-between">
-                                <span class="text-sec">"All Banks Balance (+)"</span>
+                                <span class="text-sec">"Bank balances"</span>
                                 <span class="tabular" style="font-weight:700;">{s.format_currency(s.total_bank_balance())}</span>
                             </div>
                             <div class="row-between">
-                                <span class="text-sec">"Investments & ASNB (+)"</span>
-                                <span class="tabular" style="font-weight:700;color:var(--emerald);">{s.format_currency(s.total_investments_and_savings())}</span>
+                                <span class="text-sec">"Investments and savings"</span>
+                                <span class="tabular text-positive" style="font-weight:700;">{s.format_currency(s.total_investments_and_savings())}</span>
                             </div>
                             <div class="row-between">
-                                <span class="text-sec">"Loans & Liabilities (-)"</span>
-                                <span class="tabular" style="font-weight:700;color:var(--expense);">{format!("-{}", s.format_currency(s.total_loans()))}</span>
+                                <span class="text-sec">"Loans and liabilities"</span>
+                                <span class="tabular text-expense" style="font-weight:700;">{format!("-{}", s.format_currency(s.total_loans()))}</span>
                             </div>
                             <div class="divider"></div>
                             <div class="row-between">
-                                <span style="font-weight:800;">"TOTAL NET WORTH"</span>
-                                <span class="serif-num" style="font-size:22px;color:var(--accent-ink);">{s.format_currency(s.total_net_worth())}</span>
+                                <span style="font-weight:700;">"Total net worth"</span>
+                                <span class="serif-num text-accent" style="font-size:22px;">{s.format_currency(s.total_net_worth())}</span>
                             </div>
                         </div>
                     }
-                }}
+                })}
             </div>
         </div>
     }
@@ -997,35 +1101,41 @@ pub fn ContactSupportModal() -> impl IntoView {
 
     view! {
         <div class="modal-overlay" on:click=move |_| ctx.close_modal()>
-            <div class="modal-sheet" on:click=|ev| ev.stop_propagation()>
+            <div
+                class="modal-sheet"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Contact support"
+                on:click=|ev| ev.stop_propagation()
+            >
                 <div class="sheet-grabber"></div>
-                <div class="row-between mb-16">
+                <div class="row-between mb-md">
                     <div>
-                        <div style="font-size:19px;font-weight:800;">"Customer Support"</div>
-                        <div class="text-muted" style="font-size:12px;">"Direct assistance from the Blupp team"</div>
+                        <h2 style="font-size:var(--text-xl);font-weight:700;">"Contact support"</h2>
+                        <div class="text-muted" style="font-size:var(--text-xs);">"Reach the Blupp team directly"</div>
                     </div>
-                    <button class="btn-icon" on:click=move |_| ctx.close_modal()>
-                        <MatIcon name="close" size=18 />
+                    <button type="button" class="btn-icon" aria-label="Close" on:click=move |_| ctx.close_modal()>
+                        <MatIcon name="close" size=20 />
                     </button>
                 </div>
-                <div class="col gap-10 mb-14">
-                    <div class="b-card row-between" style="padding:14px;">
-                        <div>
-                            <div style="font-weight:700;">"Email Us Directly"</div>
-                            <div class="text-accent" style="font-size:13px;">"support@blupp.ai"</div>
+                <div class="ios-group mb-md">
+                    <div class="ios-row">
+                        <div class="min-w-0">
+                            <div class="ios-row-title">"Email"</div>
+                            <div class="text-accent" style="font-size:var(--text-sm);">"support@blupp.ai"</div>
                         </div>
-                        <button class="btn-secondary btn-sm btn-pill" on:click=move |_| copy("support@blupp.ai")>"Copy"</button>
+                        <button type="button" class="btn-secondary btn-sm" on:click=move |_| copy("support@blupp.ai")>"Copy"</button>
                     </div>
-                    <div class="b-card row-between" style="padding:14px;">
-                        <div>
-                            <div style="font-weight:700;">"Customer Hotline"</div>
-                            <div class="text-accent" style="font-size:13px;">"+60 12-345 6789"</div>
+                    <div class="ios-row">
+                        <div class="min-w-0">
+                            <div class="ios-row-title">"Phone"</div>
+                            <div class="text-accent" style="font-size:var(--text-sm);">"+60 12-345 6789"</div>
                         </div>
-                        <button class="btn-secondary btn-sm btn-pill" on:click=move |_| copy("+60 12-345 6789")>"Copy"</button>
+                        <button type="button" class="btn-secondary btn-sm" on:click=move |_| copy("+60 12-345 6789")>"Copy"</button>
                     </div>
                 </div>
-                <div class="b-card" style="padding:12px 14px;background:var(--surface-light);font-size:12px;color:var(--text-secondary);">
-                    "Live Support Hours: Mon - Fri, 9:00 AM - 6:00 PM (GMT+8). Average response time: < 15 mins."
+                <div class="b-well text-sec" style="font-size:var(--text-xs);">
+                    "Support hours: Monday to Friday, 9:00 AM to 6:00 PM (GMT+8)."
                 </div>
             </div>
         </div>
@@ -1037,31 +1147,37 @@ pub fn LegalDocumentModal(doc: LegalDoc) -> impl IntoView {
     let ctx = use_app_ctx();
     let (title, body) = match doc {
         LegalDoc::Privacy => (
-            "Privacy Policy",
-            "Blupp AI Finance encrypts all cloud communications over TLS 1.3 and stores your personal ledger under your isolated Supabase user ID. We never sell financial records, never run ad trackers, and your optional Gemini API key stays strictly inside your device's local browser storage.",
+            "Privacy policy",
+            "Blupp syncs your ledger over TLS and isolates every record under your Supabase user ID. We do not sell financial data or run ad trackers. If you add a Gemini API key, it stays in your browser's local storage.",
         ),
         LegalDoc::Terms => (
-            "Terms of Service",
-            "Blupp provides personal budgeting, cashflow analytics, and AI behavioral coaching for informational purposes only and does not constitute licensed financial, tax, or investment advice. You retain full ownership of all entries you log.",
+            "Terms of service",
+            "Blupp provides personal budgeting, expense tracking, and spending pace calculations for your own reference. It does not provide licensed financial, tax, or investment advice. You retain full ownership of the records you enter.",
         ),
         LegalDoc::Security => (
-            "Security Whitepaper",
-            "Blupp uses Supabase GoTrue authentication, Row Level Security policies, client-side WebAuthn Face ID / Touch ID verification, and zero-storage local processing for Apple Shortcuts SMS detection.",
+            "Security",
+            "Blupp uses Supabase authentication, Row Level Security rules per user account, browser WebAuthn for Face ID or Touch ID where supported, and local parsing for pasted bank notifications.",
         ),
     };
 
     view! {
         <div class="modal-overlay" on:click=move |_| ctx.close_modal()>
-            <div class="modal-sheet" on:click=|ev| ev.stop_propagation()>
+            <div
+                class="modal-sheet"
+                role="dialog"
+                aria-modal="true"
+                aria-label=title
+                on:click=|ev| ev.stop_propagation()
+            >
                 <div class="sheet-grabber"></div>
-                <div class="row-between mb-14">
-                    <div style="font-size:19px;font-weight:800;">{title}</div>
-                    <button class="btn-icon" on:click=move |_| ctx.close_modal()>
-                        <MatIcon name="close" size=18 />
+                <div class="row-between mb-sm">
+                    <h2 style="font-size:var(--text-xl);font-weight:700;">{title}</h2>
+                    <button type="button" class="btn-icon" aria-label="Close" on:click=move |_| ctx.close_modal()>
+                        <MatIcon name="close" size=20 />
                     </button>
                 </div>
-                <p class="text-sec" style="line-height:1.65;margin:0 0 18px;">{body}</p>
-                <button class="btn-accent w-full btn-pill" on:click=move |_| ctx.close_modal()>"Close"</button>
+                <p class="text-sec mb-lg" style="line-height:1.6;">{body}</p>
+                <button type="button" class="btn-accent w-full" on:click=move |_| ctx.close_modal()>"Done"</button>
             </div>
         </div>
     }
@@ -1088,44 +1204,52 @@ pub fn ScriptableWidgetModal() -> impl IntoView {
 
     view! {
         <div class="modal-overlay" on:click=move |_| ctx.close_modal()>
-            <div class="modal-sheet" on:click=|ev| ev.stop_propagation()>
+            <div
+                class="modal-sheet"
+                role="dialog"
+                aria-modal="true"
+                aria-label="iOS Home Screen widget setup"
+                on:click=|ev| ev.stop_propagation()
+            >
                 <div class="sheet-grabber"></div>
-                <div class="row-between mb-12">
+                <div class="row-between mb-sm">
                     <div>
-                        <div style="font-size:19px;font-weight:800;">"iOS Square Widget (Scriptable)"</div>
-                        <div class="text-muted" style="font-size:12px;">
-                            {move || ctx.finance.with(|s| format!("Unique link for {}", if s.user_name.is_empty() { &s.user_email } else { &s.user_name }))}
+                        <h2 style="font-size:var(--text-xl);font-weight:700;">"iOS Home Screen widget"</h2>
+                        <div class="text-muted" style="font-size:var(--text-xs);">
+                            {move || ctx.finance.with(|s| format!("Scriptable link for {}", if s.user_name.is_empty() { &s.user_email } else { &s.user_name }))}
                         </div>
                     </div>
-                    <button class="btn-icon" on:click=move |_| ctx.close_modal()>
-                        <MatIcon name="close" size=18 />
+                    <button type="button" class="btn-icon" aria-label="Close" on:click=move |_| ctx.close_modal()>
+                        <MatIcon name="close" size=20 />
                     </button>
                 </div>
 
-                <div class="text-muted mb-6" style="font-size:11px;font-weight:700;">"YOUR UNIQUE WIDGET LINK"</div>
-                <div class="b-card mono mb-12" style="padding:10px 12px;font-size:11px;word-break:break-all;background:var(--surface-light);">
+                <div class="section-label">"Your widget link"</div>
+                <div class="b-well mono mb-sm" style="font-size:var(--text-xs);word-break:break-all;">
                     {script_url}
                 </div>
 
-                <div class="grid-2 mb-16">
+                <div class="grid-2 mb-md">
                     <button
-                        class="btn-secondary btn-pill"
-                        on:click=move |_| copy_txt(url_copy.clone(), "Copied unique widget link!")
-                    >"Copy Link"</button>
+                        type="button"
+                        class="btn-secondary"
+                        on:click=move |_| copy_txt(url_copy.clone(), "Widget link copied.")
+                    >"Copy link"</button>
                     <button
-                        class="btn-accent btn-pill"
-                        on:click=move |_| copy_txt(loader_copy.clone(), "Copied Scriptable loader code!")
-                    >"Copy for Scriptable"</button>
+                        type="button"
+                        class="btn-accent"
+                        on:click=move |_| copy_txt(loader_copy.clone(), "Scriptable loader copied.")
+                    >"Copy Scriptable code"</button>
                 </div>
 
-                <div class="col gap-8">
-                    <div class="b-card" style="padding:12px 14px;">
-                        <div style="font-weight:700;font-size:13px;">"1. Paste into Scriptable"</div>
-                        <div class="text-muted" style="font-size:12px;">"Open the Scriptable iOS app, create a new script named Blupp, and paste the copied loader snippet."</div>
+                <div class="ios-group">
+                    <div class="ios-row" style="display:block;">
+                        <div class="ios-row-title">"1. Paste into Scriptable"</div>
+                        <div class="ios-row-sub">"Open the Scriptable iOS app, create a new script named Blupp, and paste the loader snippet."</div>
                     </div>
-                    <div class="b-card" style="padding:12px 14px;">
-                        <div style="font-weight:700;font-size:13px;">"2. Add Small (Square) Widget"</div>
-                        <div class="text-muted" style="font-size:12px;">"Long-press your iPhone Home Screen, add a Small Scriptable widget, and choose your Blupp script."</div>
+                    <div class="ios-row" style="display:block;">
+                        <div class="ios-row-title">"2. Add a small widget"</div>
+                        <div class="ios-row-sub">"Long-press your iPhone Home Screen, add a Small Scriptable widget, and choose Blupp."</div>
                     </div>
                 </div>
             </div>
@@ -1155,70 +1279,83 @@ pub fn IosShortcutsGuideModal() -> impl IntoView {
 
     view! {
         <div class="modal-overlay" on:click=move |_| ctx.close_modal()>
-            <div class="modal-sheet" on:click=|ev| ev.stop_propagation()>
+            <div
+                class="modal-sheet"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Apple Shortcuts setup"
+                on:click=|ev| ev.stop_propagation()
+            >
                 <div class="sheet-grabber"></div>
-                <div class="row-between mb-14">
+                <div class="row-between mb-sm">
                     <div>
-                        <div style="font-size:19px;font-weight:800;">"iOS Bank Automation"</div>
-                        <div class="text-muted" style="font-size:12px;">"Apple Shortcuts auto-sync for MAE, CIMB & TNG"</div>
+                        <h2 style="font-size:var(--text-xl);font-weight:700;">"Apple Shortcuts sync"</h2>
+                        <div class="text-muted" style="font-size:var(--text-xs);">"Auto-log MAE, CIMB, and TNG transactions"</div>
                     </div>
-                    <button class="btn-icon" on:click=move |_| ctx.close_modal()>
-                        <MatIcon name="close" size=18 />
+                    <button type="button" class="btn-icon" aria-label="Close" on:click=move |_| ctx.close_modal()>
+                        <MatIcon name="close" size=20 />
                     </button>
                 </div>
 
-                <div class="b-segmented mb-14">
-                    <button class=move || if tab.get() == 0 { "b-seg-btn equal active" } else { "b-seg-btn equal" }
-                        on:click=move |_| tab.set(0)>"⚡ When Bank Closes"</button>
-                    <button class=move || if tab.get() == 1 { "b-seg-btn equal active" } else { "b-seg-btn equal" }
-                        on:click=move |_| tab.set(1)>"✉️ Gmail / Mail Sync"</button>
+                <div class="b-segmented mb-md">
+                    <button
+                        type="button"
+                        class=move || if tab.get() == 0 { "b-seg-btn equal active" } else { "b-seg-btn equal" }
+                        on:click=move |_| tab.set(0)
+                    >"When bank closes"</button>
+                    <button
+                        type="button"
+                        class=move || if tab.get() == 1 { "b-seg-btn equal active" } else { "b-seg-btn equal" }
+                        on:click=move |_| tab.set(1)
+                    >"Email receipts"</button>
                 </div>
 
                 {move || if tab.get() == 0 {
                     let qc = q_copy.clone();
                     view! {
-                        <div class="col gap-10 mb-14">
-                            <div class="b-card" style="padding:12px 14px;font-size:12.5px;">
-                                "1. Open Apple Shortcuts → Automation → App."<br/>
-                                "2. Select MAE, CIMB OCTO, or Touch 'n Go → Is Closed → Run Immediately."<br/>
-                                "3. Add action Open URLs with your Blupp Quick-Log URL:"
+                        <div class="col gap-sm mb-md">
+                            <div class="b-well" style="font-size:var(--text-sm);line-height:1.55;">
+                                "1. Open Apple Shortcuts, go to Automation, and choose App."<br/>
+                                "2. Select MAE, CIMB OCTO, or Touch 'n Go, then choose Is Closed and Run Immediately."<br/>
+                                "3. Add the Open URLs action with your Blupp quick-log link:"
                             </div>
-                            <div class="b-card mono" style="padding:10px 12px;font-size:11.5px;background:var(--surface-light);">{quick_url.clone()}</div>
-                            <button class="btn-secondary btn-pill" on:click=move |_| copy_val(qc.clone(), "Copied Blupp Quick-Log URL!")>
-                                "Copy Blupp Quick-Log URL"
+                            <div class="b-well mono" style="font-size:var(--text-xs);word-break:break-all;">{quick_url.clone()}</div>
+                            <button type="button" class="btn-secondary" on:click=move |_| copy_val(qc.clone(), "Quick-log URL copied.")>
+                                "Copy quick-log URL"
                             </button>
                         </div>
                     }.into_any()
                 } else {
                     let lc = l_copy.clone();
                     view! {
-                        <div class="col gap-10 mb-14">
-                            <div class="b-card" style="padding:12px 14px;font-size:12.5px;">
-                                "1. New Automation → Email from your bank."<br/>
-                                "2. Add URL Encode (Shortcut Input) → Open URLs with prefix:"
+                        <div class="col gap-sm mb-md">
+                            <div class="b-well" style="font-size:var(--text-sm);line-height:1.55;">
+                                "1. Create a new Email automation matching receipts from your bank."<br/>
+                                "2. URL-encode the shortcut input and pass it to Open URLs with this prefix:"
                             </div>
-                            <div class="b-card mono" style="padding:10px 12px;font-size:11.5px;background:var(--surface-light);">{log_prefix.clone()}</div>
-                            <button class="btn-secondary btn-pill" on:click=move |_| copy_val(lc.clone(), "Copied Email URL Prefix!")>
-                                "Copy Email URL Prefix"
+                            <div class="b-well mono" style="font-size:var(--text-xs);word-break:break-all;">{log_prefix.clone()}</div>
+                            <button type="button" class="btn-secondary" on:click=move |_| copy_val(lc.clone(), "Email URL prefix copied.")>
+                                "Copy email URL prefix"
                             </button>
                         </div>
                     }.into_any()
                 }}
 
                 <button
-                    class="btn-accent w-full btn-pill"
+                    type="button"
+                    class="btn-accent w-full"
                     on:click=move |_| {
                         let sample = "DuitNow Transfer to STARBUCKS RM 21.50 on 19/10/2026".to_string();
                         if let Some(parsed) = ctx.finance.with_untracked(|s| AiNlpService::parse(&sample, s)) {
                             ctx.open_modal(ActiveModal::ShortcutConfirm {
                                 parsed,
                                 raw_text: sample,
-                                source_label: "Apple Shortcut Simulation".into(),
+                                source_label: "Shortcut preview".into(),
                             });
                         }
                     }
                 >
-                    "Test Shortcut Simulation"
+                    "Test shortcut detection"
                 </button>
             </div>
         </div>

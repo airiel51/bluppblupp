@@ -580,7 +580,20 @@ impl FinanceState {
     }
 
     /// Exact parity with `FinanceState.isTransferOrTopUp` and Scriptable widget exclusion rules.
+    /// Uses zero-allocation ASCII case-insensitive matching so repeated scans never allocate on WASM.
     pub fn is_transfer_or_top_up(&self, t: &TransactionItem) -> bool {
+        fn has_icase(haystack: &str, needle: &str) -> bool {
+            let h = haystack.as_bytes();
+            let n = needle.as_bytes();
+            if n.is_empty() {
+                return true;
+            }
+            if n.len() > h.len() {
+                return false;
+            }
+            h.windows(n.len()).any(|w| w.eq_ignore_ascii_case(n))
+        }
+
         if t.is_transfer
             || matches!(
                 t.category_id.as_str(),
@@ -589,11 +602,10 @@ impl FinanceState {
         {
             return true;
         }
-        let combined = format!(
-            "{} {}",
-            t.title.to_lowercase(),
-            t.note.as_deref().unwrap_or("").to_lowercase()
-        );
+        let title = t.title.as_str();
+        let note = t.note.as_deref().unwrap_or("");
+        let has_any = |kw: &str| has_icase(title, kw) || has_icase(note, kw);
+
         const INVEST_KEYWORDS: &[&str] = &[
             "investment",
             "asnb",
@@ -605,13 +617,16 @@ impl FinanceState {
             "funding for",
             "invest",
         ];
-        if INVEST_KEYWORDS.iter().any(|k| combined.contains(k)) {
+        if INVEST_KEYWORDS.iter().any(|k| has_any(k)) {
             return true;
         }
         let has_transfer_word = ["transfer", "topup", "top up", "top-up"]
             .iter()
-            .any(|k| combined.contains(k));
-        if combined.contains("bank islam") && has_transfer_word {
+            .any(|k| has_any(k));
+        if !has_transfer_word {
+            return false;
+        }
+        if has_any("bank islam") {
             return true;
         }
         const BANK_TARGETS: &[&str] = &[
@@ -626,7 +641,7 @@ impl FinanceState {
             "another bank",
             "internal",
         ];
-        has_transfer_word && BANK_TARGETS.iter().any(|k| combined.contains(k))
+        BANK_TARGETS.iter().any(|k| has_any(k))
     }
 
     pub fn total_transfers_this_month(&self) -> f64 {
@@ -637,9 +652,9 @@ impl FinanceState {
         self.transactions
             .iter()
             .filter(|t| {
-                self.is_transfer_or_top_up(t)
-                    && t.date.year() == ref_date.year()
+                t.date.year() == ref_date.year()
                     && t.date.month() == ref_date.month()
+                    && self.is_transfer_or_top_up(t)
             })
             .map(|t| t.amount)
             .sum()

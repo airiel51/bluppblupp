@@ -85,7 +85,7 @@ pub fn AddTransactionModal(
         if t_clean.is_empty() {
             error_msg.set(Some((
                 "Description".into(),
-                "Please enter a merchant or description for this transaction.".into(),
+                "Enter a merchant or short description.".into(),
             )));
             return;
         }
@@ -112,7 +112,7 @@ pub fn AddTransactionModal(
             if final_note.is_empty() {
                 final_note = tag;
             } else if !final_note.contains(&tag) {
-                final_note = format!("{} · {}", final_note, tag);
+                final_note = format!("{}, {}", final_note, tag);
             }
         }
 
@@ -174,47 +174,51 @@ pub fn AddTransactionModal(
             if let Some((bid, bal)) = bank_upd {
                 ctx.sync_bank_balance(bid, bal);
             }
-            ctx.toast_success("Transaction logged!");
+            ctx.toast_success("Transaction saved.");
         }
         ctx.close_modal();
     };
 
     view! {
         <div class="modal-overlay" on:click=move |_| ctx.close_modal()>
-            <div class="modal-sheet" on:click=|ev| ev.stop_propagation()>
+            <div
+                class="modal-sheet"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Transaction details"
+                on:click=|ev| ev.stop_propagation()
+            >
                 <div class="sheet-grabber"></div>
                 <form on:submit=on_submit>
-                    <div class="row-between mb-12">
-                        <div class="row gap-8">
-                            <span style="font-size:20px;font-weight:800;">
+                    <div class="row-between mb-sm">
+                        <div class="row gap-xs">
+                            <h2 style="font-size:var(--text-xl);font-weight:700;">
                                 {move || if is_editing {
-                                    "Edit Transaction"
+                                    "Edit transaction"
                                 } else if is_past() {
-                                    "Log Forgotten Entry"
+                                    "Log past entry"
                                 } else {
-                                    "New Transaction"
+                                    "New transaction"
                                 }}
-                            </span>
+                            </h2>
                             {move || is_past().then(|| view! {
-                                <span class="b-pill" style="background:rgba(240,162,75,0.18);color:var(--warning);">
-                                    "Past / Forgotten"
-                                </span>
+                                <span class="b-pill b-pill--warning">"Past date"</span>
                             })}
                         </div>
-                        <button type="button" class="btn-icon" on:click=move |_| ctx.close_modal()>
-                            <MatIcon name="close" size=18 />
+                        <button type="button" class="btn-icon" aria-label="Close" on:click=move |_| ctx.close_modal()>
+                            <MatIcon name="close" size=20 />
                         </button>
                     </div>
 
                     // Live Serif Amount Preview
-                    <div style="text-align:center;margin:8px 0 16px;">
+                    <div style="text-align:center;margin:var(--space-xs) 0 var(--space-md);">
                         <div
-                            class="serif-num"
-                            style=move || if active_type.get() == TransactionType::Expense {
-                                "font-size:36px;color:var(--expense);"
+                            class=move || if active_type.get() == TransactionType::Expense {
+                                "serif-num text-expense"
                             } else {
-                                "font-size:36px;color:var(--accent-ink);"
+                                "serif-num text-positive"
                             }
+                            style="font-size:34px;"
                         >
                             {move || {
                                 let v: f64 = amount_str.get().trim().parse().unwrap_or(0.0);
@@ -226,251 +230,248 @@ pub fn AddTransactionModal(
 
                     // Validation Error
                     {move || error_msg.get().map(|(where_f, why)| view! {
-                        <div class="b-field-error">
+                        <div class="b-field-error" role="alert">
                             <MatIcon name="error" size=18 />
                             <div>
-                                <div style="font-weight:800;">{format!("WHERE: {}", where_f)}</div>
+                                <div style="font-weight:700;">{where_f}</div>
                                 <div>{why}</div>
                             </div>
                         </div>
                     })}
 
-                    // Type Segment: Expense / Income
-                    <div class="grid-2 mb-12">
+                    // Type Segmented Switch
+                    <div class="b-segmented mb-md">
                         <button
                             type="button"
-                            class=move || if active_type.get() == TransactionType::Expense { "btn-danger" } else { "btn-secondary" }
+                            class=move || if active_type.get() == TransactionType::Expense { "b-seg-btn equal active" } else { "b-seg-btn equal" }
                             on:click=move |_| {
                                 active_type.set(TransactionType::Expense);
                                 selected_cat.set("food".to_string());
                             }
                         >
-                            <MatIcon name="arrow_downward" size=17 />
-                            "Expense (-)"
+                            "Expense"
                         </button>
                         <button
                             type="button"
-                            class=move || if active_type.get() == TransactionType::Income { "btn-accent" } else { "btn-secondary" }
+                            class=move || if active_type.get() == TransactionType::Income { "b-seg-btn equal active" } else { "b-seg-btn equal" }
                             on:click=move |_| {
                                 active_type.set(TransactionType::Income);
                                 selected_cat.set("salary".to_string());
                             }
                         >
-                            <MatIcon name="arrow_upward" size=17 />
-                            "Income (+)"
+                            "Income"
                         </button>
                     </div>
 
-                    // Date Presets + Native Date Picker
-                    <div class="mb-12">
-                        <label class="b-field-label">"Transaction Date"</label>
-                        <div class="row gap-6 wrap mb-8">
-                            <button
-                                type="button"
-                                class="btn-secondary btn-sm btn-pill"
-                                on:click=move |_| selected_date_str.set(now_local().date().format("%Y-%m-%d").to_string())
-                            >"Today"</button>
-                            <button
-                                type="button"
-                                class="btn-secondary btn-sm btn-pill"
-                                on:click=move |_| selected_date_str.set((now_local().date() - Duration::days(1)).format("%Y-%m-%d").to_string())
-                            >"Yesterday"</button>
-                            <button
-                                type="button"
-                                class="btn-secondary btn-sm btn-pill"
-                                on:click=move |_| selected_date_str.set((now_local().date() - Duration::days(2)).format("%Y-%m-%d").to_string())
-                            >"2 Days Ago"</button>
+                    <div class="col gap-sm mb-md">
+                        // Date Presets + Native Date Picker
+                        <div>
+                            <label class="b-field-label">"Date"</label>
+                            <div class="wrap gap-xs mb-xs">
+                                <button
+                                    type="button"
+                                    class="btn-secondary btn-sm"
+                                    on:click=move |_| selected_date_str.set(now_local().date().format("%Y-%m-%d").to_string())
+                                >"Today"</button>
+                                <button
+                                    type="button"
+                                    class="btn-secondary btn-sm"
+                                    on:click=move |_| selected_date_str.set((now_local().date() - Duration::days(1)).format("%Y-%m-%d").to_string())
+                                >"Yesterday"</button>
+                                <button
+                                    type="button"
+                                    class="btn-secondary btn-sm"
+                                    on:click=move |_| selected_date_str.set((now_local().date() - Duration::days(2)).format("%Y-%m-%d").to_string())
+                                >"2 days ago"</button>
+                            </div>
+                            <input
+                                type="date"
+                                class="b-input"
+                                prop:value=move || selected_date_str.get()
+                                on:input=move |ev| selected_date_str.set(event_target_value(&ev))
+                            />
                         </div>
-                        <input
-                            type="date"
-                            class="b-input"
-                            prop:value=move || selected_date_str.get()
-                            on:input=move |ev| selected_date_str.set(event_target_value(&ev))
-                        />
-                    </div>
 
-                    // Description
-                    <div class="mb-12">
-                        <label class="b-field-label">"Description / Title"</label>
-                        <input
-                            type="text"
-                            class="b-input"
-                            placeholder="e.g. Nasi Lemak, Grab, Monthly Salary"
-                            prop:value=move || title.get()
-                            on:input=move |ev| { title.set(event_target_value(&ev)); error_msg.set(None); }
-                        />
-                    </div>
+                        // Description
+                        <div>
+                            <label class="b-field-label">"Description"</label>
+                            <input
+                                type="text"
+                                class="b-input"
+                                placeholder="e.g. Nasi lemak, Grab, Salary"
+                                prop:value=move || title.get()
+                                on:input=move |ev| { title.set(event_target_value(&ev)); error_msg.set(None); }
+                            />
+                        </div>
 
-                    // Amount
-                    <div class="mb-12">
-                        <label class="b-field-label">
-                            {move || format!("Amount ({})", CurrencyManager::get_currency(&currency_code.get()).symbol)}
-                        </label>
-                        <input
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            class="b-input"
-                            placeholder="0.00"
-                            prop:value=move || amount_str.get()
-                            on:input=move |ev| { amount_str.set(event_target_value(&ev)); error_msg.set(None); }
-                        />
-                    </div>
+                        // Amount
+                        <div>
+                            <label class="b-field-label">
+                                {move || format!("Amount ({})", CurrencyManager::get_currency(&currency_code.get()).symbol)}
+                            </label>
+                            <input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                class="b-input"
+                                placeholder="0.00"
+                                prop:value=move || amount_str.get()
+                                on:input=move |ev| { amount_str.set(event_target_value(&ev)); error_msg.set(None); }
+                            />
+                        </div>
 
-                    // Category
-                    <div class="mb-12">
-                        <label class="b-field-label">"Category"</label>
-                        <select
-                            class="b-select"
-                            prop:value=move || selected_cat.get()
-                            on:change=move |ev| selected_cat.set(event_target_value(&ev))
-                        >
-                            {move || {
-                                let t = active_type.get();
-                                ctx.finance.with(|s| {
-                                    s.categories
-                                        .iter()
-                                        .filter(|c| c.tx_type == t)
-                                        .cloned()
-                                        .collect::<Vec<_>>()
-                                })
-                                .into_iter()
-                                .map(|c| {
-                                    let is_sel = selected_cat.get_untracked() == c.id;
-                                    view! { <option value=c.id selected=is_sel>{c.name}</option> }
-                                })
-                                .collect_view()
-                            }}
-                        </select>
-                    </div>
+                        // Category
+                        <div>
+                            <label class="b-field-label">"Category"</label>
+                            <select
+                                class="b-select"
+                                prop:value=move || selected_cat.get()
+                                on:change=move |ev| selected_cat.set(event_target_value(&ev))
+                            >
+                                {move || {
+                                    let t = active_type.get();
+                                    ctx.finance.with(|s| {
+                                        s.categories
+                                            .iter()
+                                            .filter(|c| c.tx_type == t)
+                                            .cloned()
+                                            .collect::<Vec<_>>()
+                                    })
+                                    .into_iter()
+                                    .map(|c| {
+                                        let is_sel = selected_cat.get_untracked() == c.id;
+                                        view! { <option value=c.id selected=is_sel>{c.name}</option> }
+                                    })
+                                    .collect_view()
+                                }}
+                            </select>
+                        </div>
 
-                    // Bank Account Picker
-                    {move || {
-                        let banks = ctx.finance.with(|s| s.bank_accounts.clone());
-                        let s_cur = ctx.finance.with(|s| s.base_currency.clone());
-                        (!banks.is_empty()).then(|| view! {
-                            <div class="mb-12">
-                                <label class="b-field-label">"Account / Bank"</label>
-                                <div class="bank-selector-row" style="padding:2px 0;">
-                                    {banks.into_iter().map(|b| {
-                                        let bid = b.id.clone();
-                                        let bid_click = b.id.clone();
-                                        let dot = format!("width:8px;height:8px;border-radius:50%;background:{};", argb_to_css_hex(b.color));
-                                        let bal = CurrencyManager::format(b.balance, &s_cur);
-                                        view! {
-                                            <button
-                                                type="button"
-                                                class=move || if selected_bank.get() == bid { "bank-chip active" } else { "bank-chip" }
-                                                on:click=move |_| selected_bank.set(bid_click.clone())
-                                            >
-                                                <span style=dot></span>
-                                                <span>{b.name}</span>
-                                                <span class="text-muted">{bal}</span>
-                                            </button>
-                                        }
-                                    }).collect_view()}
+                        // Bank Account Picker
+                        {move || {
+                            let banks = ctx.finance.with(|s| s.bank_accounts.clone());
+                            let s_cur = ctx.finance.with(|s| s.base_currency.clone());
+                            (!banks.is_empty()).then(|| view! {
+                                <div>
+                                    <label class="b-field-label">"Account"</label>
+                                    <div class="chip-row">
+                                        {banks.into_iter().map(|b| {
+                                            let bid = b.id.clone();
+                                            let bid_click = b.id.clone();
+                                            let dot = format!("width:8px;height:8px;border-radius:50%;background:{};flex-shrink:0;", argb_to_css_hex(b.color));
+                                            let bal = CurrencyManager::format(b.balance, &s_cur);
+                                            view! {
+                                                <button
+                                                    type="button"
+                                                    class=move || if selected_bank.get() == bid { "filter-chip active" } else { "filter-chip" }
+                                                    on:click=move |_| selected_bank.set(bid_click.clone())
+                                                >
+                                                    <span style=dot aria-hidden="true"></span>
+                                                    <span>{b.name}</span>
+                                                    <span class="text-muted tabular">{bal}</span>
+                                                </button>
+                                            }
+                                        }).collect_view()}
+                                    </div>
+                                </div>
+                            })
+                        }}
+
+                        // Bank Reconciliation Switch
+                        <div class="b-well row-between gap-sm">
+                            <div>
+                                <div style="font-size:var(--text-sm);font-weight:700;">
+                                    {move || if update_bank_balance.get() { "Update bank balance" } else { "Record only" }}
+                                </div>
+                                <div class="text-muted" style="font-size:var(--text-xs);">
+                                    {move || if update_bank_balance.get() {
+                                        "Adjusts the selected bank account automatically."
+                                    } else {
+                                        "Saves the entry without changing bank balance."
+                                    }}
                                 </div>
                             </div>
-                        })
-                    }}
-
-                    // Bank Reconciliation Switch
-                    <div class="b-card row-between mb-12" style="padding:12px 14px;">
-                        <div>
-                            <div style="font-size:13px;font-weight:700;">
-                                {move || if update_bank_balance.get() { "Update Bank Balance" } else { "Record Only (Keep Bank Balance)" }}
-                            </div>
-                            <div class="text-muted" style="font-size:11.5px;">
-                                {move || if update_bank_balance.get() {
-                                    "Adjusts your selected bank account automatically."
-                                } else {
-                                    "Logs history without changing bank balance."
-                                }}
-                            </div>
+                            <button
+                                type="button"
+                                role="switch"
+                                aria-label="Toggle bank balance update"
+                                aria-checked=move || update_bank_balance.get()
+                                class=move || if update_bank_balance.get() { "b-switch on" } else { "b-switch" }
+                                on:click=move |_| update_bank_balance.update(|v| *v = !*v)
+                            >
+                                <span class="b-switch-thumb"></span>
+                            </button>
                         </div>
+
+                        // More Options (Foreign Currency and Note)
                         <button
                             type="button"
-                            class=move || if update_bank_balance.get() { "b-switch on" } else { "b-switch" }
-                            on:click=move |_| update_bank_balance.update(|v| *v = !*v)
+                            class="row-between w-full text-sec"
+                            style="padding:var(--space-xs) 0;font-size:var(--text-sm);font-weight:600;"
+                            aria-expanded=move || show_more.get()
+                            on:click=move |_| show_more.update(|v| *v = !*v)
                         >
-                            <div class="b-switch-thumb"></div>
+                            <span>"More options (currency and note)"</span>
+                            <MatIcon name=if show_more.get() { "expand_less" } else { "expand_more" } size=18 />
                         </button>
+
+                        <Show when=move || show_more.get()>
+                            <div class="col gap-sm">
+                                <div>
+                                    <label class="b-field-label">"Currency"</label>
+                                    <select
+                                        class="b-select"
+                                        prop:value=move || currency_code.get()
+                                        on:change=move |ev| currency_code.set(event_target_value(&ev))
+                                    >
+                                        {CurrencyManager::SUPPORTED_CURRENCIES.iter().map(|c| {
+                                            view! {
+                                                <option value=c.code>
+                                                    {format!("{} ({}) {}", c.code, c.symbol, c.name)}
+                                                </option>
+                                            }
+                                        }).collect_view()}
+                                    </select>
+                                    {move || {
+                                        let chosen = currency_code.get();
+                                        let base = ctx.finance.with(|s| s.base_currency.clone());
+                                        let raw: f64 = amount_str.get().parse().unwrap_or(0.0);
+                                        (!chosen.eq_ignore_ascii_case(&base) && raw > 0.0).then(|| {
+                                            let conv = CurrencyManager::convert(raw, &chosen, &base);
+                                            view! {
+                                                <div class="b-well text-warning mt-xs" style="font-size:var(--text-xs);font-weight:600;">
+                                                    {format!(
+                                                        "Converted to {}: {} = {}",
+                                                        base,
+                                                        CurrencyManager::format(raw, &chosen),
+                                                        CurrencyManager::format(conv, &base)
+                                                    )}
+                                                </div>
+                                            }
+                                        })
+                                    }}
+                                </div>
+                                <div>
+                                    <label class="b-field-label">"Note (optional)"</label>
+                                    <input
+                                        type="text"
+                                        class="b-input"
+                                        placeholder="Receipt reference or memo"
+                                        prop:value=move || note.get()
+                                        on:input=move |ev| note.set(event_target_value(&ev))
+                                    />
+                                </div>
+                            </div>
+                        </Show>
                     </div>
 
-                    // More Options (Travel Currency & Note)
-                    <button
-                        type="button"
-                        class="row-between w-full mb-12 text-sec"
-                        style="padding:6px 2px;font-size:12.5px;font-weight:600;"
-                        on:click=move |_| show_more.update(|v| *v = !*v)
-                    >
-                        <span>"More options (currency & note)"</span>
-                        <MatIcon name=if show_more.get() { "expand_less" } else { "expand_more" } size=18 />
-                    </button>
-
-                    <Show when=move || show_more.get()>
-                        <div class="col gap-12 mb-12">
-                            <div>
-                                <label class="b-field-label">"Travel Currency"</label>
-                                <select
-                                    class="b-select"
-                                    prop:value=move || currency_code.get()
-                                    on:change=move |ev| currency_code.set(event_target_value(&ev))
-                                >
-                                    {CurrencyManager::SUPPORTED_CURRENCIES.iter().map(|c| {
-                                        view! {
-                                            <option value=c.code>
-                                                {format!("{} {} — {} ({})", c.flag, c.code, c.name, c.symbol)}
-                                            </option>
-                                        }
-                                    }).collect_view()}
-                                </select>
-                                {move || {
-                                    let chosen = currency_code.get();
-                                    let base = ctx.finance.with(|s| s.base_currency.clone());
-                                    let raw: f64 = amount_str.get().parse().unwrap_or(0.0);
-                                    (!chosen.eq_ignore_ascii_case(&base) && raw > 0.0).then(|| {
-                                        let conv = CurrencyManager::convert(raw, &chosen, &base);
-                                        view! {
-                                            <div class="mt-8" style="padding:8px 12px;border-radius:10px;background:rgba(240,162,75,0.14);color:var(--warning);font-size:12px;font-weight:600;">
-                                                {format!(
-                                                    "Auto-converted to {}: {} ≈ {}",
-                                                    base,
-                                                    CurrencyManager::format(raw, &chosen),
-                                                    CurrencyManager::format(conv, &base)
-                                                )}
-                                            </div>
-                                        }
-                                    })
-                                }}
-                            </div>
-                            <div>
-                                <label class="b-field-label">"Note (Optional)"</label>
-                                <input
-                                    type="text"
-                                    class="b-input"
-                                    placeholder="Receipt ref, memo, split details..."
-                                    prop:value=move || note.get()
-                                    on:input=move |ev| note.set(event_target_value(&ev))
-                                />
-                            </div>
-                        </div>
-                    </Show>
-
-                    <button
-                        type="submit"
-                        class=move || if active_type.get() == TransactionType::Expense {
-                            "btn-accent w-full btn-pill"
-                        } else {
-                            "btn-primary w-full btn-pill"
-                        }
-                    >
+                    <button type="submit" class="btn-accent w-full">
                         {move || if is_editing {
-                            "Update Transaction"
+                            "Update transaction"
                         } else if is_past() {
-                            "Save Forgotten Entry"
+                            "Save past entry"
                         } else {
-                            "Save Transaction"
+                            "Save transaction"
                         }}
                     </button>
                 </form>

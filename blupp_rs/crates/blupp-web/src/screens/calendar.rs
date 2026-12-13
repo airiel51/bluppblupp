@@ -4,7 +4,7 @@ use blupp_core::*;
 use chrono::{Datelike, NaiveDate};
 use leptos::prelude::*;
 
-/// Interactive Calendar & Planned Commitments Screen (`calendar_screen.dart`).
+/// Interactive Calendar and Planned Commitments Screen.
 #[component]
 pub fn CalendarScreen() -> impl IntoView {
     let ctx = use_app_ctx();
@@ -14,7 +14,6 @@ pub fn CalendarScreen() -> impl IntoView {
     let selected_date = RwSignal::new(today);
     let show_add_plan = RwSignal::new(false);
 
-    // Add Plan Form signals
     let p_title = RwSignal::new(String::new());
     let p_amount = RwSignal::new(String::new());
     let p_cat = RwSignal::new("transport".to_string());
@@ -36,24 +35,31 @@ pub fn CalendarScreen() -> impl IntoView {
 
     view! {
         <div class="blupp-page-narrow">
-            // AppBar
-            <div class="row-between mb-16">
-                <div class="row gap-10">
-                    <button class="btn-icon" on:click=move |_| ctx.close_overlay()>
+            // Top Bar
+            <div class="row-between gap-sm mb-md" style="flex-wrap:wrap;">
+                <div class="row gap-xs">
+                    <button
+                        type="button"
+                        class="btn-icon"
+                        aria-label="Back"
+                        on:click=move |_| ctx.close_overlay()
+                    >
                         <MatIcon name="arrow_back" size=20 />
                     </button>
-                    <h1 style="margin:0;font-size:26px;font-weight:800;letter-spacing:-0.03em;">"Plan"</h1>
+                    <h1 style="font-size:var(--text-2xl);font-weight:700;letter-spacing:-0.025em;">"Plan"</h1>
                 </div>
-                <div class="row gap-8">
+                <div class="row gap-xs">
                     <button
-                        class="btn-secondary btn-sm btn-pill"
+                        type="button"
+                        class="btn-secondary btn-sm"
                         on:click=move |_| ctx.open_overlay(ActiveOverlay::Subscriptions)
                     >
-                        <MatIcon name="event_repeat" size=16 color="var(--accent-ink)" />
-                        "Subscriptions"
+                        <MatIcon name="event_repeat" size=16 color="var(--color-accent-text)" />
+                        <span>"Subscriptions"</span>
                     </button>
                     <button
-                        class="btn-accent btn-sm btn-pill"
+                        type="button"
+                        class="btn-accent btn-sm"
                         on:click=move |_| {
                             p_title.set(String::new());
                             p_amount.set(String::new());
@@ -62,74 +68,89 @@ pub fn CalendarScreen() -> impl IntoView {
                             show_add_plan.set(true);
                         }
                     >
-                        <MatIcon name="add_task" size=16 />"Plan Expense"
+                        <MatIcon name="add_task" size=16 />
+                        <span>"Plan expense"</span>
                     </button>
                 </div>
             </div>
 
-            // Next Week Forecast Hero Card
-            <div class="b-card-hero mb-16" style="border-color:rgba(240,162,75,0.35);">
-                <div class="row-between mb-8">
-                    <div class="row gap-8">
-                        <MatIcon name="trending_flat" size=18 color="var(--warning)" />
-                        <span class="text-warning" style="font-size:11px;font-weight:800;letter-spacing:0.08em;">"NEXT WEEK"</span>
+            // Next 7 Days Forecast Hero
+            <div class="b-card-hero mb-md">
+                <div class="row-between mb-xs">
+                    <div class="row gap-xs">
+                        <MatIcon name="trending_flat" size=18 color="var(--color-warning)" />
+                        <span class="text-warning" style="font-size:var(--text-sm);font-weight:700;">"Next 7 days"</span>
                     </div>
-                    <span class="b-pill" style="background:rgba(240,162,75,0.18);color:var(--warning);">"7 days"</span>
+                    <span class="b-pill b-pill--warning">"Upcoming"</span>
                 </div>
                 <div class="serif-num" style="font-size:32px;">
                     {move || ctx.finance.with(|s| s.format_currency(s.next_week_planned_spending()))}
                 </div>
-                <div class="text-sec mt-6" style="font-size:12px;">
-                    "Forecasted commitments for the coming week to keep your budget safe."
-                </div>
+                <p class="text-sec mt-xs" style="font-size:var(--text-sm);">
+                    "Planned commitments due in the next seven days."
+                </p>
             </div>
 
-            // Interactive Month Calendar Card
-            <div class="b-card b-card-lg mb-16">
-                <div class="row-between mb-14">
-                    <span style="font-size:17px;font-weight:700;">
+            // Interactive Month Calendar
+            <div class="b-card b-card-lg mb-lg">
+                <div class="row-between mb-md">
+                    <span style="font-size:var(--text-lg);font-weight:700;">
                         {move || format!("{} {}", FULL_MONTHS[(focused_month.get().saturating_sub(1) as usize).min(11)], focused_year.get())}
                     </span>
-                    <div class="row gap-6">
-                        <button class="btn-icon" on:click=move |_| shift_month(-1)><MatIcon name="chevron_left" size=20 /></button>
-                        <button class="btn-icon" on:click=move |_| shift_month(1)><MatIcon name="chevron_right" size=20 /></button>
+                    <div class="row gap-2xs">
+                        <button type="button" class="btn-icon" aria-label="Previous month" on:click=move |_| shift_month(-1)>
+                            <MatIcon name="chevron_left" size=20 />
+                        </button>
+                        <button type="button" class="btn-icon" aria-label="Next month" on:click=move |_| shift_month(1)>
+                            <MatIcon name="chevron_right" size=20 />
+                        </button>
                     </div>
                 </div>
 
-                <div class="cal-grid mb-8" style="text-align:center;">
+                <div class="cal-grid mb-xs" style="text-align:center;">
                     {DOW.into_iter().map(|d| view! {
-                        <span class="text-muted" style="font-size:11px;font-weight:600;">{d}</span>
+                        <span class="text-muted" style="font-size:var(--text-xs);font-weight:600;">{d}</span>
                     }).collect_view()}
                 </div>
 
                 {move || {
                     let y = focused_year.get();
                     let m = focused_month.get();
-                    let sel = selected_date.get();
                     let first = NaiveDate::from_ymd_opt(y, m, 1).unwrap_or(today);
                     let start_offset = first.weekday().num_days_from_monday() as usize;
                     let dim = days_in_month(y, m);
-                    let s = ctx.finance.get();
+                    let planned_days: std::collections::HashSet<u32> = ctx.finance.with(|s| {
+                        s.planned_expenses
+                            .iter()
+                            .filter(|p| p.date.year() == y && p.date.month() == m)
+                            .map(|p| p.date.day())
+                            .collect()
+                    });
 
                     view! {
                         <div class="cal-grid">
                             {(0..start_offset).map(|_| view! { <div></div> }).collect_view()}
                             {(1..=dim).map(|day| {
                                 let cell_date = NaiveDate::from_ymd_opt(y, m, day).unwrap_or(today);
-                                let is_sel = cell_date == sel;
                                 let is_today = cell_date == today;
-                                let has_plan = !s.get_planned_expenses_for_date(cell_date).is_empty();
-                                let cls = if is_sel {
-                                    "cal-day-cell selected"
-                                } else if is_today {
-                                    "cal-day-cell today"
-                                } else {
-                                    "cal-day-cell"
-                                };
+                                let has_plan = planned_days.contains(&day);
                                 view! {
-                                    <button class=cls on:click=move |_| selected_date.set(cell_date)>
+                                    <button
+                                        type="button"
+                                        class=move || {
+                                            if selected_date.get() == cell_date {
+                                                "cal-day-cell selected"
+                                            } else if is_today {
+                                                "cal-day-cell today"
+                                            } else {
+                                                "cal-day-cell"
+                                            }
+                                        }
+                                        aria-pressed=move || selected_date.get() == cell_date
+                                        on:click=move |_| selected_date.set(cell_date)
+                                    >
                                         <span>{day}</span>
-                                        {has_plan.then(|| view! { <span class="cal-dot"></span> })}
+                                        {has_plan.then(|| view! { <span class="cal-dot" aria-hidden="true"></span> })}
                                     </button>
                                 }
                             }).collect_view()}
@@ -138,10 +159,10 @@ pub fn CalendarScreen() -> impl IntoView {
                 }}
             </div>
 
-            // Selected Day Detail Section
+            // Selected Day Detail
             {move || {
-                let s = ctx.finance.get();
                 let sel = selected_date.get();
+                ctx.finance.with(|s| {
                 let is_past = sel < today;
                 let actuals: Vec<TransactionItem> = s.get_transactions_for_date(sel).into_iter().cloned().collect();
                 let plans: Vec<PlannedExpense> = s.get_planned_expenses_for_date(sel).into_iter().cloned().collect();
@@ -150,16 +171,16 @@ pub fn CalendarScreen() -> impl IntoView {
                 let sel_dt = sel.and_hms_opt(12, 0, 0).unwrap();
 
                 view! {
-                    <div class="mb-20">
-                        <div class="row-between mb-12" style="flex-wrap:wrap;gap:8px;">
+                    <section class="mb-lg" aria-label="Selected day details">
+                        <div class="row-between mb-sm" style="flex-wrap:wrap;gap:var(--space-xs);">
                             <div>
-                                <div style="font-size:17px;font-weight:700;">
+                                <h2 style="font-size:var(--text-lg);font-weight:700;">
                                     {sel.format("%a, %d %b %Y").to_string()}
-                                </div>
-                                <div class="row gap-10" style="font-size:12px;">
+                                </h2>
+                                <div class="row gap-sm mt-xs" style="font-size:var(--text-xs);">
                                     {(actual_spent > 0.0).then(|| view! {
                                         <span class="text-expense" style="font-weight:600;">
-                                            {format!("Actual Spent: {}", s.format_currency(actual_spent))}
+                                            {format!("Spent: {}", s.format_currency(actual_spent))}
                                         </span>
                                     })}
                                     {(planned_tot > 0.0).then(|| view! {
@@ -169,23 +190,25 @@ pub fn CalendarScreen() -> impl IntoView {
                                     })}
                                 </div>
                             </div>
-                            <div class="row gap-6">
+                            <div class="row gap-xs">
                                 <button
-                                    class="btn-secondary btn-sm btn-pill"
+                                    type="button"
+                                    class="btn-secondary btn-sm"
                                     on:click=move |_| ctx.open_modal(ActiveModal::AddTransaction {
                                         preselected_date: Some(sel_dt),
                                         existing_tx: None,
                                         initial_type: Some(TransactionType::Expense),
                                     })
                                 >
-                                    {if is_past { "Log Past Entry" } else { "+ Add Entry" }}
+                                    {if is_past { "Log past entry" } else { "+ Add entry" }}
                                 </button>
                                 <button
+                                    type="button"
                                     class="btn-icon"
-                                    title="Plan Expense for this Day"
+                                    aria-label="Plan expense for selected date"
                                     on:click=move |_| show_add_plan.set(true)
                                 >
-                                    <MatIcon name="add_task" size=18 color="var(--warning)" />
+                                    <MatIcon name="add_task" size=20 color="var(--color-warning)" />
                                 </button>
                             </div>
                         </div>
@@ -194,9 +217,9 @@ pub fn CalendarScreen() -> impl IntoView {
                             view! {
                                 <BluppEmptyState
                                     icon="event_note"
-                                    title=if is_past { "No past records" } else { "No plans set for this day" }
-                                    description=if is_past { "Forgot a receipt? Log it directly onto this date." } else { "Add a planned bill or future purchase commitment." }
-                                    action_label=if is_past { "Log Forgotten Transaction" } else { "Plan for this Day" }
+                                    title=if is_past { "No records on this date" } else { "Nothing planned for this date" }
+                                    description=if is_past { "Missed a receipt? Add it directly to this day." } else { "Add a planned bill or upcoming purchase commitment." }
+                                    action_label=if is_past { "Log past transaction" } else { "Plan for this day" }
                                     on_action=Callback::new(move |_| {
                                         if is_past {
                                             ctx.open_modal(ActiveModal::AddTransaction {
@@ -212,78 +235,88 @@ pub fn CalendarScreen() -> impl IntoView {
                             }.into_any()
                         } else {
                             view! {
-                                <div class="col gap-10">
+                                <div class="col gap-md">
                                     {(!actuals.is_empty()).then(|| view! {
-                                        <div class="col gap-8">
-                                            <div class="text-muted" style="font-size:11.5px;font-weight:700;">
-                                                {format!("ACTUAL ACTIVITY ({})", actuals.len())}
+                                        <div>
+                                            <div class="section-label">
+                                                {format!("Actual activity ({})", actuals.len())}
                                             </div>
-                                            {actuals.into_iter().map(|tx| {
-                                                let cat = s.get_category_by_id(&tx.category_id);
-                                                let amt = s.format_currency(tx.amount);
-                                                let tx_edit = tx.clone();
-                                                view! {
-                                                    <div
-                                                        class="b-card b-card-interactive row-between"
-                                                        style="padding:12px 14px;"
-                                                        on:click=move |_| ctx.open_modal(ActiveModal::AddTransaction {
-                                                            preselected_date: None,
-                                                            existing_tx: Some(tx_edit.clone()),
-                                                            initial_type: None,
-                                                        })
-                                                    >
-                                                        <div class="row gap-10">
-                                                            <div class="b-icon-tile" style=format!("width:34px;height:34px;background:{};color:#fff;", argb_to_css_hex(cat.color))>
-                                                                <MatIcon name=cat.icon size=18 />
+                                            <div class="ios-group">
+                                                {actuals.into_iter().map(|tx| {
+                                                    let cat = s.get_category_by_id(&tx.category_id);
+                                                    let amt = s.format_currency(tx.amount);
+                                                    let tx_edit = tx.clone();
+                                                    view! {
+                                                        <button
+                                                            type="button"
+                                                            class="ios-row ios-row--interactive"
+                                                            on:click=move |_| ctx.open_modal(ActiveModal::AddTransaction {
+                                                                preselected_date: None,
+                                                                existing_tx: Some(tx_edit.clone()),
+                                                                initial_type: None,
+                                                            })
+                                                        >
+                                                            <div class="ios-row-lead">
+                                                                <div class="b-icon-badge" style=format!("background:{};color:var(--color-ivory-on-dark);", argb_to_css_hex(cat.color))>
+                                                                    <MatIcon name=cat.icon size=18 />
+                                                                </div>
+                                                                <div class="min-w-0">
+                                                                    <div class="ios-row-title truncate">{tx.title}</div>
+                                                                    <div class="ios-row-sub truncate">{cat.name}</div>
+                                                                </div>
                                                             </div>
-                                                            <div>
-                                                                <div style="font-weight:700;">{tx.title}</div>
-                                                                <div class="text-muted" style="font-size:11.5px;">{cat.name}</div>
-                                                            </div>
-                                                        </div>
-                                                        <span class="tabular text-expense" style="font-weight:700;">{amt}</span>
-                                                    </div>
-                                                }
-                                            }).collect_view()}
+                                                            <span class="tabular text-expense" style="font-weight:700;font-size:var(--text-sm);">{amt}</span>
+                                                        </button>
+                                                    }
+                                                }).collect_view()}
+                                            </div>
                                         </div>
                                     })}
 
                                     {(!plans.is_empty()).then(|| view! {
-                                        <div class="col gap-8">
-                                            <div class="text-warning" style="font-size:11.5px;font-weight:700;">
-                                                {format!("PLANNED COMMITMENTS ({})", plans.len())}
+                                        <div>
+                                            <div class="section-label text-warning">
+                                                {format!("Planned commitments ({})", plans.len())}
                                             </div>
-                                            {plans.into_iter().map(|plan| {
-                                                let cat = s.get_category_by_id(&plan.category_id);
-                                                let amt = s.format_currency(plan.amount);
-                                                let pid_pay = plan.id.clone();
-                                                let pid_del = plan.id.clone();
-                                                let default_bank = s.bank_accounts.first().map(|b| b.id.clone()).unwrap_or_else(|| "mb_1".into());
-                                                view! {
-                                                    <div class="b-card row-between gap-10" style="padding:12px 14px;">
-                                                        <div class="row gap-10" style="min-width:0;flex:1;">
-                                                            <div class="b-icon-tile" style=format!("width:34px;height:34px;background:{};color:#fff;", argb_to_css_hex(cat.color))>
-                                                                <MatIcon name=cat.icon size=18 />
-                                                            </div>
-                                                            <div style="min-width:0;">
-                                                                <div style=if plan.is_paid { "font-weight:700;text-decoration:line-through;opacity:0.65;" } else { "font-weight:700;" }>
-                                                                    {plan.title}
+                                            <div class="ios-group">
+                                                {plans.into_iter().map(|plan| {
+                                                    let cat = s.get_category_by_id(&plan.category_id);
+                                                    let amt = s.format_currency(plan.amount);
+                                                    let pid_pay = plan.id.clone();
+                                                    let pid_del = plan.id.clone();
+                                                    let default_bank = s.bank_accounts.first().map(|b| b.id.clone()).unwrap_or_else(|| "mb_1".into());
+                                                    view! {
+                                                        <div class="ios-row" style="flex-wrap:wrap;">
+                                                            <div class="ios-row-lead">
+                                                                <div class="b-icon-badge" style=format!("background:{};color:var(--color-ivory-on-dark);", argb_to_css_hex(cat.color))>
+                                                                    <MatIcon name=cat.icon size=18 />
                                                                 </div>
-                                                                <div class="text-muted" style="font-size:11.5px;">
-                                                                    {plan.note.unwrap_or(cat.name)}
+                                                                <div class="min-w-0">
+                                                                    <div
+                                                                        class="ios-row-title truncate"
+                                                                        style=if plan.is_paid { "text-decoration:line-through;opacity:0.65;" } else { "" }
+                                                                    >
+                                                                        {plan.title}
+                                                                    </div>
+                                                                    <div class="ios-row-sub truncate">
+                                                                        {plan.note.unwrap_or(cat.name)}
+                                                                    </div>
                                                                 </div>
                                                             </div>
-                                                        </div>
-                                                        <div class="col" style="align-items:flex-end;gap:6px;">
-                                                            <span class="tabular text-warning" style="font-weight:800;">{amt}</span>
-                                                            <div class="row gap-6">
+                                                            <div class="row gap-xs" style="flex-shrink:0;">
+                                                                <span class="tabular text-warning" style="font-weight:700;font-size:var(--text-sm);">{amt}</span>
                                                                 {if plan.is_paid {
-                                                                    view! { <span class="text-accent" style="font-size:11px;font-weight:700;">"Paid ✅"</span> }.into_any()
+                                                                    view! {
+                                                                        <span class="b-pill b-pill--positive">
+                                                                            <MatIcon name="check" size=13 />
+                                                                            <span>"Paid"</span>
+                                                                        </span>
+                                                                    }.into_any()
                                                                 } else {
                                                                     view! {
                                                                         <button
-                                                                            class="b-pill"
-                                                                            style="background:var(--accent-tint);color:var(--accent-ink);"
+                                                                            type="button"
+                                                                            class="btn-secondary btn-sm"
                                                                             on:click=move |_| {
                                                                                 let mut res = None;
                                                                                 ctx.finance.update(|st| {
@@ -293,40 +326,45 @@ pub fn CalendarScreen() -> impl IntoView {
                                                                                     ctx.sync_plan_upsert(pl);
                                                                                     ctx.sync_tx_upsert(tx);
                                                                                     if let Some((bid, bal)) = bank_upd { ctx.sync_bank_balance(bid, bal); }
-                                                                                    ctx.toast_success("Marked paid & logged expense!");
+                                                                                    ctx.toast_success("Marked paid and logged expense.");
                                                                                 }
                                                                             }
-                                                                        >"Mark Paid"</button>
+                                                                        >"Mark paid"</button>
                                                                     }.into_any()
                                                                 }}
-                                                                <button class="text-expense" on:click=move |_| {
-                                                                    ctx.finance.update(|st| { st.delete_planned_expense(&pid_del); });
-                                                                    ctx.sync_plan_delete(pid_del.clone());
-                                                                    ctx.toast_info("Commitment deleted.");
-                                                                }>
-                                                                    <MatIcon name="delete_outline" size=17 />
+                                                                <button
+                                                                    type="button"
+                                                                    class="btn-icon"
+                                                                    aria-label="Delete planned expense"
+                                                                    on:click=move |_| {
+                                                                        ctx.finance.update(|st| { st.delete_planned_expense(&pid_del); });
+                                                                        ctx.sync_plan_delete(pid_del.clone());
+                                                                        ctx.toast_info("Commitment deleted.");
+                                                                    }
+                                                                >
+                                                                    <MatIcon name="delete_outline" size=18 color="var(--color-expense)" />
                                                                 </button>
                                                             </div>
                                                         </div>
-                                                    </div>
-                                                }
-                                            }).collect_view()}
+                                                    }
+                                                }).collect_view()}
+                                            </div>
                                         </div>
                                     })}
                                 </div>
                             }.into_any()
                         }}
-                    </div>
+                    </section>
                 }
+                })
             }}
 
-            // Upcoming Commitments This Month
-            <div>
+            // All Upcoming Unpaid Commitments
+            <section aria-label="Upcoming commitments">
                 <div class="b-section-header">
-                    <h2 class="b-section-title">"Upcoming Commitments This Month"</h2>
+                    <h2 class="b-section-title">"Upcoming commitments"</h2>
                 </div>
-                {move || {
-                    let s = ctx.finance.get();
+                {move || ctx.finance.with(|s| {
                     let unpaid: Vec<PlannedExpense> = s.planned_expenses.iter().filter(|p| !p.is_paid).cloned().collect();
                     let default_bank = s.bank_accounts.first().map(|b| b.id.clone()).unwrap_or_else(|| "mb_1".into());
                     if unpaid.is_empty() {
@@ -334,32 +372,32 @@ pub fn CalendarScreen() -> impl IntoView {
                             <BluppEmptyState
                                 icon="check_circle"
                                 title="All commitments cleared"
-                                description="Plan upcoming car services, bills, or trips ahead of time."
-                                action_label="Plan Future Expense"
+                                description="Plan upcoming bills, car servicing, or trips ahead of time."
+                                action_label="Plan expense"
                                 on_action=Callback::new(move |_| show_add_plan.set(true))
                             />
                         }.into_any()
                     } else {
                         view! {
-                            <div class="col gap-8">
+                            <div class="ios-group">
                                 {unpaid.into_iter().map(|plan| {
                                     let amt = s.format_currency(plan.amount);
                                     let pid_pay = plan.id.clone();
                                     let pid_del = plan.id.clone();
                                     let b_id = default_bank.clone();
                                     view! {
-                                        <div class="b-card row-between gap-10" style="padding:12px 14px;">
-                                            <div>
-                                                <div style="font-weight:700;">{plan.title}</div>
-                                                <div class="text-muted" style="font-size:11.5px;">
+                                        <div class="ios-row" style="flex-wrap:wrap;">
+                                            <div class="min-w-0 flex-1">
+                                                <div class="ios-row-title truncate">{plan.title}</div>
+                                                <div class="ios-row-sub">
                                                     {format!("{}/{}/{}", plan.date.day(), plan.date.month(), plan.date.year())}
                                                 </div>
                                             </div>
-                                            <div class="row gap-8">
-                                                <span class="tabular text-warning" style="font-weight:800;">{amt}</span>
+                                            <div class="row gap-xs" style="flex-shrink:0;">
+                                                <span class="tabular text-warning" style="font-weight:700;font-size:var(--text-sm);">{amt}</span>
                                                 <button
-                                                    class="b-pill"
-                                                    style="background:var(--accent-tint);color:var(--accent-ink);"
+                                                    type="button"
+                                                    class="btn-secondary btn-sm"
                                                     on:click=move |_| {
                                                         let mut res = None;
                                                         ctx.finance.update(|st| {
@@ -369,16 +407,21 @@ pub fn CalendarScreen() -> impl IntoView {
                                                             ctx.sync_plan_upsert(pl);
                                                             ctx.sync_tx_upsert(tx);
                                                             if let Some((bid, bal)) = bank_upd { ctx.sync_bank_balance(bid, bal); }
-                                                            ctx.toast_success("Marked paid & logged expense!");
+                                                            ctx.toast_success("Marked paid and logged expense.");
                                                         }
                                                     }
                                                 >"Pay"</button>
-                                                <button class="text-expense" on:click=move |_| {
-                                                    ctx.finance.update(|st| { st.delete_planned_expense(&pid_del); });
-                                                    ctx.sync_plan_delete(pid_del.clone());
-                                                    ctx.toast_info("Commitment deleted.");
-                                                }>
-                                                    <MatIcon name="delete_outline" size=17 />
+                                                <button
+                                                    type="button"
+                                                    class="btn-icon"
+                                                    aria-label="Delete commitment"
+                                                    on:click=move |_| {
+                                                        ctx.finance.update(|st| { st.delete_planned_expense(&pid_del); });
+                                                        ctx.sync_plan_delete(pid_del.clone());
+                                                        ctx.toast_info("Commitment deleted.");
+                                                    }
+                                                >
+                                                    <MatIcon name="delete_outline" size=18 color="var(--color-expense)" />
                                                 </button>
                                             </div>
                                         </div>
@@ -387,34 +430,44 @@ pub fn CalendarScreen() -> impl IntoView {
                             </div>
                         }.into_any()
                     }
-                }}
-            </div>
+                })}
+            </section>
 
-            // Add Planned Expense Modal
+            // Add Planned Expense Sheet
             <Show when=move || show_add_plan.get()>
                 <div class="modal-overlay" on:click=move |_| show_add_plan.set(false)>
-                    <div class="modal-sheet" on:click=|ev| ev.stop_propagation()>
+                    <div
+                        class="modal-sheet"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label="Plan future expense"
+                        on:click=|ev| ev.stop_propagation()
+                    >
                         <div class="sheet-grabber"></div>
-                        <div class="row-between mb-14">
-                            <div style="font-size:19px;font-weight:800;">"Plan Future Expense"</div>
-                            <button class="btn-icon" on:click=move |_| show_add_plan.set(false)><MatIcon name="close" size=18 /></button>
+                        <div class="row-between mb-md">
+                            <h2 style="font-size:var(--text-xl);font-weight:700;">"Plan future expense"</h2>
+                            <button type="button" class="btn-icon" aria-label="Close" on:click=move |_| show_add_plan.set(false)>
+                                <MatIcon name="close" size=20 />
+                            </button>
                         </div>
 
-                        <div class="grid-2 mb-12">
+                        <div class="b-segmented mb-md">
                             <button
-                                class=move || if !p_recurring.get() { "btn-accent btn-sm" } else { "btn-secondary btn-sm" }
+                                type="button"
+                                class=move || if !p_recurring.get() { "b-seg-btn equal active" } else { "b-seg-btn equal" }
                                 on:click=move |_| p_recurring.set(false)
-                            >"One-Time Bill"</button>
+                            >"One-time bill"</button>
                             <button
-                                class=move || if p_recurring.get() { "btn-accent btn-sm" } else { "btn-secondary btn-sm" }
+                                type="button"
+                                class=move || if p_recurring.get() { "b-seg-btn equal active" } else { "b-seg-btn equal" }
                                 on:click=move |_| p_recurring.set(true)
-                            >"Monthly Recurring"</button>
+                            >"Monthly recurring"</button>
                         </div>
 
-                        <div class="col gap-12 mb-16">
+                        <div class="col gap-sm mb-md">
                             <div>
                                 <label class="b-field-label">"What are you planning for?"</label>
-                                <input type="text" class="b-input" placeholder="e.g. Car Insurance, Flight, Rent"
+                                <input type="text" class="b-input" placeholder="e.g. Car insurance, flight, rent"
                                     prop:value=move || p_title.get() on:input=move |ev| p_title.set(event_target_value(&ev)) />
                             </div>
                             <div class="grid-2">
@@ -422,12 +475,12 @@ pub fn CalendarScreen() -> impl IntoView {
                                     <label class="b-field-label">"Currency"</label>
                                     <select class="b-select" prop:value=move || p_cur.get() on:change=move |ev| p_cur.set(event_target_value(&ev))>
                                         {CurrencyManager::SUPPORTED_CURRENCIES.iter().map(|c| view! {
-                                            <option value=c.code>{format!("{} {} ({})", c.flag, c.code, c.symbol)}</option>
+                                            <option value=c.code>{format!("{} ({})", c.code, c.symbol)}</option>
                                         }).collect_view()}
                                     </select>
                                 </div>
                                 <div>
-                                    <label class="b-field-label">"Estimated Amount"</label>
+                                    <label class="b-field-label">"Estimated amount"</label>
                                     <input type="number" step="0.01" class="b-input" placeholder="0.00"
                                         prop:value=move || p_amount.get() on:input=move |ev| p_amount.set(event_target_value(&ev)) />
                                 </div>
@@ -440,17 +493,17 @@ pub fn CalendarScreen() -> impl IntoView {
                                 </select>
                             </div>
                             <div>
-                                <label class="b-field-label">"Notes / Priority"</label>
+                                <label class="b-field-label">"Notes (optional)"</label>
                                 <input type="text" class="b-input" placeholder="Optional note"
                                     prop:value=move || p_note.get() on:input=move |ev| p_note.set(event_target_value(&ev)) />
                             </div>
                         </div>
 
-                        <button class="btn-accent w-full btn-pill" on:click=move |_| {
+                        <button type="button" class="btn-accent w-full" on:click=move |_| {
                             let title = p_title.get().trim().to_string();
                             let raw_amt: f64 = p_amount.get().parse().unwrap_or(0.0);
                             if title.is_empty() || raw_amt <= 0.0 {
-                                ctx.toast_error("Enter title and amount > 0.");
+                                ctx.toast_error("Enter a title and amount greater than 0.");
                                 return;
                             }
                             let base = ctx.finance.with_untracked(|s| s.base_currency.clone());
@@ -459,7 +512,7 @@ pub fn CalendarScreen() -> impl IntoView {
                             let mut note_str = p_note.get().trim().to_string();
                             if !chosen.eq_ignore_ascii_case(&base) {
                                 let extra = format!("Planned in {}", CurrencyManager::format(raw_amt, &chosen));
-                                note_str = if note_str.is_empty() { extra } else { format!("{} · {}", note_str, extra) };
+                                note_str = if note_str.is_empty() { extra } else { format!("{}, {}", note_str, extra) };
                             }
                             let plan = PlannedExpense {
                                 id: format!("plan_{}", now_epoch_millis()),
@@ -473,9 +526,9 @@ pub fn CalendarScreen() -> impl IntoView {
                             };
                             ctx.finance.update(|s| s.add_planned_expense(plan.clone()));
                             ctx.sync_plan_upsert(plan);
-                            ctx.toast_success("Planned expense saved!");
+                            ctx.toast_success("Planned expense saved.");
                             show_add_plan.set(false);
-                        }>"Save Planned Expense"</button>
+                        }>"Save planned expense"</button>
                     </div>
                 </div>
             </Show>

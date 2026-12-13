@@ -18,7 +18,7 @@ pub fn MatIcon(
     }
 }
 
-/// Editorial serif numeral with dimmed decimal fractional digits (1:1 parity with `BluppAmountText`).
+/// Editorial serif numeral with muted decimal fractional digits.
 #[component]
 pub fn AmountText(
     #[prop(into)] formatted: Signal<String>,
@@ -69,76 +69,111 @@ pub fn BluppAvatar(
 ) -> impl IntoView {
     let ctx = use_app_ctx();
     let wrap_style = format!(
-        "position:relative;width:{}px;height:{}px;border-radius:50%;cursor:{};flex-shrink:0;",
-        size,
-        size,
-        if on_click.is_some() { "pointer" } else { "default" }
+        "position:relative;width:{}px;height:{}px;border-radius:50%;flex-shrink:0;display:inline-flex;",
+        size, size
     );
-    view! {
-        <div
-            style=wrap_style
-            on:click=move |_| {
-                if let Some(cb) = on_click {
-                    cb.run(());
-                }
+
+    let avatar_state = Memo::new(move |_| {
+        ctx.finance.with(|s| {
+            let initial = s
+                .user_name
+                .trim()
+                .chars()
+                .next()
+                .map(|c| c.to_uppercase().to_string())
+                .unwrap_or_else(|| "B".to_string());
+            (
+                s.profile_image_base64.clone().filter(|x| !x.is_empty()),
+                s.avatar_type.clone(),
+                s.monogram_color_index,
+                s.avatar_preset_index,
+                initial,
+            )
+        })
+    });
+
+    let inner = move || {
+        let (img_opt, avatar_type, mono_idx, preset_idx, initial) = avatar_state.get();
+        if let Some(b64) = img_opt {
+            let src = if b64.starts_with("data:") {
+                b64
+            } else {
+                format!("data:image/png;base64,{}", b64)
+            };
+            view! {
+                <img
+                    src=src
+                    alt="Profile avatar"
+                    decoding="async"
+                    style="width:100%;height:100%;border-radius:50%;object-fit:cover;border:2px solid var(--color-accent-border);"
+                />
             }
-        >
-            {move || {
-                let s = ctx.finance.get();
-                if let Some(b64) = s.profile_image_base64.filter(|x| !x.is_empty()) {
-                    let src = if b64.starts_with("data:") {
-                        b64
-                    } else {
-                        format!("data:image/png;base64,{}", b64)
-                    };
-                    view! {
-                        <img
-                            src=src
-                            alt="Profile avatar"
-                            style="width:100%;height:100%;border-radius:50%;object-fit:cover;border:2px solid var(--accent-border);"
-                        />
-                    }.into_any()
-                } else if s.avatar_type == "monogram" {
-                    let grad = MONOGRAM_GRADIENTS[s.monogram_color_index % MONOGRAM_GRADIENTS.len()];
-                    let initial = s
-                        .user_name
-                        .trim()
-                        .chars()
-                        .next()
-                        .map(|c| c.to_uppercase().to_string())
-                        .unwrap_or_else(|| "B".to_string());
-                    let bg = format!(
-                        "width:100%;height:100%;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:{}px;background:linear-gradient(135deg,{},{});border:2px solid var(--accent-border);",
-                        (size as f64 * 0.42) as u32,
-                        argb_to_css_hex(grad.colors[0]),
-                        argb_to_css_hex(grad.colors[1])
-                    );
-                    view! { <div style=bg>{initial}</div> }.into_any()
-                } else {
-                    let preset = CHARACTER_AVATAR_PRESETS
-                        [s.avatar_preset_index % CHARACTER_AVATAR_PRESETS.len()];
-                    let bg = format!(
-                        "width:100%;height:100%;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,{},{});border:2px solid var(--accent-border);",
-                        argb_to_css_hex(preset.colors[0]),
-                        argb_to_css_hex(preset.colors[1])
-                    );
-                    view! {
-                        <div style=bg>
-                            <MatIcon name=preset.icon.to_string() size=(size as f64 * 0.48) as u32 color="#ffffff" />
-                        </div>
-                    }.into_any()
-                }
-            }}
-            {show_edit_badge.then(|| view! {
-                <div style="position:absolute;right:-2px;bottom:-2px;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--ink);display:flex;align-items:center;justify-content:center;border:2px solid var(--surface);">
-                    <MatIcon name="palette" size=12 />
+            .into_any()
+        } else if avatar_type == "monogram" {
+            let grad = MONOGRAM_GRADIENTS[mono_idx % MONOGRAM_GRADIENTS.len()];
+            let bg = format!(
+                "width:100%;height:100%;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--color-ivory-on-dark);font-size:{}px;background:linear-gradient(135deg,{},{});border:2px solid var(--color-accent-border);",
+                (size as f64 * 0.42) as u32,
+                argb_to_css_hex(grad.colors[0]),
+                argb_to_css_hex(grad.colors[1])
+            );
+            view! { <div style=bg>{initial}</div> }.into_any()
+        } else {
+            let preset = CHARACTER_AVATAR_PRESETS[preset_idx % CHARACTER_AVATAR_PRESETS.len()];
+            let bg = format!(
+                "width:100%;height:100%;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--color-ivory-on-dark);background:linear-gradient(135deg,{},{});border:2px solid var(--color-accent-border);",
+                argb_to_css_hex(preset.colors[0]),
+                argb_to_css_hex(preset.colors[1])
+            );
+            view! {
+                <div style=bg>
+                    <MatIcon
+                        name=preset.icon.to_string()
+                        size=(size as f64 * 0.48) as u32
+                        color="var(--color-ivory-on-dark)"
+                    />
                 </div>
-            })}
-        </div>
+            }
+            .into_any()
+        }
+    };
+
+    let badge = show_edit_badge.then(|| {
+        view! {
+            <span
+                aria-hidden="true"
+                style="position:absolute;right:-2px;bottom:-2px;width:24px;height:24px;border-radius:50%;background:var(--color-accent);color:var(--color-accent-ink);display:flex;align-items:center;justify-content:center;border:2px solid var(--color-paper-2);"
+            >
+                <MatIcon name="edit" size=13 />
+            </span>
+        }
+    });
+
+    if let Some(cb) = on_click {
+        view! {
+            <button
+                type="button"
+                aria-label="Customize avatar"
+                style=wrap_style
+                on:click=move |_| cb.run(())
+            >
+                {inner}
+                {badge}
+            </button>
+        }
+        .into_any()
+    } else {
+        view! {
+            <div style=wrap_style>
+                {inner}
+                {badge}
+            </div>
+        }
+        .into_any()
     }
 }
 
-/// Renders AI markdown replies safely into semantic HTML spans (strips all raw `###`, `**`).
+/// Renders AI markdown replies cleanly into semantic blocks.
 #[component]
 pub fn FormattedText(#[prop(into)] text: String) -> impl IntoView {
     let blocks = parse_formatted_blocks(&text);
@@ -160,26 +195,26 @@ pub fn FormattedText(#[prop(into)] text: String) -> impl IntoView {
     };
 
     view! {
-        <div class="col gap-6">
+        <div class="col gap-xs">
             {blocks.into_iter().map(|blk| match blk {
                 FormattedBlock::Blank => view! { <div style="height:4px;"></div> }.into_any(),
                 FormattedBlock::Heading(spans) => view! {
-                    <div style="font-size:15px;font-weight:800;line-height:1.35;">{render_spans(spans)}</div>
+                    <div style="font-size:var(--text-md);font-weight:700;line-height:1.35;">{render_spans(spans)}</div>
                 }.into_any(),
                 FormattedBlock::Bullet(spans) => view! {
-                    <div class="row gap-8" style="align-items:flex-start;">
-                        <span style="color:var(--accent-ink);font-weight:800;">"•"</span>
-                        <div style="flex:1;line-height:1.45;">{render_spans(spans)}</div>
+                    <div class="row gap-xs" style="align-items:flex-start;">
+                        <span style="color:var(--color-accent-text);font-weight:700;flex-shrink:0;" aria-hidden="true">"-"</span>
+                        <div style="flex:1;line-height:1.5;">{render_spans(spans)}</div>
                     </div>
                 }.into_any(),
                 FormattedBlock::Numbered { prefix, spans } => view! {
-                    <div class="row gap-8" style="align-items:flex-start;">
-                        <span style="color:var(--accent-ink);font-weight:700;">{prefix}</span>
-                        <div style="flex:1;line-height:1.45;">{render_spans(spans)}</div>
+                    <div class="row gap-xs" style="align-items:flex-start;">
+                        <span style="color:var(--color-accent-text);font-weight:700;flex-shrink:0;">{prefix}</span>
+                        <div style="flex:1;line-height:1.5;">{render_spans(spans)}</div>
                     </div>
                 }.into_any(),
                 FormattedBlock::Paragraph(spans) => view! {
-                    <div style="line-height:1.48;">{render_spans(spans)}</div>
+                    <p style="line-height:1.52;">{render_spans(spans)}</p>
                 }.into_any(),
             }).collect_view()}
         </div>
@@ -195,15 +230,15 @@ pub fn BluppEmptyState(
     #[prop(optional)] on_action: Option<Callback<()>>,
 ) -> impl IntoView {
     view! {
-        <div class="b-card col" style="align-items:center;text-align:center;padding:28px 20px;gap:10px;">
-            <div class="b-icon-tile" style="width:48px;height:48px;background:var(--accent-tint);color:var(--accent-ink);">
+        <div class="b-card col gap-sm" style="align-items:center;text-align:center;padding:var(--space-lg) var(--space-md);">
+            <div class="b-icon-badge b-icon-badge--accent" style="width:48px;height:48px;">
                 <MatIcon name=icon size=24 />
             </div>
-            <div style="font-size:16px;font-weight:700;">{title}</div>
-            <div class="text-sec" style="font-size:13px;max-width:340px;">{description}</div>
+            <div style="font-size:var(--text-base);font-weight:700;">{title}</div>
+            <p class="text-sec" style="font-size:var(--text-sm);max-width:36ch;">{description}</p>
             {match (action_label, on_action) {
                 (Some(lbl), Some(cb)) => Some(view! {
-                    <button class="btn-accent btn-pill mt-8" on:click=move |_| cb.run(())>
+                    <button type="button" class="btn-accent mt-xs" on:click=move |_| cb.run(())>
                         {lbl}
                     </button>
                 }),
@@ -217,7 +252,7 @@ pub fn BluppEmptyState(
 pub fn ToastHost() -> impl IntoView {
     let ctx = use_app_ctx();
     view! {
-        <div class="toast-container">
+        <div class="toast-container" role="status" aria-live="polite">
             {move || {
                 ctx.toasts.get().into_iter().map(|t| {
                     let cls = match t.kind {
@@ -232,12 +267,17 @@ pub fn ToastHost() -> impl IntoView {
                     };
                     let id = t.id;
                     view! {
-                        <div class=cls on:click=move |_| {
-                            ctx.toasts.update(|list| list.retain(|x| x.id != id));
-                        }>
+                        <button
+                            type="button"
+                            class=cls
+                            style="text-align:left;width:100%;"
+                            on:click=move |_| {
+                                ctx.toasts.update(|list| list.retain(|x| x.id != id));
+                            }
+                        >
                             <MatIcon name=icon size=18 />
-                            <span style="flex:1;">{t.text}</span>
-                        </div>
+                            <span class="flex-1">{t.text}</span>
+                        </button>
                     }
                 }).collect_view()
             }}
@@ -255,31 +295,34 @@ pub fn BluppCookieBanner() -> impl IntoView {
 
     view! {
         <Show when=move || visible.get()>
-            <div class="cookie-banner">
-                <div class="row-between gap-10">
-                    <div class="row gap-10" style="flex:1;">
-                        <MatIcon name="shield" size=20 color="var(--accent-ink)" />
-                        <span style="font-size:12.5px;font-weight:600;">
-                            "Your data stays private. No ad tracking."
+            <div class="cookie-banner" role="dialog" aria-label="Privacy preferences">
+                <div class="row-between gap-sm">
+                    <div class="row gap-sm flex-1 min-w-0">
+                        <MatIcon name="shield" size=20 color="var(--color-accent-text)" />
+                        <span style="font-size:var(--text-sm);font-weight:600;">
+                            "Blupp saves your preferences locally. No ad trackers."
                         </span>
                     </div>
                     <button
-                        class="text-muted"
-                        aria-label="Close"
+                        type="button"
+                        class="btn-icon"
+                        aria-label="Dismiss privacy notice"
                         on:click=move |_| accept(false)
                     >
                         <MatIcon name="close" size=18 />
                     </button>
                 </div>
-                <div class="row gap-10 mt-12" style="justify-content:flex-end;">
+                <div class="row gap-xs mt-sm" style="justify-content:flex-end;">
                     <button
-                        class="btn-secondary btn-sm btn-pill"
+                        type="button"
+                        class="btn-secondary btn-sm"
                         on:click=move |_| accept(false)
                     >
                         "Essential only"
                     </button>
                     <button
-                        class="btn-accent btn-sm btn-pill"
+                        type="button"
+                        class="btn-accent btn-sm"
                         on:click=move |_| accept(true)
                     >
                         "Accept"

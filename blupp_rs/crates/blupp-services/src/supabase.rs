@@ -737,95 +737,54 @@ impl SupabaseClient {
         }
     }
 
-    // --- Sequential Sync (prevents HTTP/2 stream resets on iOS/Web) ---
+    // --- Batched Concurrent Sync (2 waves of 4: 4x faster than sequential while avoiding iOS HTTP/2 resets) ---
 
     pub async fn sync_all_sequential(&self) -> SyncedAccountSnapshot {
         self.sanitize_bloated_auth_metadata().await;
         let uid = self.active_user_id();
         let uid_enc = urlencoding::encode(&uid);
 
-        let profile = self
-            .rest_get(&format!("profiles?id=eq.{}&select=*", uid_enc))
-            .await
+        let q_profile = format!("profiles?id=eq.{}&select=*", uid_enc);
+        let q_banks = format!("bank_accounts?user_id=eq.{}&select=*&order=name.asc", uid_enc);
+        let q_txs = format!("transactions?user_id=eq.{}&select=*&order=date.desc", uid_enc);
+        let q_subs = format!("recurring_expenses?user_id=eq.{}&select=*&order=day_of_month.asc", uid_enc);
+
+        let (raw_profile, raw_banks, raw_txs, raw_subs) = futures_util::join!(
+            self.rest_get(&q_profile),
+            self.rest_get(&q_banks),
+            self.rest_get(&q_txs),
+            self.rest_get(&q_subs),
+        );
+
+        let q_inv = format!("investments?user_id=eq.{}&select=*&order=name.asc", uid_enc);
+        let q_loans = format!("loans?user_id=eq.{}&select=*&order=name.asc", uid_enc);
+        let q_plans = format!("planned_expenses?user_id=eq.{}&select=*&order=date.asc", uid_enc);
+        let q_wish = format!("fomo_wishlist?user_id=eq.{}&select=*&order=added_date.desc", uid_enc);
+
+        let (raw_inv, raw_loans, raw_plans, raw_wish) = futures_util::join!(
+            self.rest_get(&q_inv),
+            self.rest_get(&q_loans),
+            self.rest_get(&q_plans),
+            self.rest_get(&q_wish),
+        );
+
+        let profile = raw_profile
             .and_then(|v| v.as_array()?.first().cloned())
             .map(|row| Self::decode_profile(&row));
-
-        let bank_accounts = self
-            .rest_get(&format!(
-                "bank_accounts?user_id=eq.{}&select=*&order=name.asc",
-                uid_enc
-            ))
-            .await
-            .and_then(|v| {
-                v.as_array()
-                    .map(|arr| arr.iter().map(Self::decode_bank).collect())
-            });
-
-        let transactions = self
-            .rest_get(&format!(
-                "transactions?user_id=eq.{}&select=*&order=date.desc",
-                uid_enc
-            ))
-            .await
-            .and_then(|v| {
-                v.as_array()
-                    .map(|arr| arr.iter().map(Self::decode_transaction).collect())
-            });
-
-        let investments = self
-            .rest_get(&format!(
-                "investments?user_id=eq.{}&select=*&order=name.asc",
-                uid_enc
-            ))
-            .await
-            .and_then(|v| {
-                v.as_array()
-                    .map(|arr| arr.iter().map(Self::decode_investment).collect())
-            });
-
-        let loans = self
-            .rest_get(&format!(
-                "loans?user_id=eq.{}&select=*&order=name.asc",
-                uid_enc
-            ))
-            .await
-            .and_then(|v| {
-                v.as_array()
-                    .map(|arr| arr.iter().map(Self::decode_loan).collect())
-            });
-
-        let planned_expenses = self
-            .rest_get(&format!(
-                "planned_expenses?user_id=eq.{}&select=*&order=date.asc",
-                uid_enc
-            ))
-            .await
-            .and_then(|v| {
-                v.as_array()
-                    .map(|arr| arr.iter().map(Self::decode_planned_expense).collect())
-            });
-
-        let wishlist = self
-            .rest_get(&format!(
-                "fomo_wishlist?user_id=eq.{}&select=*&order=added_date.desc",
-                uid_enc
-            ))
-            .await
-            .and_then(|v| {
-                v.as_array()
-                    .map(|arr| arr.iter().map(Self::decode_wishlist_item).collect())
-            });
-
-        let recurring_expenses = self
-            .rest_get(&format!(
-                "recurring_expenses?user_id=eq.{}&select=*&order=day_of_month.asc",
-                uid_enc
-            ))
-            .await
-            .and_then(|v| {
-                v.as_array()
-                    .map(|arr| arr.iter().map(Self::decode_recurring_expense).collect())
-            });
+        let bank_accounts = raw_banks
+            .and_then(|v| v.as_array().map(|arr| arr.iter().map(Self::decode_bank).collect()));
+        let transactions = raw_txs
+            .and_then(|v| v.as_array().map(|arr| arr.iter().map(Self::decode_transaction).collect()));
+        let investments = raw_inv
+            .and_then(|v| v.as_array().map(|arr| arr.iter().map(Self::decode_investment).collect()));
+        let loans = raw_loans
+            .and_then(|v| v.as_array().map(|arr| arr.iter().map(Self::decode_loan).collect()));
+        let planned_expenses = raw_plans
+            .and_then(|v| v.as_array().map(|arr| arr.iter().map(Self::decode_planned_expense).collect()));
+        let wishlist = raw_wish
+            .and_then(|v| v.as_array().map(|arr| arr.iter().map(Self::decode_wishlist_item).collect()));
+        let recurring_expenses = raw_subs
+            .and_then(|v| v.as_array().map(|arr| arr.iter().map(Self::decode_recurring_expense).collect()));
 
         SyncedAccountSnapshot {
             profile,

@@ -16,7 +16,7 @@ fn build_smooth_path(pts: &[(f64, f64)]) -> String {
     d
 }
 
-/// Pure Rust SVG 6-month dual Bezier cashflow wave chart (1:1 parity with `_WaveCashflowPainter`).
+/// Pure Rust SVG 6-month dual Bezier cashflow wave chart.
 #[component]
 pub fn SixMonthWaveChart(
     points: Signal<Vec<MonthlyFlowPoint>>,
@@ -65,12 +65,17 @@ pub fn SixMonthWaveChart(
             };
 
             view! {
-                <div class="b-card b-card-lg mt-16" style="padding:14px 12px 14px;">
-                    <svg viewBox="0 0 340 136" style="width:100%;height:136px;overflow:visible;display:block;">
+                <div class="b-card b-card-lg mt-md" style="padding:var(--space-md);">
+                    <svg
+                        viewBox="0 0 340 136"
+                        role="img"
+                        aria-label=format!("Six month cashflow trend, latest {}", callout)
+                        style="width:100%;height:136px;overflow:visible;display:block;"
+                    >
                         <defs>
                             <linearGradient id="bluppGlowCol" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="0%" stop-color="#E58545" stop-opacity="0.30" />
-                                <stop offset="100%" stop-color="#E58545" stop-opacity="0.0" />
+                                <stop offset="0%" style="stop-color:var(--color-accent);stop-opacity:0.26;" />
+                                <stop offset="100%" style="stop-color:var(--color-accent);stop-opacity:0;" />
                             </linearGradient>
                         </defs>
 
@@ -89,7 +94,7 @@ pub fn SixMonthWaveChart(
                             <path
                                 d=outcome_path
                                 fill="none"
-                                stroke="#C87860"
+                                style="stroke:var(--color-terracotta);"
                                 stroke-width="2.4"
                                 stroke-linecap="round"
                             />
@@ -99,33 +104,33 @@ pub fn SixMonthWaveChart(
                             <path
                                 d=income_path
                                 fill="none"
-                                stroke="#E58545"
+                                style="stroke:var(--color-accent);"
                                 stroke-width="2.6"
                                 stroke-linecap="round"
                             />
                         })}
 
                         {last_pt.map(|(lx, ly)| {
-                            let pill_w = (callout.len() as f64 * 6.5 + 18.0).clamp(64.0, 128.0);
+                            let pill_w = (callout.len() as f64 * 6.5 + 20.0).clamp(68.0, 132.0);
                             let pill_x = (lx - pill_w / 2.0).clamp(4.0, w - pill_w - 4.0);
                             let pill_y = (ly - 30.0).max(2.0);
                             view! {
                                 <g>
-                                    <circle cx=format!("{:.1}", lx) cy=format!("{:.1}", ly) r="7" fill="#E58545" fill-opacity="0.28" />
-                                    <circle cx=format!("{:.1}", lx) cy=format!("{:.1}", ly) r="4" fill="#FFFFFF" stroke="#E58545" stroke-width="1.5" />
+                                    <circle cx=format!("{:.1}", lx) cy=format!("{:.1}", ly) r="7" style="fill:var(--color-accent);fill-opacity:0.24;" />
+                                    <circle cx=format!("{:.1}", lx) cy=format!("{:.1}", ly) r="4" style="fill:var(--color-paper-2);stroke:var(--color-accent);" stroke-width="1.8" />
                                     <rect
                                         x=format!("{:.1}", pill_x)
                                         y=format!("{:.1}", pill_y)
                                         width=format!("{:.1}", pill_w)
                                         height="22"
-                                        rx="11"
-                                        fill="#E58545"
+                                        rx="6"
+                                        style="fill:var(--color-accent);"
                                     />
                                     <text
                                         x=format!("{:.1}", pill_x + pill_w / 2.0)
                                         y=format!("{:.1}", pill_y + 14.5)
                                         text-anchor="middle"
-                                        fill="#0B0B0D"
+                                        style="fill:var(--color-accent-ink);"
                                         font-size="10.5"
                                         font-weight="700"
                                     >
@@ -136,10 +141,14 @@ pub fn SixMonthWaveChart(
                         })}
                     </svg>
 
-                    <div class="row-between mt-8" style="padding:0 6px;">
+                    <div class="row-between mt-xs" style="padding:0 var(--space-xs);">
                         {pts.into_iter().map(|p| {
                             let cls = if p.is_current { "text-accent" } else { "text-muted" };
-                            let fw = if p.is_current { "font-size:11.5px;font-weight:700;" } else { "font-size:11.5px;font-weight:500;" };
+                            let fw = if p.is_current {
+                                "font-size:var(--text-xs);font-weight:700;"
+                            } else {
+                                "font-size:var(--text-xs);font-weight:600;"
+                            };
                             view! { <span class=cls style=fw>{p.label}</span> }
                         }).collect_view()}
                     </div>
@@ -156,7 +165,7 @@ pub struct DonutSlice {
     pub color: u32,
 }
 
-/// Pure Rust SVG category donut chart (1:1 parity with `DonutChartPainter`).
+/// Pure Rust SVG category donut chart.
 #[component]
 pub fn CategoryDonutChart(
     slices: Signal<Vec<DonutSlice>>,
@@ -194,24 +203,32 @@ pub fn CategoryDonutChart(
                 }
             }).collect_view();
 
+            let total_txt = center_total.get();
+            let count_txt = count_label.get();
+
             view! {
-                <div class="b-card b-card-lg row" style="justify-content:center;padding:24px 16px;">
+                <div class="b-card b-card-lg row" style="justify-content:center;padding:var(--space-lg) var(--space-md);">
                     <div style="position:relative;width:200px;height:200px;">
-                        <svg viewBox="0 0 200 200" style="width:200px;height:200px;display:block;">
+                        <svg
+                            viewBox="0 0 200 200"
+                            role="img"
+                            aria-label=format!("Total spent {}, {}", total_txt, count_txt)
+                            style="width:200px;height:200px;display:block;"
+                        >
                             <circle
                                 cx="100"
                                 cy="100"
                                 r=format!("{:.1}", r)
                                 fill="none"
-                                stroke="var(--surface-light)"
+                                style="stroke:var(--color-paper-3);"
                                 stroke-width="20"
                             />
                             {segments}
                         </svg>
-                        <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;">
-                            <span class="text-muted" style="font-size:11px;">"Total spent"</span>
-                            <span class="serif-num" style="font-size:19px;margin-top:2px;">{center_total.get()}</span>
-                            <span class="text-sec" style="font-size:10.5px;margin-top:2px;">{count_label.get()}</span>
+                        <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:var(--space-md);">
+                            <span class="text-muted" style="font-size:var(--text-xs);">"Total spent"</span>
+                            <span class="serif-num" style="font-size:20px;margin-top:2px;">{total_txt}</span>
+                            <span class="text-sec" style="font-size:var(--text-xs);margin-top:2px;">{count_txt}</span>
                         </div>
                     </div>
                 </div>
@@ -227,30 +244,35 @@ pub fn WeeklyIntensityBars(daily: [f64; 7]) -> impl IntoView {
     let max_val = daily.iter().copied().fold(0.0_f64, f64::max);
 
     view! {
-        <div class="mt-12 mb-12">
-            <div class="text-muted mb-8" style="font-size:10px;font-weight:700;letter-spacing:0.08em;">
-                "7-DAY SPENDING INTENSITY"
+        <div class="mt-sm mb-sm">
+            <div class="text-muted mb-xs" style="font-size:var(--text-xs);font-weight:600;">
+                "Daily spending intensity"
             </div>
-            <div class="row" style="align-items:flex-end;gap:8px;height:56px;">
+            <div class="row gap-xs" style="align-items:flex-end;height:56px;">
                 {daily.into_iter().enumerate().map(|(i, val)| {
-                    let h = if max_val > 0.0 && val > 0.0 {
-                        ((val / max_val) * 38.0).clamp(5.0, 38.0)
+                    let scale = if max_val > 0.0 && val > 0.0 {
+                        (val / max_val).clamp(0.14, 1.0)
                     } else {
-                        4.0
+                        0.12
                     };
                     let is_peak = max_val > 0.0 && (val - max_val).abs() < 0.01;
                     let bg = if is_peak {
-                        "var(--expense)"
+                        "var(--color-expense)"
                     } else if val > 0.0 {
-                        "var(--accent)"
+                        "var(--color-accent)"
                     } else {
-                        "var(--surface-light)"
+                        "var(--color-paper-3)"
                     };
-                    let bar_style = format!("width:100%;height:{:.1}px;border-radius:6px;background:{};transition:height 260ms var(--ease-out);", h, bg);
+                    let bar_style = format!(
+                        "width:100%;height:38px;border-radius:var(--radius-xs);background:{};transform-origin:bottom;transform:scaleY({:.3});transition:transform var(--dur-long) var(--ease-out);",
+                        bg, scale
+                    );
                     view! {
-                        <div class="col" style="flex:1;align-items:center;gap:4px;">
-                            <div style=bar_style title=format!("{:.2}", val)></div>
-                            <span class="text-muted" style="font-size:10px;font-weight:600;">{LABELS[i]}</span>
+                        <div class="col gap-2xs flex-1" style="align-items:center;">
+                            <div style="width:100%;height:38px;display:flex;align-items:flex-end;" title=format!("{:.2}", val)>
+                                <div style=bar_style></div>
+                            </div>
+                            <span class="text-muted" style="font-size:var(--text-xs);font-weight:600;">{LABELS[i]}</span>
                         </div>
                     }
                 }).collect_view()}

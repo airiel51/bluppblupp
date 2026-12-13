@@ -6,7 +6,7 @@ use blupp_core::*;
 use chrono::{Datelike, Duration};
 use leptos::prelude::*;
 
-/// Home Dashboard Screen (`home_screen.dart`).
+/// Home Dashboard Screen.
 #[component]
 pub fn HomeScreen() -> impl IntoView {
     let ctx = use_app_ctx();
@@ -20,7 +20,6 @@ pub fn HomeScreen() -> impl IntoView {
         #[cfg(target_arch = "wasm32")]
         {
             wasm_bindgen_futures::spawn_local(async move {
-                // Attempt WebAuthn if available, otherwise reveal gracefully for web desktop browsers
                 let authed = blupp_services::web_bridge::authenticate_face_id().await;
                 let _ = authed;
                 ctx.finance.update(|s| s.is_net_worth_hidden = false);
@@ -34,53 +33,60 @@ pub fn HomeScreen() -> impl IntoView {
 
     view! {
         <div class="blupp-page">
-            // Top Editorial Header
-            <div class="row-between mb-16">
-                <button
-                    class="btn-icon"
-                    title="Menu"
-                    on:click=move |_| ctx.open_modal(ActiveModal::MobileMenu)
-                >
-                    <MatIcon name="workspaces" size=19 />
-                </button>
-
-                <button
-                    class="row gap-6"
-                    style="background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;"
-                    on:click=move |_| ctx.open_modal(ActiveModal::NetWorthFormula)
-                >
-                    <span>"All Wallets"</span>
-                    <MatIcon name="unfold_more" size=16 color="var(--text-muted)" />
-                </button>
-
-                <div class="row gap-8">
+            // Top Utility Bar
+            <div class="row-between gap-sm mb-md">
+                <div class="row gap-xs">
                     <button
+                        type="button"
                         class="btn-icon"
-                        title="Search (Ctrl+K)"
-                        on:click=move |_| ctx.open_modal(ActiveModal::Search)
+                        aria-label="Open menu"
+                        on:click=move |_| ctx.open_modal(ActiveModal::MobileMenu)
                     >
-                        <MatIcon name="search" size=19 />
+                        <MatIcon name="workspaces" size=20 />
                     </button>
                     <button
+                        type="button"
+                        class="filter-chip"
+                        on:click=move |_| ctx.open_modal(ActiveModal::NetWorthFormula)
+                    >
+                        <span>"All wallets"</span>
+                        <MatIcon name="unfold_more" size=16 color="var(--color-muted)" />
+                    </button>
+                </div>
+
+                <div class="row gap-xs">
+                    <button
+                        type="button"
+                        class="btn-icon"
+                        aria-label="Search transactions"
+                        on:click=move |_| ctx.open_modal(ActiveModal::Search)
+                    >
+                        <MatIcon name="search" size=20 />
+                    </button>
+                    <button
+                        type="button"
                         class="kamalia-avatar-wrap"
-                        style="width:42px;height:42px;"
-                        title="Kamalia AI Advisor"
+                        style="width:44px;height:44px;"
+                        aria-label="Open Kamalia advisor"
                         on:click=move |_| ctx.open_overlay(ActiveOverlay::Fomo)
                     >
-                        <img src="/assets/images/ai_advisor_cat.jpg" alt="AI Advisor" class="kamalia-avatar-img" />
+                        <img
+                            src="/assets/images/ai_advisor_cat.jpg"
+                            alt="Kamalia advisor"
+                            class="kamalia-avatar-img"
+                        />
                     </button>
                 </div>
             </div>
 
             <div class="home-grid">
                 // LEFT COLUMN
-                <div>
+                <div class="min-w-0">
                     // Net Worth Hero Card
-                    {move || {
-                        let s = ctx.finance.get();
+                    {move || ctx.finance.with(|s| {
                         let hidden = s.is_net_worth_hidden;
                         let nw_fmt = if hidden {
-                            "••••••••••".to_string()
+                            "Hidden".to_string()
                         } else {
                             s.format_currency(s.total_net_worth())
                         };
@@ -92,102 +98,122 @@ pub fn HomeScreen() -> impl IntoView {
                             0.0
                         };
                         let pos = growth >= 0.0;
-                        let mask = |v: f64| if hidden { "••••".to_string() } else { s.format_currency(v) };
+                        let mask = |v: f64| {
+                            if hidden {
+                                "Hidden".to_string()
+                            } else {
+                                s.format_currency(v)
+                            }
+                        };
 
                         view! {
-                            <div class="b-card b-card-lg mb-16" style="padding:20px;">
-                                <div class="row-between mb-6">
-                                    <span class="text-muted" style="font-size:13px;font-weight:600;">"Net Worth"</span>
+                            <section class="b-card-hero mb-md" aria-label="Net worth overview">
+                                <div class="row-between mb-xs">
+                                    <span class="text-muted" style="font-size:var(--text-sm);font-weight:600;">
+                                        "Net worth"
+                                    </span>
                                     <button
-                                        class="row gap-6 text-muted"
-                                        style="font-size:12px;"
+                                        type="button"
+                                        class="btn-icon"
+                                        aria-label=if hidden { "Show net worth" } else { "Hide net worth" }
                                         on:click=toggle_net_worth
                                     >
-                                        <MatIcon name=if hidden { "visibility_off" } else { "visibility" } size=18 />
+                                        <MatIcon name=if hidden { "visibility_off" } else { "visibility" } size=19 />
                                     </button>
                                 </div>
 
-                                <div class="row-between gap-10" style="align-items:baseline;cursor:pointer;" on:click=toggle_net_worth>
-                                    <AmountText formatted=Signal::derive(move || nw_fmt.clone()) size=34 />
-                                    <span
-                                        class="b-pill"
-                                        style=if pos {
-                                            "background:var(--accent-tint);color:var(--accent-ink);"
-                                        } else {
-                                            "background:rgba(224,102,82,0.16);color:var(--expense);"
-                                        }
+                                <div class="row-between gap-sm" style="align-items:baseline;flex-wrap:wrap;">
+                                    <button
+                                        type="button"
+                                        style="text-align:left;"
+                                        aria-label="Toggle balance visibility"
+                                        on:click=toggle_net_worth
                                     >
-                                        <MatIcon name=if pos { "north_east" } else { "south_east" } size=13 />
-                                        {format!("{:+.1}%", growth)}
+                                        <AmountText formatted=Signal::derive(move || nw_fmt.clone()) size=36 />
+                                    </button>
+                                    <span class=if pos { "b-pill b-pill--accent" } else { "b-pill b-pill--expense" }>
+                                        <MatIcon name=if pos { "north_east" } else { "south_east" } size=14 />
+                                        <span>{format!("{:+.1}%", growth)}</span>
                                     </span>
                                 </div>
 
-                                <div class="divider"></div>
-                                <div class="grid-4" style="gap:6px;">
-                                    <div>
-                                        <div class="text-muted" style="font-size:10.5px;">"Banks"</div>
-                                        <div class="tabular truncate" style="font-size:12.5px;font-weight:700;">{mask(s.total_bank_balance())}</div>
+                                // 4-Cell Hairline Stat Strip
+                                <div class="stat-strip">
+                                    <div class="stat-cell">
+                                        <div class="text-muted" style="font-size:var(--text-xs);">"Banks"</div>
+                                        <div class="tabular truncate mt-xs" style="font-size:var(--text-sm);font-weight:700;">
+                                            {mask(s.total_bank_balance())}
+                                        </div>
                                     </div>
-                                    <div>
-                                        <div class="text-muted" style="font-size:10.5px;">"Spending"</div>
-                                        <div class="tabular truncate" style="font-size:12.5px;font-weight:700;">{mask(s.spending_balance_left())}</div>
+                                    <div class="stat-cell">
+                                        <div class="text-muted" style="font-size:var(--text-xs);">"Spending left"</div>
+                                        <div class="tabular truncate mt-xs" style="font-size:var(--text-sm);font-weight:700;">
+                                            {mask(s.spending_balance_left())}
+                                        </div>
                                     </div>
-                                    <div>
-                                        <div class="text-muted" style="font-size:10.5px;">"Invested"</div>
-                                        <div class="tabular truncate" style="font-size:12.5px;font-weight:700;">{mask(s.total_investments_and_savings())}</div>
+                                    <div class="stat-cell">
+                                        <div class="text-muted" style="font-size:var(--text-xs);">"Invested"</div>
+                                        <div class="tabular truncate mt-xs" style="font-size:var(--text-sm);font-weight:700;">
+                                            {mask(s.total_investments_and_savings())}
+                                        </div>
                                     </div>
-                                    <div>
-                                        <div class="text-muted" style="font-size:10.5px;">"Loans"</div>
-                                        <div class="tabular truncate text-expense" style="font-size:12.5px;font-weight:700;">
-                                            {if hidden { "••••".into() } else { format!("-{}", s.format_currency(s.total_loans())) }}
+                                    <div class="stat-cell">
+                                        <div class="text-muted" style="font-size:var(--text-xs);">"Loans"</div>
+                                        <div class="tabular truncate text-expense mt-xs" style="font-size:var(--text-sm);font-weight:700;">
+                                            {if hidden {
+                                                "Hidden".into()
+                                            } else {
+                                                format!("-{}", s.format_currency(s.total_loans()))
+                                            }}
                                         </div>
                                     </div>
                                 </div>
-                            </div>
+                            </section>
                         }
-                    }}
+                    })}
 
                     // Safe-to-Spend Daily Allowance Card
                     <AiSafeToSpendCard />
 
-                    // 2-Column Bento Leather Wallet
+                    // 2-Column Editorial Bento Wallet
                     <BluppLeatherWallet on_open_accounts=open_wallet />
 
-                    // 3 Stacked Tilted Allocation Tiles
+                    // 3-Tile Allocation Strip
                     <BluppAccountTilesStrip on_open_accounts=open_wallet />
 
-                    // Action Strip
-                    <div class="grid-2 mb-16">
+                    // Quick Action Row
+                    <div class="grid-2 mb-lg">
                         <button
-                            class="btn-secondary btn-pill"
+                            type="button"
+                            class="btn-secondary"
                             on:click=move |_| ctx.open_modal(ActiveModal::AiReceiptScanner)
                         >
-                            <MatIcon name="document_scanner" size=18 color="var(--accent-ink)" />
-                            "Scan receipt"
+                            <MatIcon name="document_scanner" size=18 color="var(--color-accent-text)" />
+                            <span>"Scan receipt"</span>
                         </button>
                         <button
-                            class="btn-secondary btn-pill"
+                            type="button"
+                            class="btn-secondary"
                             on:click=move |_| ctx.open_overlay(ActiveOverlay::Fomo)
                         >
-                            <MatIcon name="psychology_alt" size=18 color="var(--accent-rose)" />
-                            "Spending check"
+                            <MatIcon name="psychology_alt" size=18 color="var(--color-terracotta)" />
+                            <span>"Spending check"</span>
                         </button>
                     </div>
 
                     // Coming Up (7-day Planned Bills)
-                    <div class="mb-16">
+                    <section class="mb-lg" aria-label="Upcoming bills">
                         <div class="b-section-header">
                             <h2 class="b-section-title">"Coming up"</h2>
                             <button
-                                class="text-accent"
-                                style="font-size:13px;font-weight:700;"
+                                type="button"
+                                class="btn-link"
                                 on:click=move |_| ctx.open_overlay(ActiveOverlay::Calendar)
                             >
                                 "Open plan"
                             </button>
                         </div>
-                        {move || {
-                            let s = ctx.finance.get();
+                        {move || ctx.finance.with(|s| {
                             let today = now_local().date();
                             let end = today + Duration::days(7);
                             let upcoming: Vec<PlannedExpense> = s
@@ -198,160 +224,184 @@ pub fn HomeScreen() -> impl IntoView {
                                 .collect();
                             if upcoming.is_empty() {
                                 view! {
-                                    <div
-                                        class="b-card b-card-interactive row-between"
-                                        on:click=move |_| ctx.open_overlay(ActiveOverlay::Calendar)
-                                    >
-                                        <div class="row gap-12">
-                                            <div class="b-icon-tile" style="width:38px;height:38px;background:var(--accent-tint);color:var(--accent-ink);">
-                                                <MatIcon name="event_available" size=20 />
+                                    <div class="ios-group">
+                                        <button
+                                            type="button"
+                                            class="ios-row ios-row--interactive"
+                                            on:click=move |_| ctx.open_overlay(ActiveOverlay::Calendar)
+                                        >
+                                            <div class="ios-row-lead">
+                                                <div class="b-icon-badge b-icon-badge--accent">
+                                                    <MatIcon name="event_available" size=19 />
+                                                </div>
+                                                <div class="min-w-0">
+                                                    <div class="ios-row-title">"Nothing due this week"</div>
+                                                    <div class="ios-row-sub">"Schedule an upcoming bill or planned purchase."</div>
+                                                </div>
                                             </div>
-                                            <div>
-                                                <div style="font-weight:700;">"Nothing due this week"</div>
-                                                <div class="text-muted" style="font-size:12px;">"Plan a bill or purchase before it happens."</div>
-                                            </div>
-                                        </div>
-                                        <MatIcon name="chevron_right" size=18 color="var(--text-muted)" />
+                                            <MatIcon name="chevron_right" size=19 color="var(--color-muted)" />
+                                        </button>
                                     </div>
                                 }.into_any()
                             } else {
                                 let extra = upcoming.len().saturating_sub(3);
                                 let total_wk: f64 = upcoming.iter().map(|p| p.amount).sum();
                                 view! {
-                                    <div class="b-card col gap-10">
+                                    <div class="ios-group">
                                         {upcoming.into_iter().take(3).map(|p| {
                                             let amt = s.format_currency(p.amount);
                                             let sub = format!(
-                                                "{}/{} • {}",
+                                                "{}/{}, {}",
                                                 p.date.day(),
                                                 p.date.month(),
                                                 if p.is_recurring { "Recurring" } else { "One-off" }
                                             );
                                             view! {
-                                                <div class="row-between">
-                                                    <div class="row gap-10">
-                                                        <div class="b-icon-tile" style="width:34px;height:34px;background:rgba(240,162,75,0.16);color:var(--warning);">
-                                                            <MatIcon name="event" size=17 />
+                                                <div class="ios-row">
+                                                    <div class="ios-row-lead">
+                                                        <div class="b-icon-badge b-icon-badge--warning">
+                                                            <MatIcon name="event" size=18 />
                                                         </div>
-                                                        <div>
-                                                            <div style="font-size:13.5px;font-weight:700;">{p.title}</div>
-                                                            <div class="text-muted" style="font-size:11.5px;">{sub}</div>
+                                                        <div class="min-w-0">
+                                                            <div class="ios-row-title truncate">{p.title}</div>
+                                                            <div class="ios-row-sub">{sub}</div>
                                                         </div>
                                                     </div>
-                                                    <span class="tabular text-warning" style="font-weight:700;">{amt}</span>
+                                                    <span class="tabular text-warning" style="font-weight:700;font-size:var(--text-sm);">
+                                                        {amt}
+                                                    </span>
                                                 </div>
                                             }
                                         }).collect_view()}
                                         {(extra > 0).then(|| view! {
-                                            <div class="row-between text-muted" style="font-size:12px;border-top:1px solid var(--border-soft);padding-top:8px;">
-                                                <span>{format!("+{} more this week", extra)}</span>
-                                                <span class="tabular" style="font-weight:700;">{s.format_currency(total_wk)}</span>
-                                            </div>
+                                            <button
+                                                type="button"
+                                                class="ios-row ios-row--interactive"
+                                                on:click=move |_| ctx.open_overlay(ActiveOverlay::Calendar)
+                                            >
+                                                <span class="text-muted" style="font-size:var(--text-sm);font-weight:600;">
+                                                    {format!("{} more due this week", extra)}
+                                                </span>
+                                                <span class="tabular" style="font-size:var(--text-sm);font-weight:700;">
+                                                    {s.format_currency(total_wk)}
+                                                </span>
+                                            </button>
                                         })}
                                     </div>
                                 }.into_any()
                             }
-                        }}
-                    </div>
+                        })}
+                    </section>
                 </div>
 
                 // RIGHT COLUMN
-                <div>
-                    // Accounts Overview Card
-                    <div class="mb-16">
+                <div class="min-w-0">
+                    // Accounts Overview
+                    <section class="mb-lg" aria-label="Accounts overview">
                         <div class="b-section-header">
                             <h2 class="b-section-title">"Accounts"</h2>
                             <button
-                                class="text-accent"
-                                style="font-size:13px;font-weight:700;"
+                                type="button"
+                                class="btn-link"
                                 on:click=move |_| ctx.open_overlay(ActiveOverlay::Wallet)
                             >
                                 "Manage"
                             </button>
                         </div>
-                        {move || {
-                            let s = ctx.finance.get();
+                        {move || ctx.finance.with(|s| {
                             view! {
-                                <div
-                                    class="b-card b-card-lg b-card-interactive"
+                                <button
+                                    type="button"
+                                    class="b-card b-card-lg b-card-interactive w-full"
+                                    style="text-align:left;"
                                     on:click=move |_| ctx.open_overlay(ActiveOverlay::Wallet)
                                 >
-                                    <div class="row-between mb-12">
-                                        <div class="row gap-10">
-                                            <div class="b-icon-tile" style="width:40px;height:40px;background:var(--accent-tint);color:var(--accent-ink);">
+                                    <div class="row-between">
+                                        <div class="row gap-sm">
+                                            <div class="b-icon-badge b-icon-badge--accent" style="width:40px;height:40px;">
                                                 <MatIcon name="account_balance_wallet" size=20 />
                                             </div>
                                             <div>
-                                                <div class="text-muted" style="font-size:11.5px;">"In banks"</div>
-                                                <div class="serif-num" style="font-size:22px;">{s.format_currency(s.total_bank_balance())}</div>
+                                                <div class="text-muted" style="font-size:var(--text-xs);">"Cash in banks"</div>
+                                                <div class="serif-num" style="font-size:22px;">
+                                                    {s.format_currency(s.total_bank_balance())}
+                                                </div>
                                             </div>
                                         </div>
-                                        <MatIcon name="chevron_right" size=20 color="var(--text-muted)" />
+                                        <MatIcon name="chevron_right" size=20 color="var(--color-muted)" />
                                     </div>
-                                    <div class="grid-3" style="border-top:1px solid var(--border-soft);padding-top:12px;">
-                                        <div>
-                                            <div class="tabular" style="font-weight:700;">{format!("{} bank(s)", s.bank_accounts.len())}</div>
-                                            <div class="text-muted" style="font-size:11px;">"Linked"</div>
-                                        </div>
-                                        <div>
-                                            <div class="tabular text-emerald" style="font-weight:700;">{s.format_currency(s.total_investments_and_savings())}</div>
-                                            <div class="text-muted" style="font-size:11px;">"Investments"</div>
-                                        </div>
-                                        <div>
-                                            <div class="tabular text-expense" style="font-weight:700;">{format!("-{}", s.format_currency(s.total_loans()))}</div>
-                                            <div class="text-muted" style="font-size:11px;">"Loans"</div>
-                                        </div>
-                                    </div>
-                                </div>
-                            }
-                        }}
-                    </div>
 
-                    // Subscriptions Quick Shortcut Banner
-                    <div
-                        class="b-card b-card-interactive row-between mb-16"
-                        style="padding:14px 16px;"
-                        on:click=move |_| ctx.open_overlay(ActiveOverlay::Subscriptions)
-                    >
-                        <div class="row gap-12">
-                            <div class="b-icon-tile" style="width:38px;height:38px;background:var(--accent-tint);color:var(--accent-ink);">
-                                <MatIcon name="event_repeat" size=20 />
-                            </div>
-                            <div>
-                                <div style="font-weight:700;">"Monthly Subscriptions"</div>
-                                <div class="text-muted" style="font-size:12px;">
-                                    {move || ctx.finance.with(|s| format!(
-                                        "{} active · {} / month",
-                                        s.active_recurring_expenses().len(),
-                                        s.format_currency(s.monthly_recurring_total())
-                                    ))}
+                                    <div class="stat-strip-3">
+                                        <div class="stat-cell">
+                                            <div class="tabular" style="font-size:var(--text-sm);font-weight:700;">
+                                                {format!("{} banks", s.bank_accounts.len())}
+                                            </div>
+                                            <div class="text-muted" style="font-size:var(--text-xs);">"Linked"</div>
+                                        </div>
+                                        <div class="stat-cell">
+                                            <div class="tabular text-positive truncate" style="font-size:var(--text-sm);font-weight:700;">
+                                                {s.format_currency(s.total_investments_and_savings())}
+                                            </div>
+                                            <div class="text-muted" style="font-size:var(--text-xs);">"Investments"</div>
+                                        </div>
+                                        <div class="stat-cell">
+                                            <div class="tabular text-expense truncate" style="font-size:var(--text-sm);font-weight:700;">
+                                                {format!("-{}", s.format_currency(s.total_loans()))}
+                                            </div>
+                                            <div class="text-muted" style="font-size:var(--text-xs);">"Loans"</div>
+                                        </div>
+                                    </div>
+                                </button>
+                            }
+                        })}
+                    </section>
+
+                    // Subscriptions Row
+                    <div class="ios-group mb-lg">
+                        <button
+                            type="button"
+                            class="ios-row ios-row--interactive"
+                            on:click=move |_| ctx.open_overlay(ActiveOverlay::Subscriptions)
+                        >
+                            <div class="ios-row-lead">
+                                <div class="b-icon-badge b-icon-badge--accent">
+                                    <MatIcon name="event_repeat" size=20 />
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="ios-row-title">"Monthly subscriptions"</div>
+                                    <div class="ios-row-sub">
+                                        {move || ctx.finance.with(|s| format!(
+                                            "{} active, {} per month",
+                                            s.active_recurring_expenses().len(),
+                                            s.format_currency(s.monthly_recurring_total())
+                                        ))}
+                                    </div>
                                 </div>
                             </div>
-                        </div>
-                        <MatIcon name="chevron_right" size=18 color="var(--text-muted)" />
+                            <MatIcon name="chevron_right" size=19 color="var(--color-muted)" />
+                        </button>
                     </div>
 
                     // Latest Transactions (Top 4)
-                    <div>
+                    <section aria-label="Latest transactions">
                         <div class="b-section-header">
-                            <h2 class="b-section-title">"Latest Transactions"</h2>
+                            <h2 class="b-section-title">"Latest transactions"</h2>
                             <button
-                                class="text-accent"
-                                style="font-size:13px;font-weight:700;"
+                                type="button"
+                                class="btn-link"
                                 on:click=move |_| ctx.open_tab(AppTab::Tracking)
                             >
                                 "View all"
                             </button>
                         </div>
-                        {move || {
-                            let s = ctx.finance.get();
+                        {move || ctx.finance.with(|s| {
                             if s.transactions.is_empty() {
                                 view! {
                                     <BluppEmptyState
                                         icon="receipt_long"
                                         title="No transactions yet"
-                                        description="Tap the + button below to log your first expense or income."
-                                        action_label="Add Transaction"
+                                        description="Add your first expense or income entry to start tracking."
+                                        action_label="Add transaction"
                                         on_action=Callback::new(move |_| ctx.open_modal(ActiveModal::AddTransaction {
                                             preselected_date: None,
                                             existing_tx: None,
@@ -362,12 +412,12 @@ pub fn HomeScreen() -> impl IntoView {
                             } else {
                                 let top4: Vec<TransactionItem> = s.transactions.iter().take(4).cloned().collect();
                                 view! {
-                                    <div class="b-card col gap-12" style="padding:14px 16px;">
+                                    <div class="ios-group">
                                         {top4.into_iter().map(|tx| {
                                             let cat = s.get_category_by_id(&tx.category_id);
                                             let is_tf = s.is_transfer_or_top_up(&tx);
                                             let signed = if is_tf {
-                                                format!("⇄ {}", s.format_currency(tx.amount))
+                                                s.format_currency(tx.amount)
                                             } else if tx.tx_type == TransactionType::Expense {
                                                 format!("-{}", s.format_currency(tx.amount))
                                             } else {
@@ -376,7 +426,7 @@ pub fn HomeScreen() -> impl IntoView {
                                             let amt_cls = if is_tf {
                                                 "tabular text-transfer"
                                             } else if tx.tx_type == TransactionType::Income {
-                                                "tabular text-accent"
+                                                "tabular text-positive"
                                             } else {
                                                 "tabular"
                                             };
@@ -384,29 +434,33 @@ pub fn HomeScreen() -> impl IntoView {
                                             let tx_id_del = tx.id.clone();
                                             let color_hex = argb_to_css_hex(cat.color);
                                             view! {
-                                                <div class="row-between gap-10">
-                                                    <div
-                                                        class="row gap-10"
-                                                        style="flex:1;min-width:0;cursor:pointer;"
+                                                <div class="ios-row">
+                                                    <button
+                                                        type="button"
+                                                        class="ios-row-lead"
+                                                        style="text-align:left;"
                                                         on:click=move |_| ctx.open_modal(ActiveModal::AddTransaction {
                                                             preselected_date: None,
                                                             existing_tx: Some(tx_edit.clone()),
                                                             initial_type: None,
                                                         })
                                                     >
-                                                        <div class="b-icon-tile" style=format!("width:38px;height:38px;background:{};color:#fff;", color_hex)>
-                                                            <MatIcon name=cat.icon size=19 />
+                                                        <div class="b-icon-badge" style=format!("background:{};color:var(--color-ivory-on-dark);", color_hex)>
+                                                            <MatIcon name=cat.icon size=18 />
                                                         </div>
-                                                        <div style="min-width:0;">
-                                                            <div class="truncate" style="font-size:13.5px;font-weight:700;">{tx.title}</div>
-                                                            <div class="text-muted" style="font-size:11.5px;">{cat.name}</div>
+                                                        <div class="min-w-0">
+                                                            <div class="ios-row-title truncate">{tx.title}</div>
+                                                            <div class="ios-row-sub truncate">{cat.name}</div>
                                                         </div>
-                                                    </div>
-                                                    <div class="row gap-8">
-                                                        <span class=amt_cls style="font-size:13.5px;font-weight:700;">{signed}</span>
+                                                    </button>
+                                                    <div class="row gap-xs" style="flex-shrink:0;">
+                                                        <span class=amt_cls style="font-size:var(--text-sm);font-weight:700;">
+                                                            {signed}
+                                                        </span>
                                                         <button
-                                                            class="text-muted"
-                                                            title="Delete"
+                                                            type="button"
+                                                            class="btn-icon"
+                                                            aria-label="Delete transaction"
                                                             on:click=move |_| {
                                                                 let mut bank_upd = None;
                                                                 ctx.finance.update(|st| {
@@ -430,8 +484,8 @@ pub fn HomeScreen() -> impl IntoView {
                                     </div>
                                 }.into_any()
                             }
-                        }}
-                    </div>
+                        })}
+                    </section>
                 </div>
             </div>
         </div>
@@ -453,13 +507,12 @@ enum WalletSubDialog {
     LoanPaydown(LoanItem),
 }
 
-/// Pushed Full Wallet Management Screen: Banks, Transfers, Investments & Savings, Loans & Liabilities.
+/// Full Wallet Management Screen: Banks, Transfers, Investments and Savings, Loans and Liabilities.
 #[component]
 pub fn WalletScreen() -> impl IntoView {
     let ctx = use_app_ctx();
     let sub = RwSignal::new(WalletSubDialog::None);
 
-    // Reusable form signals for subdialogs
     let f_name = RwSignal::new(String::new());
     let f_sub = RwSignal::new(String::new());
     let f_amount = RwSignal::new(String::new());
@@ -473,49 +526,63 @@ pub fn WalletScreen() -> impl IntoView {
         f_sub.set(String::new());
         f_amount.set(String::new());
         f_extra.set(String::new());
-        let first_b = ctx.finance.with_untracked(|s| s.bank_accounts.first().map(|b| b.id.clone()).unwrap_or_default());
-        let second_b = ctx.finance.with_untracked(|s| s.bank_accounts.get(1).map(|b| b.id.clone()).unwrap_or_default());
+        let first_b = ctx
+            .finance
+            .with_untracked(|s| s.bank_accounts.first().map(|b| b.id.clone()).unwrap_or_default());
+        let second_b = ctx
+            .finance
+            .with_untracked(|s| s.bank_accounts.get(1).map(|b| b.id.clone()).unwrap_or_default());
         f_bank1.set(first_b);
         f_bank2.set(second_b);
     };
 
     view! {
         <div class="blupp-page-narrow">
-            <div class="row-between mb-16">
-                <div class="row gap-10">
-                    <button class="btn-icon" on:click=move |_| ctx.close_overlay()>
+            <div class="row-between gap-sm mb-lg">
+                <div class="row gap-sm min-w-0">
+                    <button
+                        type="button"
+                        class="btn-icon"
+                        aria-label="Back"
+                        on:click=move |_| ctx.close_overlay()
+                    >
                         <MatIcon name="arrow_back" size=20 />
                     </button>
-                    <div>
-                        <div style="font-size:24px;font-weight:800;letter-spacing:-0.03em;">"Wallet"</div>
-                        <div class="text-muted" style="font-size:12px;">"Banks, investments, loans & transfers"</div>
+                    <div class="min-w-0">
+                        <h1 style="font-size:var(--text-2xl);font-weight:700;letter-spacing:-0.025em;">"Wallet"</h1>
+                        <p class="text-muted" style="font-size:var(--text-sm);">
+                            "Banks, investments, loans, and transfers"
+                        </p>
                     </div>
                 </div>
                 {move || (ctx.finance.with(|s| s.bank_accounts.len() >= 2)).then(|| view! {
                     <button
-                        class="btn-secondary btn-sm btn-pill"
+                        type="button"
+                        class="btn-secondary btn-sm"
                         on:click=move |_| { reset_fields(); sub.set(WalletSubDialog::TransferBanks); }
                     >
-                        <MatIcon name="swap_horiz" size=16 color="var(--transfer)" />
-                        "Transfer"
+                        <MatIcon name="swap_horiz" size=17 color="var(--color-transfer)" />
+                        <span>"Transfer"</span>
                     </button>
                 })}
             </div>
 
             // A. Bank Accounts + Interactive Card Deck
-            <div class="mb-20">
+            <section class="mb-lg" aria-label="Bank accounts">
                 <div class="b-section-header">
                     <div>
-                        <h2 class="b-section-title">"Bank Accounts"</h2>
+                        <h2 class="b-section-title">"Bank accounts"</h2>
                         <div class="b-section-subtitle">
-                            {move || ctx.finance.with(|s| format!("Total in Banks: {}", s.format_currency(s.total_bank_balance())))}
+                            {move || ctx.finance.with(|s| format!("Total in banks: {}", s.format_currency(s.total_bank_balance())))}
                         </div>
                     </div>
                     <button
-                        class="btn-accent btn-sm btn-pill"
+                        type="button"
+                        class="btn-accent btn-sm"
                         on:click=move |_| { reset_fields(); f_color.set(0xFFFFC000); sub.set(WalletSubDialog::AddBank); }
                     >
-                        <MatIcon name="add" size=16 />"Link Bank"
+                        <MatIcon name="add" size=16 />
+                        <span>"Link bank"</span>
                     </button>
                 </div>
 
@@ -525,72 +592,100 @@ pub fn WalletScreen() -> impl IntoView {
                     on_minus_money=Callback::new(move |b: BankAccount| { reset_fields(); sub.set(WalletSubDialog::BankWithdraw(b)); })
                     on_add_card=Callback::new(move |_| { reset_fields(); f_color.set(0xFFFFC000); sub.set(WalletSubDialog::AddBank); })
                 />
-            </div>
+            </section>
 
-            // B. Investments & Savings
-            <div class="mb-20">
+            // B. Investments and Savings
+            <section class="mb-lg" aria-label="Investments and savings">
                 <div class="b-section-header">
                     <div>
-                        <h2 class="b-section-title">"Investments & Savings"</h2>
+                        <h2 class="b-section-title">"Investments and savings"</h2>
                         <div class="b-section-subtitle">
-                            {move || ctx.finance.with(|s| format!("Portfolio Total: {}", s.format_currency(s.total_investments_and_savings())))}
+                            {move || ctx.finance.with(|s| format!("Portfolio total: {}", s.format_currency(s.total_investments_and_savings())))}
                         </div>
                     </div>
                     <button
-                        class="btn-secondary btn-sm btn-pill"
-                        on:click=move |_| { reset_fields(); f_bank1.set(String::new()); f_extra.set("5.0".into()); sub.set(WalletSubDialog::AddInvestment); }
+                        type="button"
+                        class="btn-secondary btn-sm"
+                        on:click=move |_| {
+                            reset_fields();
+                            f_bank1.set(String::new());
+                            f_extra.set("5.0".into());
+                            sub.set(WalletSubDialog::AddInvestment);
+                        }
                     >
-                        <MatIcon name="add" size=16 color="var(--emerald)" />"Add"
+                        <MatIcon name="add" size=16 color="var(--color-positive)" />
+                        <span>"Add"</span>
                     </button>
                 </div>
 
-                {move || {
-                    let s = ctx.finance.get();
+                {move || ctx.finance.with(|s| {
                     if s.investments.is_empty() {
                         view! {
-                            <div class="b-card text-muted" style="text-align:center;padding:20px;">
-                                "No investment or savings accounts yet."
+                            <div class="b-card text-muted" style="text-align:center;padding:var(--space-lg);">
+                                "No investment or savings accounts added yet."
                             </div>
                         }.into_any()
                     } else {
                         view! {
-                            <div class="col gap-10">
-                                {s.investments.clone().into_iter().map(|inv| {
+                            <div class="ios-group">
+                                {s.investments.iter().cloned().map(|inv| {
                                     let inv_dep = inv.clone();
                                     let inv_wd = inv.clone();
                                     let inv_del = inv.id.clone();
                                     let bal = s.format_currency(inv.balance);
                                     let hex = argb_to_css_hex(inv.color);
+                                    let sub_txt = if inv.institution.trim().is_empty() {
+                                        format!("+{:.2}% per year", inv.return_rate_annual)
+                                    } else {
+                                        format!("{}, +{:.2}% per year", inv.institution, inv.return_rate_annual)
+                                    };
                                     view! {
-                                        <div class="b-card row-between gap-10" style="padding:14px;">
-                                            <div class="row gap-10" style="min-width:0;flex:1;">
-                                                <div class="b-icon-tile" style=format!("width:40px;height:40px;background:{};color:#fff;", hex)>
-                                                    <MatIcon name=inv.icon.clone() size=20 />
+                                        <div class="ios-row" style="flex-wrap:wrap;">
+                                            <div class="ios-row-lead">
+                                                <div class="b-icon-badge" style=format!("background:{};color:var(--color-ivory-on-dark);", hex)>
+                                                    <MatIcon name=inv.icon.clone() size=19 />
                                                 </div>
-                                                <div style="min-width:0;">
-                                                    <div class="truncate" style="font-weight:700;">{inv.name.clone()}</div>
-                                                    <div class="text-muted truncate" style="font-size:11.5px;">
-                                                        {format!("{} · +{:.2}% p.a.", inv.institution, inv.return_rate_annual)}
-                                                    </div>
+                                                <div class="min-w-0">
+                                                    <div class="ios-row-title truncate">{inv.name.clone()}</div>
+                                                    <div class="ios-row-sub truncate">{sub_txt}</div>
                                                 </div>
                                             </div>
-                                            <div class="col" style="align-items:flex-end;gap:6px;">
-                                                <span class="serif-num" style="font-size:16px;color:var(--emerald);">{bal}</span>
-                                                <div class="row gap-6">
-                                                    <button class="btn-secondary btn-sm" style="padding:3px 8px;min-height:26px;"
-                                                        on:click=move |_| { reset_fields(); f_bank1.set(String::new()); sub.set(WalletSubDialog::InvDeposit(inv_dep.clone())); }>
+                                            <div class="col gap-xs" style="align-items:flex-end;">
+                                                <span class="serif-num text-positive" style="font-size:var(--text-base);">{bal}</span>
+                                                <div class="row gap-xs">
+                                                    <button
+                                                        type="button"
+                                                        class="btn-secondary btn-sm"
+                                                        on:click=move |_| {
+                                                            reset_fields();
+                                                            f_bank1.set(String::new());
+                                                            sub.set(WalletSubDialog::InvDeposit(inv_dep.clone()));
+                                                        }
+                                                    >
                                                         "+ Add"
                                                     </button>
-                                                    <button class="btn-secondary btn-sm" style="padding:3px 8px;min-height:26px;"
-                                                        on:click=move |_| { reset_fields(); f_bank1.set(String::new()); sub.set(WalletSubDialog::InvWithdraw(inv_wd.clone())); }>
-                                                        "Minus"
+                                                    <button
+                                                        type="button"
+                                                        class="btn-secondary btn-sm"
+                                                        on:click=move |_| {
+                                                            reset_fields();
+                                                            f_bank1.set(String::new());
+                                                            sub.set(WalletSubDialog::InvWithdraw(inv_wd.clone()));
+                                                        }
+                                                    >
+                                                        "Withdraw"
                                                     </button>
-                                                    <button class="text-expense" on:click=move |_| {
-                                                        ctx.finance.update(|st| { st.delete_investment(&inv_del); });
-                                                        ctx.sync_inv_delete(inv_del.clone());
-                                                        ctx.toast_info("Investment deleted.");
-                                                    }>
-                                                        <MatIcon name="delete_outline" size=17 />
+                                                    <button
+                                                        type="button"
+                                                        class="btn-icon"
+                                                        aria-label="Delete investment"
+                                                        on:click=move |_| {
+                                                            ctx.finance.update(|st| { st.delete_investment(&inv_del); });
+                                                            ctx.sync_inv_delete(inv_del.clone());
+                                                            ctx.toast_info("Investment deleted.");
+                                                        }
+                                                    >
+                                                        <MatIcon name="delete_outline" size=18 color="var(--color-expense)" />
                                                     </button>
                                                 </div>
                                             </div>
@@ -600,69 +695,82 @@ pub fn WalletScreen() -> impl IntoView {
                             </div>
                         }.into_any()
                     }
-                }}
-            </div>
+                })}
+            </section>
 
-            // C. Loans & Liabilities
-            <div class="mb-20">
+            // C. Loans and Liabilities
+            <section class="mb-lg" aria-label="Loans and liabilities">
                 <div class="b-section-header">
                     <div>
-                        <h2 class="b-section-title">"Loans & Liabilities"</h2>
+                        <h2 class="b-section-title">"Loans and liabilities"</h2>
                         <div class="b-section-subtitle text-expense">
-                            {move || ctx.finance.with(|s| format!("Deducted from Net Worth: -{}", s.format_currency(s.total_loans())))}
+                            {move || ctx.finance.with(|s| format!("Deducted from net worth: -{}", s.format_currency(s.total_loans())))}
                         </div>
                     </div>
                     <button
-                        class="btn-danger btn-sm btn-pill"
+                        type="button"
+                        class="btn-danger btn-sm"
                         on:click=move |_| { reset_fields(); sub.set(WalletSubDialog::AddLoan); }
                     >
-                        <MatIcon name="add" size=16 />"Add"
+                        <MatIcon name="add" size=16 />
+                        <span>"Add"</span>
                     </button>
                 </div>
 
-                {move || {
-                    let s = ctx.finance.get();
+                {move || ctx.finance.with(|s| {
                     if s.loans.is_empty() {
                         view! {
-                            <div class="b-card text-muted" style="text-align:center;padding:20px;">
-                                "Debt-free! No loans or liabilities recorded."
+                            <div class="b-card text-muted" style="text-align:center;padding:var(--space-lg);">
+                                "No loans or liabilities recorded."
                             </div>
                         }.into_any()
                     } else {
                         view! {
-                            <div class="col gap-10">
-                                {s.loans.clone().into_iter().map(|loan| {
+                            <div class="ios-group">
+                                {s.loans.iter().cloned().map(|loan| {
                                     let loan_pay = loan.clone();
                                     let loan_del = loan.id.clone();
                                     let rem = s.format_currency(loan.remaining_balance);
                                     let mo = s.format_currency(loan.monthly_installment);
                                     let hex = argb_to_css_hex(loan.color);
                                     view! {
-                                        <div class="b-card row-between gap-10" style="padding:14px;">
-                                            <div class="row gap-10" style="min-width:0;flex:1;">
-                                                <div class="b-icon-tile" style=format!("width:40px;height:40px;background:{};color:#fff;", hex)>
-                                                    <MatIcon name=loan.icon.clone() size=20 />
+                                        <div class="ios-row" style="flex-wrap:wrap;">
+                                            <div class="ios-row-lead">
+                                                <div class="b-icon-badge" style=format!("background:{};color:var(--color-ivory-on-dark);", hex)>
+                                                    <MatIcon name=loan.icon.clone() size=19 />
                                                 </div>
-                                                <div style="min-width:0;">
-                                                    <div class="truncate" style="font-weight:700;">{loan.name.clone()}</div>
-                                                    <div class="text-muted" style="font-size:11.5px;">
-                                                        {format!("Due {}th · {}/mo", loan.due_day_of_month, mo)}
+                                                <div class="min-w-0">
+                                                    <div class="ios-row-title truncate">{loan.name.clone()}</div>
+                                                    <div class="ios-row-sub">
+                                                        {format!("Due day {}, {}/month", loan.due_day_of_month, mo)}
                                                     </div>
                                                 </div>
                                             </div>
-                                            <div class="col" style="align-items:flex-end;gap:6px;">
-                                                <span class="serif-num text-expense" style="font-size:16px;">{rem}</span>
-                                                <div class="row gap-6">
-                                                    <button class="btn-secondary btn-sm" style="padding:3px 10px;min-height:26px;"
-                                                        on:click=move |_| { reset_fields(); f_bank1.set(String::new()); sub.set(WalletSubDialog::LoanPaydown(loan_pay.clone())); }>
-                                                        "Minus / Pay"
+                                            <div class="col gap-xs" style="align-items:flex-end;">
+                                                <span class="serif-num text-expense" style="font-size:var(--text-base);">{rem}</span>
+                                                <div class="row gap-xs">
+                                                    <button
+                                                        type="button"
+                                                        class="btn-secondary btn-sm"
+                                                        on:click=move |_| {
+                                                            reset_fields();
+                                                            f_bank1.set(String::new());
+                                                            sub.set(WalletSubDialog::LoanPaydown(loan_pay.clone()));
+                                                        }
+                                                    >
+                                                        "Pay down"
                                                     </button>
-                                                    <button class="text-expense" on:click=move |_| {
-                                                        ctx.finance.update(|st| { st.delete_loan(&loan_del); });
-                                                        ctx.sync_loan_delete(loan_del.clone());
-                                                        ctx.toast_info("Liability removed.");
-                                                    }>
-                                                        <MatIcon name="delete_outline" size=17 />
+                                                    <button
+                                                        type="button"
+                                                        class="btn-icon"
+                                                        aria-label="Delete loan"
+                                                        on:click=move |_| {
+                                                            ctx.finance.update(|st| { st.delete_loan(&loan_del); });
+                                                            ctx.sync_loan_delete(loan_del.clone());
+                                                            ctx.toast_info("Liability removed.");
+                                                        }
+                                                    >
+                                                        <MatIcon name="delete_outline" size=18 color="var(--color-expense)" />
                                                     </button>
                                                 </div>
                                             </div>
@@ -672,23 +780,25 @@ pub fn WalletScreen() -> impl IntoView {
                             </div>
                         }.into_any()
                     }
-                }}
-            </div>
+                })}
+            </section>
 
             // Subdialogs
             {move || match sub.get() {
                 WalletSubDialog::None => ().into_any(),
                 WalletSubDialog::AddBank => view! {
                     <div class="modal-overlay" on:click=move |_| sub.set(WalletSubDialog::None)>
-                        <div class="modal-sheet" on:click=|ev| ev.stop_propagation()>
+                        <div class="modal-sheet" role="dialog" aria-modal="true" aria-label="Link bank account" on:click=|ev| ev.stop_propagation()>
                             <div class="sheet-grabber"></div>
-                            <div class="row-between mb-14">
-                                <div style="font-size:19px;font-weight:800;">"Link Bank Account"</div>
-                                <button class="btn-icon" on:click=move |_| sub.set(WalletSubDialog::None)><MatIcon name="close" size=18 /></button>
+                            <div class="row-between mb-md">
+                                <h2 style="font-size:var(--text-xl);font-weight:700;">"Link bank account"</h2>
+                                <button type="button" class="btn-icon" aria-label="Close" on:click=move |_| sub.set(WalletSubDialog::None)>
+                                    <MatIcon name="close" size=20 />
+                                </button>
                             </div>
-                            <div class="col gap-12 mb-14">
+                            <div class="col gap-sm mb-md">
                                 <div>
-                                    <label class="b-field-label">"Bank / Institution Name"</label>
+                                    <label class="b-field-label">"Bank or institution"</label>
                                     <input type="text" class="b-input" placeholder="e.g. Maybank, CIMB, GXBank"
                                         prop:value=move || f_name.get()
                                         on:input=move |ev| {
@@ -698,42 +808,44 @@ pub fn WalletScreen() -> impl IntoView {
                                         } />
                                 </div>
                                 <div>
-                                    <label class="b-field-label">"Account Number (Masked)"</label>
-                                    <input type="text" class="b-input" placeholder="•••• 8921"
+                                    <label class="b-field-label">"Masked account number"</label>
+                                    <input type="text" class="b-input" placeholder="**** 8921"
                                         prop:value=move || f_sub.get()
                                         on:input=move |ev| f_sub.set(event_target_value(&ev)) />
                                 </div>
                                 <div>
-                                    <label class="b-field-label">"Current Balance"</label>
+                                    <label class="b-field-label">"Current balance"</label>
                                     <input type="number" step="0.01" class="b-input" placeholder="0.00"
                                         prop:value=move || f_amount.get()
                                         on:input=move |ev| f_amount.set(event_target_value(&ev)) />
                                 </div>
                                 <div>
-                                    <label class="b-field-label">"Card Colour"</label>
-                                    <div class="wrap gap-8">
+                                    <label class="b-field-label">"Card color"</label>
+                                    <div class="wrap gap-xs">
                                         {BankAccount::COLOR_PRESETS.iter().map(|cp| {
                                             let c = cp.color;
-                                            let st = format!("width:28px;height:28px;border-radius:50%;background:{};border:2px solid #fff;", argb_to_css_hex(c));
-                                            view! { <button style=st title=cp.name on:click=move |_| f_color.set(c)></button> }
+                                            let st = format!("width:32px;height:32px;border-radius:50%;background:{};border:2px solid var(--color-rule);", argb_to_css_hex(c));
+                                            view! {
+                                                <button type="button" style=st aria-label=cp.name on:click=move |_| f_color.set(c)></button>
+                                            }
                                         }).collect_view()}
                                     </div>
                                 </div>
                             </div>
-                            <button class="btn-accent w-full btn-pill" on:click=move |_| {
+                            <button type="button" class="btn-accent w-full" on:click=move |_| {
                                 let name = f_name.get().trim().to_string();
                                 if name.is_empty() { ctx.toast_error("Enter a bank name."); return; }
                                 let acc = {
                                     let raw = f_sub.get().trim().to_string();
-                                    if raw.is_empty() { "•••• 0000".into() } else { raw }
+                                    if raw.is_empty() { "**** 0000".into() } else { raw }
                                 };
                                 let bal: f64 = f_amount.get().parse().unwrap_or(0.0);
                                 let mut created = None;
                                 ctx.finance.update(|s| { created = Some(s.add_bank_account(name, acc, bal, f_color.get())); });
                                 if let Some(b) = created { ctx.sync_bank_upsert(b); }
-                                ctx.toast_success("Bank account linked!");
+                                ctx.toast_success("Bank account linked.");
                                 sub.set(WalletSubDialog::None);
-                            }>"Save Bank Account"</button>
+                            }>"Save bank account"</button>
                         </div>
                     </div>
                 }.into_any(),
@@ -743,33 +855,35 @@ pub fn WalletScreen() -> impl IntoView {
                     let bid_del = bank.id.clone();
                     view! {
                         <div class="modal-overlay" on:click=move |_| sub.set(WalletSubDialog::None)>
-                            <div class="modal-sheet" on:click=|ev| ev.stop_propagation()>
+                            <div class="modal-sheet" role="dialog" aria-modal="true" aria-label="Manage bank card" on:click=|ev| ev.stop_propagation()>
                                 <div class="sheet-grabber"></div>
-                                <div class="row-between mb-14">
-                                    <div style="font-size:19px;font-weight:800;">{format!("Manage {}", bank.name)}</div>
-                                    <button class="btn-icon" on:click=move |_| sub.set(WalletSubDialog::None)><MatIcon name="close" size=18 /></button>
+                                <div class="row-between mb-md">
+                                    <h2 style="font-size:var(--text-xl);font-weight:700;">{format!("Manage {}", bank.name)}</h2>
+                                    <button type="button" class="btn-icon" aria-label="Close" on:click=move |_| sub.set(WalletSubDialog::None)>
+                                        <MatIcon name="close" size=20 />
+                                    </button>
                                 </div>
-                                <label class="b-field-label">"Card Theme Colour"</label>
-                                <div class="wrap gap-8 mb-16">
+                                <label class="b-field-label">"Card color"</label>
+                                <div class="wrap gap-xs mb-lg">
                                     {BankAccount::COLOR_PRESETS.iter().map(|cp| {
                                         let c = cp.color;
                                         let b_id = bid.clone();
-                                        let st = format!("width:30px;height:30px;border-radius:50%;background:{};border:2px solid var(--border);", argb_to_css_hex(c));
+                                        let st = format!("width:34px;height:34px;border-radius:50%;background:{};border:2px solid var(--color-rule);", argb_to_css_hex(c));
                                         view! {
-                                            <button style=st title=cp.name on:click=move |_| {
+                                            <button type="button" style=st aria-label=cp.name on:click=move |_| {
                                                 ctx.finance.update(|s| { s.update_bank_account_color(&b_id, c); });
                                                 ctx.sync_bank_color(b_id.clone(), c);
-                                                ctx.toast_success("Card colour updated!");
+                                                ctx.toast_success("Card color updated.");
                                             }></button>
                                         }
                                     }).collect_view()}
                                 </div>
-                                <button class="btn-danger w-full btn-pill" on:click=move |_| {
+                                <button type="button" class="btn-danger w-full" on:click=move |_| {
                                     ctx.finance.update(|s| { s.delete_bank_account(&bid_del); });
                                     ctx.sync_bank_delete(bid_del.clone());
                                     ctx.toast_info("Bank account deleted.");
                                     sub.set(WalletSubDialog::None);
-                                }>"Delete Bank Account"</button>
+                                }>"Delete bank account"</button>
                             </div>
                         </div>
                     }.into_any()
@@ -779,30 +893,32 @@ pub fn WalletScreen() -> impl IntoView {
                     let bid = bank.id.clone();
                     view! {
                         <div class="modal-overlay" on:click=move |_| sub.set(WalletSubDialog::None)>
-                            <div class="modal-sheet" on:click=|ev| ev.stop_propagation()>
+                            <div class="modal-sheet" role="dialog" aria-modal="true" aria-label="Add money to bank" on:click=|ev| ev.stop_propagation()>
                                 <div class="sheet-grabber"></div>
-                                <div class="row-between mb-14">
-                                    <div style="font-size:19px;font-weight:800;">{format!("Add Money · {}", bank.name)}</div>
-                                    <button class="btn-icon" on:click=move |_| sub.set(WalletSubDialog::None)><MatIcon name="close" size=18 /></button>
+                                <div class="row-between mb-md">
+                                    <h2 style="font-size:var(--text-xl);font-weight:700;">{format!("Add money to {}", bank.name)}</h2>
+                                    <button type="button" class="btn-icon" aria-label="Close" on:click=move |_| sub.set(WalletSubDialog::None)>
+                                        <MatIcon name="close" size=20 />
+                                    </button>
                                 </div>
-                                <div class="wrap gap-6 mb-12">
+                                <div class="wrap gap-xs mb-sm">
                                     {[50, 100, 200, 500, 1000].into_iter().map(|v| view! {
-                                        <button class="btn-secondary btn-sm btn-pill" on:click=move |_| f_amount.set(v.to_string())>
+                                        <button type="button" class="btn-secondary btn-sm" on:click=move |_| f_amount.set(v.to_string())>
                                             {format!("+RM {}", v)}
                                         </button>
                                     }).collect_view()}
                                 </div>
                                 <label class="b-field-label">"Amount (RM)"</label>
-                                <input type="number" step="0.01" class="b-input mb-12" placeholder="0.00"
+                                <input type="number" step="0.01" class="b-input mb-sm" placeholder="0.00"
                                     prop:value=move || f_amount.get()
                                     on:input=move |ev| f_amount.set(event_target_value(&ev)) />
-                                <label class="b-field-label">"Note (Optional)"</label>
-                                <input type="text" class="b-input mb-16" placeholder="Salary top-up, transfer..."
+                                <label class="b-field-label">"Note (optional)"</label>
+                                <input type="text" class="b-input mb-md" placeholder="Salary top-up, transfer"
                                     prop:value=move || f_extra.get()
                                     on:input=move |ev| f_extra.set(event_target_value(&ev)) />
-                                <button class="btn-accent w-full btn-pill" on:click=move |_| {
+                                <button type="button" class="btn-accent w-full" on:click=move |_| {
                                     let amt: f64 = f_amount.get().parse().unwrap_or(0.0);
-                                    if amt <= 0.0 { ctx.toast_error("Enter amount > 0."); return; }
+                                    if amt <= 0.0 { ctx.toast_error("Enter an amount greater than 0."); return; }
                                     let n = { let t = f_extra.get(); if t.trim().is_empty() { None } else { Some(t) } };
                                     let mut bals = Vec::new();
                                     let mut txs = Vec::new();
@@ -812,9 +928,9 @@ pub fn WalletScreen() -> impl IntoView {
                                     });
                                     for (id, b) in bals { ctx.sync_bank_balance(id, b); }
                                     for t in txs { ctx.sync_tx_upsert(t); }
-                                    ctx.toast_success("Deposit confirmed!");
+                                    ctx.toast_success("Deposit saved.");
                                     sub.set(WalletSubDialog::None);
-                                }>"Confirm Deposit"</button>
+                                }>"Confirm deposit"</button>
                             </div>
                         </div>
                     }.into_any()
@@ -825,33 +941,35 @@ pub fn WalletScreen() -> impl IntoView {
                     let cur_bal = bank.balance;
                     view! {
                         <div class="modal-overlay" on:click=move |_| sub.set(WalletSubDialog::None)>
-                            <div class="modal-sheet" on:click=|ev| ev.stop_propagation()>
+                            <div class="modal-sheet" role="dialog" aria-modal="true" aria-label="Withdraw from bank" on:click=|ev| ev.stop_propagation()>
                                 <div class="sheet-grabber"></div>
-                                <div class="row-between mb-14">
-                                    <div style="font-size:19px;font-weight:800;">{format!("Minus / Withdraw · {}", bank.name)}</div>
-                                    <button class="btn-icon" on:click=move |_| sub.set(WalletSubDialog::None)><MatIcon name="close" size=18 /></button>
+                                <div class="row-between mb-md">
+                                    <h2 style="font-size:var(--text-xl);font-weight:700;">{format!("Withdraw from {}", bank.name)}</h2>
+                                    <button type="button" class="btn-icon" aria-label="Close" on:click=move |_| sub.set(WalletSubDialog::None)>
+                                        <MatIcon name="close" size=20 />
+                                    </button>
                                 </div>
-                                <div class="wrap gap-6 mb-12">
+                                <div class="wrap gap-xs mb-sm">
                                     {[50.0, 100.0, 500.0, cur_bal].into_iter().map(|v| {
-                                        let lbl = if (v - cur_bal).abs() < 0.01 { "All".to_string() } else { format!("+RM {:.0}", v) };
+                                        let lbl = if (v - cur_bal).abs() < 0.01 { "All".to_string() } else { format!("RM {:.0}", v) };
                                         view! {
-                                            <button class="btn-secondary btn-sm btn-pill" on:click=move |_| f_amount.set(format!("{:.2}", v))>
+                                            <button type="button" class="btn-secondary btn-sm" on:click=move |_| f_amount.set(format!("{:.2}", v))>
                                                 {lbl}
                                             </button>
                                         }
                                     }).collect_view()}
                                 </div>
-                                <label class="b-field-label">"Amount to Deduct (RM)"</label>
-                                <input type="number" step="0.01" class="b-input mb-12" placeholder="0.00"
+                                <label class="b-field-label">"Amount to deduct (RM)"</label>
+                                <input type="number" step="0.01" class="b-input mb-sm" placeholder="0.00"
                                     prop:value=move || f_amount.get()
                                     on:input=move |ev| f_amount.set(event_target_value(&ev)) />
-                                <label class="b-field-label">"Note (Optional)"</label>
-                                <input type="text" class="b-input mb-16" placeholder="ATM cash out..."
+                                <label class="b-field-label">"Note (optional)"</label>
+                                <input type="text" class="b-input mb-md" placeholder="ATM cash out"
                                     prop:value=move || f_extra.get()
                                     on:input=move |ev| f_extra.set(event_target_value(&ev)) />
-                                <button class="btn-danger w-full btn-pill" on:click=move |_| {
+                                <button type="button" class="btn-danger w-full" on:click=move |_| {
                                     let amt: f64 = f_amount.get().parse().unwrap_or(0.0);
-                                    if amt <= 0.0 { ctx.toast_error("Enter amount > 0."); return; }
+                                    if amt <= 0.0 { ctx.toast_error("Enter an amount greater than 0."); return; }
                                     let n = { let t = f_extra.get(); if t.trim().is_empty() { None } else { Some(t) } };
                                     let mut res = None;
                                     ctx.finance.update(|s| { res = s.minus_money_from_bank(&bid, amt, n, None); });
@@ -861,7 +979,7 @@ pub fn WalletScreen() -> impl IntoView {
                                     }
                                     ctx.toast_success("Withdrawal recorded.");
                                     sub.set(WalletSubDialog::None);
-                                }>"Confirm Minus"</button>
+                                }>"Confirm withdrawal"</button>
                             </div>
                         </div>
                     }.into_any()
@@ -871,36 +989,38 @@ pub fn WalletScreen() -> impl IntoView {
                     let banks = ctx.finance.with(|s| s.bank_accounts.clone());
                     view! {
                         <div class="modal-overlay" on:click=move |_| sub.set(WalletSubDialog::None)>
-                            <div class="modal-sheet" on:click=|ev| ev.stop_propagation()>
+                            <div class="modal-sheet" role="dialog" aria-modal="true" aria-label="Transfer between banks" on:click=|ev| ev.stop_propagation()>
                                 <div class="sheet-grabber"></div>
-                                <div class="row-between mb-14">
-                                    <div style="font-size:19px;font-weight:800;">"Transfer Between Banks"</div>
-                                    <button class="btn-icon" on:click=move |_| sub.set(WalletSubDialog::None)><MatIcon name="close" size=18 /></button>
+                                <div class="row-between mb-md">
+                                    <h2 style="font-size:var(--text-xl);font-weight:700;">"Transfer between banks"</h2>
+                                    <button type="button" class="btn-icon" aria-label="Close" on:click=move |_| sub.set(WalletSubDialog::None)>
+                                        <MatIcon name="close" size=20 />
+                                    </button>
                                 </div>
-                                <div class="b-card mb-12" style="padding:10px 12px;font-size:12px;color:var(--transfer);border-color:rgba(56,189,248,0.35);">
-                                    "Internal transfers do NOT count in your monthly living expenses."
+                                <div class="b-well text-transfer mb-sm" style="font-size:var(--text-xs);font-weight:600;">
+                                    "Internal transfers are excluded from monthly spending totals."
                                 </div>
-                                <div class="col gap-12 mb-16">
+                                <div class="col gap-sm mb-md">
                                     <div>
-                                        <label class="b-field-label">"From Source Bank"</label>
+                                        <label class="b-field-label">"From bank"</label>
                                         <select class="b-select" prop:value=move || f_bank1.get() on:change=move |ev| f_bank1.set(event_target_value(&ev))>
                                             {banks.clone().into_iter().map(|b| view! { <option value=b.id>{b.name}</option> }).collect_view()}
                                         </select>
                                     </div>
                                     <div>
-                                        <label class="b-field-label">"To Destination Bank"</label>
+                                        <label class="b-field-label">"To bank"</label>
                                         <select class="b-select" prop:value=move || f_bank2.get() on:change=move |ev| f_bank2.set(event_target_value(&ev))>
                                             {banks.into_iter().map(|b| view! { <option value=b.id>{b.name}</option> }).collect_view()}
                                         </select>
                                     </div>
                                     <div>
-                                        <label class="b-field-label">"Transfer Amount (RM)"</label>
+                                        <label class="b-field-label">"Amount (RM)"</label>
                                         <input type="number" step="0.01" class="b-input" placeholder="0.00"
                                             prop:value=move || f_amount.get()
                                             on:input=move |ev| f_amount.set(event_target_value(&ev)) />
                                     </div>
                                 </div>
-                                <button class="btn-accent w-full btn-pill" on:click=move |_| {
+                                <button type="button" class="btn-accent w-full" on:click=move |_| {
                                     let amt: f64 = f_amount.get().parse().unwrap_or(0.0);
                                     let b1 = f_bank1.get();
                                     let b2 = f_bank2.get();
@@ -911,12 +1031,12 @@ pub fn WalletScreen() -> impl IntoView {
                                         ctx.sync_bank_balance(bal2.0, bal2.1);
                                         ctx.sync_tx_upsert(t1);
                                         ctx.sync_tx_upsert(t2);
-                                        ctx.toast_success("Transfer complete!");
+                                        ctx.toast_success("Transfer saved.");
                                         sub.set(WalletSubDialog::None);
                                     } else {
                                         ctx.toast_error("Select two different banks with sufficient funds.");
                                     }
-                                }>"Confirm Transfer"</button>
+                                }>"Confirm transfer"</button>
                             </div>
                         </div>
                     }.into_any()
@@ -926,47 +1046,49 @@ pub fn WalletScreen() -> impl IntoView {
                     let banks = ctx.finance.with(|s| s.bank_accounts.clone());
                     view! {
                         <div class="modal-overlay" on:click=move |_| sub.set(WalletSubDialog::None)>
-                            <div class="modal-sheet" on:click=|ev| ev.stop_propagation()>
+                            <div class="modal-sheet" role="dialog" aria-modal="true" aria-label="Add investment" on:click=|ev| ev.stop_propagation()>
                                 <div class="sheet-grabber"></div>
-                                <div class="row-between mb-14">
-                                    <div style="font-size:19px;font-weight:800;">"Add Investment / Savings"</div>
-                                    <button class="btn-icon" on:click=move |_| sub.set(WalletSubDialog::None)><MatIcon name="close" size=18 /></button>
+                                <div class="row-between mb-md">
+                                    <h2 style="font-size:var(--text-xl);font-weight:700;">"Add investment or savings"</h2>
+                                    <button type="button" class="btn-icon" aria-label="Close" on:click=move |_| sub.set(WalletSubDialog::None)>
+                                        <MatIcon name="close" size=20 />
+                                    </button>
                                 </div>
-                                <div class="col gap-12 mb-16">
+                                <div class="col gap-sm mb-md">
                                     <div>
-                                        <label class="b-field-label">"Investment / Asset Name"</label>
+                                        <label class="b-field-label">"Account name"</label>
                                         <input type="text" class="b-input" placeholder="e.g. ASNB, StashAway, Versa Cash"
                                             prop:value=move || f_name.get() on:input=move |ev| f_name.set(event_target_value(&ev)) />
                                     </div>
                                     <div>
-                                        <label class="b-field-label">"Institution / Provider"</label>
+                                        <label class="b-field-label">"Institution"</label>
                                         <input type="text" class="b-input" placeholder="e.g. PNB, Versa Asia"
                                             prop:value=move || f_sub.get() on:input=move |ev| f_sub.set(event_target_value(&ev)) />
                                     </div>
                                     <div class="grid-2">
                                         <div>
-                                            <label class="b-field-label">"Initial Balance"</label>
+                                            <label class="b-field-label">"Initial balance"</label>
                                             <input type="number" step="0.01" class="b-input" placeholder="0.00"
                                                 prop:value=move || f_amount.get() on:input=move |ev| f_amount.set(event_target_value(&ev)) />
                                         </div>
                                         <div>
-                                            <label class="b-field-label">"Return (% p.a.)"</label>
+                                            <label class="b-field-label">"Return (% per year)"</label>
                                             <input type="number" step="0.1" class="b-input" placeholder="5.0"
                                                 prop:value=move || f_extra.get() on:input=move |ev| f_extra.set(event_target_value(&ev)) />
                                         </div>
                                     </div>
                                     <div>
-                                        <label class="b-field-label">"Fund From Bank Account (Optional)"</label>
+                                        <label class="b-field-label">"Fund from bank (optional)"</label>
                                         <select class="b-select" prop:value=move || f_bank1.get() on:change=move |ev| f_bank1.set(event_target_value(&ev))>
-                                            <option value="">"None / External Funds"</option>
+                                            <option value="">"External funds"</option>
                                             {banks.into_iter().map(|b| view! { <option value=b.id>{b.name}</option> }).collect_view()}
                                         </select>
                                     </div>
                                 </div>
-                                <button class="btn-accent w-full btn-pill" on:click=move |_| {
+                                <button type="button" class="btn-accent w-full" on:click=move |_| {
                                     let name = f_name.get().trim().to_string();
                                     let bal: f64 = f_amount.get().parse().unwrap_or(0.0);
-                                    if name.is_empty() || bal <= 0.0 { ctx.toast_error("Enter name and positive balance."); return; }
+                                    if name.is_empty() || bal <= 0.0 { ctx.toast_error("Enter a name and positive balance."); return; }
                                     let item = InvestmentItem {
                                         id: format!("inv_{}", now_epoch_millis()),
                                         name,
@@ -984,9 +1106,9 @@ pub fn WalletScreen() -> impl IntoView {
                                     ctx.sync_inv_upsert(item);
                                     if let Some((bid, b)) = res.0 { ctx.sync_bank_balance(bid, b); }
                                     if let Some(t) = res.1 { ctx.sync_tx_upsert(t); }
-                                    ctx.toast_success("Investment added!");
+                                    ctx.toast_success("Investment saved.");
                                     sub.set(WalletSubDialog::None);
-                                }>"Save Investment"</button>
+                                }>"Save investment"</button>
                             </div>
                         </div>
                     }.into_any()
@@ -997,21 +1119,23 @@ pub fn WalletScreen() -> impl IntoView {
                     let banks = ctx.finance.with(|s| s.bank_accounts.clone());
                     view! {
                         <div class="modal-overlay" on:click=move |_| sub.set(WalletSubDialog::None)>
-                            <div class="modal-sheet" on:click=|ev| ev.stop_propagation()>
+                            <div class="modal-sheet" role="dialog" aria-modal="true" aria-label="Deposit to investment" on:click=|ev| ev.stop_propagation()>
                                 <div class="sheet-grabber"></div>
-                                <div class="row-between mb-14">
-                                    <div style="font-size:19px;font-weight:800;">{format!("Add to {}", inv.name)}</div>
-                                    <button class="btn-icon" on:click=move |_| sub.set(WalletSubDialog::None)><MatIcon name="close" size=18 /></button>
+                                <div class="row-between mb-md">
+                                    <h2 style="font-size:var(--text-xl);font-weight:700;">{format!("Add to {}", inv.name)}</h2>
+                                    <button type="button" class="btn-icon" aria-label="Close" on:click=move |_| sub.set(WalletSubDialog::None)>
+                                        <MatIcon name="close" size=20 />
+                                    </button>
                                 </div>
-                                <label class="b-field-label">"Amount to Add"</label>
-                                <input type="number" step="0.01" class="b-input mb-12" placeholder="0.00"
+                                <label class="b-field-label">"Amount"</label>
+                                <input type="number" step="0.01" class="b-input mb-sm" placeholder="0.00"
                                     prop:value=move || f_amount.get() on:input=move |ev| f_amount.set(event_target_value(&ev)) />
-                                <label class="b-field-label">"Deduct Funds From (Optional)"</label>
-                                <select class="b-select mb-16" prop:value=move || f_bank1.get() on:change=move |ev| f_bank1.set(event_target_value(&ev))>
-                                    <option value="">"None / External Funds"</option>
+                                <label class="b-field-label">"Deduct from bank (optional)"</label>
+                                <select class="b-select mb-md" prop:value=move || f_bank1.get() on:change=move |ev| f_bank1.set(event_target_value(&ev))>
+                                    <option value="">"External funds"</option>
                                     {banks.into_iter().map(|b| view! { <option value=b.id>{b.name}</option> }).collect_view()}
                                 </select>
-                                <button class="btn-accent w-full btn-pill" on:click=move |_| {
+                                <button type="button" class="btn-accent w-full" on:click=move |_| {
                                     let amt: f64 = f_amount.get().parse().unwrap_or(0.0);
                                     if amt <= 0.0 { return; }
                                     let src = f_bank1.get();
@@ -1023,9 +1147,9 @@ pub fn WalletScreen() -> impl IntoView {
                                         if let Some((bid, b)) = b_upd { ctx.sync_bank_balance(bid, b); }
                                         if let Some(t) = tx { ctx.sync_tx_upsert(t); }
                                     }
-                                    ctx.toast_success("Investment updated!");
+                                    ctx.toast_success("Investment updated.");
                                     sub.set(WalletSubDialog::None);
-                                }>"Confirm Deposit"</button>
+                                }>"Confirm deposit"</button>
                             </div>
                         </div>
                     }.into_any()
@@ -1036,21 +1160,23 @@ pub fn WalletScreen() -> impl IntoView {
                     let banks = ctx.finance.with(|s| s.bank_accounts.clone());
                     view! {
                         <div class="modal-overlay" on:click=move |_| sub.set(WalletSubDialog::None)>
-                            <div class="modal-sheet" on:click=|ev| ev.stop_propagation()>
+                            <div class="modal-sheet" role="dialog" aria-modal="true" aria-label="Withdraw from investment" on:click=|ev| ev.stop_propagation()>
                                 <div class="sheet-grabber"></div>
-                                <div class="row-between mb-14">
-                                    <div style="font-size:19px;font-weight:800;">{format!("Withdraw · {}", inv.name)}</div>
-                                    <button class="btn-icon" on:click=move |_| sub.set(WalletSubDialog::None)><MatIcon name="close" size=18 /></button>
+                                <div class="row-between mb-md">
+                                    <h2 style="font-size:var(--text-xl);font-weight:700;">{format!("Withdraw from {}", inv.name)}</h2>
+                                    <button type="button" class="btn-icon" aria-label="Close" on:click=move |_| sub.set(WalletSubDialog::None)>
+                                        <MatIcon name="close" size=20 />
+                                    </button>
                                 </div>
-                                <label class="b-field-label">"Amount to Withdraw"</label>
-                                <input type="number" step="0.01" class="b-input mb-12" placeholder="0.00"
+                                <label class="b-field-label">"Amount to withdraw"</label>
+                                <input type="number" step="0.01" class="b-input mb-sm" placeholder="0.00"
                                     prop:value=move || f_amount.get() on:input=move |ev| f_amount.set(event_target_value(&ev)) />
-                                <label class="b-field-label">"Deposit Withdrawn Funds Into"</label>
-                                <select class="b-select mb-16" prop:value=move || f_bank1.get() on:change=move |ev| f_bank1.set(event_target_value(&ev))>
-                                    <option value="">"None / Cash Withdrawal"</option>
+                                <label class="b-field-label">"Deposit into bank"</label>
+                                <select class="b-select mb-md" prop:value=move || f_bank1.get() on:change=move |ev| f_bank1.set(event_target_value(&ev))>
+                                    <option value="">"Cash withdrawal"</option>
                                     {banks.into_iter().map(|b| view! { <option value=b.id>{b.name}</option> }).collect_view()}
                                 </select>
-                                <button class="btn-accent w-full btn-pill" on:click=move |_| {
+                                <button type="button" class="btn-accent w-full" on:click=move |_| {
                                     let amt: f64 = f_amount.get().parse().unwrap_or(0.0);
                                     if amt <= 0.0 { return; }
                                     let dst = f_bank1.get();
@@ -1062,9 +1188,9 @@ pub fn WalletScreen() -> impl IntoView {
                                         if let Some((bid, b)) = b_upd { ctx.sync_bank_balance(bid, b); }
                                         if let Some(t) = tx { ctx.sync_tx_upsert(t); }
                                     }
-                                    ctx.toast_success("Investment withdrawal complete!");
+                                    ctx.toast_success("Withdrawal recorded.");
                                     sub.set(WalletSubDialog::None);
-                                }>"Confirm Minus"</button>
+                                }>"Confirm withdrawal"</button>
                             </div>
                         </div>
                     }.into_any()
@@ -1072,49 +1198,51 @@ pub fn WalletScreen() -> impl IntoView {
 
                 WalletSubDialog::AddLoan => view! {
                     <div class="modal-overlay" on:click=move |_| sub.set(WalletSubDialog::None)>
-                        <div class="modal-sheet" on:click=|ev| ev.stop_propagation()>
+                        <div class="modal-sheet" role="dialog" aria-modal="true" aria-label="Add loan" on:click=|ev| ev.stop_propagation()>
                             <div class="sheet-grabber"></div>
-                            <div class="row-between mb-14">
-                                <div style="font-size:19px;font-weight:800;">"Add Loan / Liability"</div>
-                                <button class="btn-icon" on:click=move |_| sub.set(WalletSubDialog::None)><MatIcon name="close" size=18 /></button>
+                            <div class="row-between mb-md">
+                                <h2 style="font-size:var(--text-xl);font-weight:700;">"Add loan or liability"</h2>
+                                <button type="button" class="btn-icon" aria-label="Close" on:click=move |_| sub.set(WalletSubDialog::None)>
+                                    <MatIcon name="close" size=20 />
+                                </button>
                             </div>
-                            <div class="col gap-12 mb-16">
+                            <div class="col gap-sm mb-md">
                                 <div>
-                                    <label class="b-field-label">"Loan / Debt Name"</label>
-                                    <input type="text" class="b-input" placeholder="e.g. Car Loan, SPayLater"
+                                    <label class="b-field-label">"Loan name"</label>
+                                    <input type="text" class="b-input" placeholder="e.g. Car loan, SPayLater"
                                         prop:value=move || f_name.get() on:input=move |ev| f_name.set(event_target_value(&ev)) />
                                 </div>
                                 <div>
-                                    <label class="b-field-label">"Provider / Bank"</label>
+                                    <label class="b-field-label">"Provider"</label>
                                     <input type="text" class="b-input" placeholder="e.g. Maybank, SeaMoney"
                                         prop:value=move || f_sub.get() on:input=move |ev| f_sub.set(event_target_value(&ev)) />
                                 </div>
                                 <div class="grid-2">
                                     <div>
-                                        <label class="b-field-label">"Remaining Balance"</label>
+                                        <label class="b-field-label">"Remaining balance"</label>
                                         <input type="number" step="0.01" class="b-input" placeholder="0.00"
                                             prop:value=move || f_amount.get() on:input=move |ev| f_amount.set(event_target_value(&ev)) />
                                     </div>
                                     <div>
-                                        <label class="b-field-label">"Monthly Installment"</label>
+                                        <label class="b-field-label">"Monthly payment"</label>
                                         <input type="number" step="0.01" class="b-input" placeholder="0.00"
                                             prop:value=move || f_extra.get() on:input=move |ev| f_extra.set(event_target_value(&ev)) />
                                     </div>
                                 </div>
                             </div>
-                            <button class="btn-danger w-full btn-pill" on:click=move |_| {
+                            <button type="button" class="btn-danger w-full" on:click=move |_| {
                                 let name = f_name.get().trim().to_string();
                                 let rem: f64 = f_amount.get().parse().unwrap_or(0.0);
                                 let mo: f64 = f_extra.get().parse().unwrap_or(0.0);
-                                if name.is_empty() || rem <= 0.0 { ctx.toast_error("Enter loan name and remaining balance."); return; }
+                                if name.is_empty() || rem <= 0.0 { ctx.toast_error("Enter a loan name and remaining balance."); return; }
                                 let mut created = None;
                                 ctx.finance.update(|s| {
                                     created = Some(s.add_loan(name, f_sub.get().trim().to_string(), rem, mo, 15, None, None));
                                 });
                                 if let Some(l) = created { ctx.sync_loan_upsert(l); }
-                                ctx.toast_success("Liability added.");
+                                ctx.toast_success("Liability saved.");
                                 sub.set(WalletSubDialog::None);
-                            }>"Save Liability"</button>
+                            }>"Save liability"</button>
                         </div>
                     </div>
                 }.into_any(),
@@ -1126,31 +1254,33 @@ pub fn WalletScreen() -> impl IntoView {
                     let banks = ctx.finance.with(|s| s.bank_accounts.clone());
                     view! {
                         <div class="modal-overlay" on:click=move |_| sub.set(WalletSubDialog::None)>
-                            <div class="modal-sheet" on:click=|ev| ev.stop_propagation()>
+                            <div class="modal-sheet" role="dialog" aria-modal="true" aria-label="Pay down loan" on:click=|ev| ev.stop_propagation()>
                                 <div class="sheet-grabber"></div>
-                                <div class="row-between mb-14">
-                                    <div style="font-size:19px;font-weight:800;">{format!("Pay Down · {}", loan.name)}</div>
-                                    <button class="btn-icon" on:click=move |_| sub.set(WalletSubDialog::None)><MatIcon name="close" size=18 /></button>
+                                <div class="row-between mb-md">
+                                    <h2 style="font-size:var(--text-xl);font-weight:700;">{format!("Pay down {}", loan.name)}</h2>
+                                    <button type="button" class="btn-icon" aria-label="Close" on:click=move |_| sub.set(WalletSubDialog::None)>
+                                        <MatIcon name="close" size=20 />
+                                    </button>
                                 </div>
-                                <div class="wrap gap-6 mb-12">
-                                    <button class="btn-secondary btn-sm btn-pill" on:click=move |_| f_amount.set("50".into())>"+RM 50"</button>
-                                    <button class="btn-secondary btn-sm btn-pill" on:click=move |_| f_amount.set("100".into())>"+RM 100"</button>
+                                <div class="wrap gap-xs mb-sm">
+                                    <button type="button" class="btn-secondary btn-sm" on:click=move |_| f_amount.set("50".into())>"RM 50"</button>
+                                    <button type="button" class="btn-secondary btn-sm" on:click=move |_| f_amount.set("100".into())>"RM 100"</button>
                                     {(mo > 0.0).then(|| view! {
-                                        <button class="btn-secondary btn-sm btn-pill" on:click=move |_| f_amount.set(format!("{:.2}", mo))>
+                                        <button type="button" class="btn-secondary btn-sm" on:click=move |_| f_amount.set(format!("{:.2}", mo))>
                                             {format!("Monthly ({:.0})", mo)}
                                         </button>
                                     })}
-                                    <button class="btn-secondary btn-sm btn-pill" on:click=move |_| f_amount.set(format!("{:.2}", rem))>"Full Payoff"</button>
+                                    <button type="button" class="btn-secondary btn-sm" on:click=move |_| f_amount.set(format!("{:.2}", rem))>"Full payoff"</button>
                                 </div>
-                                <label class="b-field-label">"Amount to Pay Down"</label>
-                                <input type="number" step="0.01" class="b-input mb-12" placeholder="0.00"
+                                <label class="b-field-label">"Repayment amount"</label>
+                                <input type="number" step="0.01" class="b-input mb-sm" placeholder="0.00"
                                     prop:value=move || f_amount.get() on:input=move |ev| f_amount.set(event_target_value(&ev)) />
-                                <label class="b-field-label">"Deduct Repayment From (Optional)"</label>
-                                <select class="b-select mb-16" prop:value=move || f_bank1.get() on:change=move |ev| f_bank1.set(event_target_value(&ev))>
-                                    <option value="">"None / Paid Outside Blupp"</option>
+                                <label class="b-field-label">"Deduct from bank (optional)"</label>
+                                <select class="b-select mb-md" prop:value=move || f_bank1.get() on:change=move |ev| f_bank1.set(event_target_value(&ev))>
+                                    <option value="">"Paid outside Blupp"</option>
                                     {banks.into_iter().map(|b| view! { <option value=b.id>{b.name}</option> }).collect_view()}
                                 </select>
-                                <button class="btn-accent w-full btn-pill" on:click=move |_| {
+                                <button type="button" class="btn-accent w-full" on:click=move |_| {
                                     let amt: f64 = f_amount.get().parse().unwrap_or(0.0);
                                     if amt <= 0.0 { return; }
                                     let src = f_bank1.get();
@@ -1162,9 +1292,9 @@ pub fn WalletScreen() -> impl IntoView {
                                         if let Some((bid, b)) = b_upd { ctx.sync_bank_balance(bid, b); }
                                         if let Some(t) = tx { ctx.sync_tx_upsert(t); }
                                     }
-                                    ctx.toast_success("Loan balance reduced!");
+                                    ctx.toast_success("Loan balance updated.");
                                     sub.set(WalletSubDialog::None);
-                                }>"Confirm Repayment"</button>
+                                }>"Confirm repayment"</button>
                             </div>
                         </div>
                     }.into_any()
